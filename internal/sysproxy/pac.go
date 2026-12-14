@@ -3,6 +3,7 @@ package sysproxy
 import (
 	"bytes"
 	_ "embed"
+	"encoding/json"
 	"text/template"
 
 	"github.com/irbis-sh/zen-desktop/internal/constants"
@@ -19,7 +20,7 @@ var (
 	if (host == "{{.LocalEndpointHost}}") {
 		return "PROXY 127.0.0.1:{{.ProxyPort}}";
 	}
-	var excludedHosts = [{{range $index, $host := .ExcludedHosts}}{{if $index}},{{end}}"{{$host}}"{{end}}];
+	var excludedHosts = {{.ExcludedHosts}};
 	for (var i = 0; i < excludedHosts.length; i++) {
 		if (dnsDomainIs(host, excludedHosts[i])) {
 			return "DIRECT";
@@ -35,15 +36,16 @@ var (
 
 // renderPac returns the PAC file content for the given proxy port and user-configured excluded hosts.
 func renderPac(proxyPort int, userConfiguredExcludedHosts []string) []byte {
+	excluded, _ := json.Marshal(buildExcludedHosts(userConfiguredExcludedHosts))
 	var buf bytes.Buffer
 	pacTemplate.Execute(&buf, struct {
 		ProxyPort         int
 		LocalEndpointHost string
-		ExcludedHosts     []string
+		ExcludedHosts     string
 	}{
 		ProxyPort:         proxyPort,
 		LocalEndpointHost: constants.LocalEndpointHost,
-		ExcludedHosts:     buildExcludedHosts(userConfiguredExcludedHosts),
+		ExcludedHosts:     string(excluded),
 	})
 	return buf.Bytes()
 }

@@ -25,12 +25,12 @@ import (
 
 // filterActionObserver observes filter events.
 type filterActionObserver interface {
-	OnFilterBlock(method, url, referer string, rules []rule.Rule, processInfo process.Info)
-	OnFilterRedirect(method, url, to, referer string, rules []rule.Rule, processInfo process.Info)
-	OnFilterModify(method, url, referer string, rules []rule.Rule, processInfo process.Info)
+	OnFilterBlock(req *http.Request, url string, rules []rule.Rule)
+	OnFilterRedirect(req *http.Request, url, to string, rules []rule.Rule)
+	OnFilterModify(req *http.Request, url string, rules []rule.Rule)
 	// OnFilterBlockCNAME reports a block by a rule for cname, a CNAME target in the chain
 	// of url's host.
-	OnFilterBlockCNAME(method, url, cname, referer string, rules []rule.Rule, processInfo process.Info)
+	OnFilterBlockCNAME(req *http.Request, url, cname string, rules []rule.Rule)
 }
 
 type filterListStore interface {
@@ -396,12 +396,12 @@ func (f *Filter) markSeen(rule string) bool {
 // HandleRequest handles the given request by matching it against the filter rules.
 // If the request should be blocked, it returns a response that blocks the request. If the request should be modified, it modifies it in-place.
 // If a rule changes the URL of a page load, it returns a redirect to the new URL.
-func (f *Filter) HandleRequest(req *http.Request, processInfo process.Info) (*http.Response, error) {
+func (f *Filter) HandleRequest(req *http.Request, _ process.Info) (*http.Response, error) {
 	initialURL := req.URL.String()
 
 	appliedRules, shouldBlock, newURL := f.networkRules.ModifyReq(req)
 	if shouldBlock {
-		f.actionObserver.OnFilterBlock(req.Method, initialURL, req.Header.Get("Referer"), appliedRules, processInfo)
+		f.actionObserver.OnFilterBlock(req, initialURL, appliedRules)
 
 		if fetchmeta.IsUserNavigation(req) {
 			port := f.whitelistSrv.GetPort()
@@ -439,12 +439,12 @@ func (f *Filter) HandleRequest(req *http.Request, processInfo process.Info) (*ht
 	// plain-HTTP page loads keep their parameters in the address bar.
 	isPageLoad := req.Header.Get("Sec-Fetch-Mode") == "navigate" || fetchmeta.IsServiceWorkerNavigation(req)
 	if newURL != "" && isPageLoad {
-		f.actionObserver.OnFilterRedirect(req.Method, initialURL, newURL, req.Header.Get("Referer"), appliedRules, processInfo)
+		f.actionObserver.OnFilterRedirect(req, initialURL, newURL, appliedRules)
 		return f.networkRules.CreateRedirectResponse(req, newURL), nil
 	}
 
 	if len(appliedRules) > 0 {
-		f.actionObserver.OnFilterModify(req.Method, initialURL, req.Header.Get("Referer"), appliedRules, processInfo)
+		f.actionObserver.OnFilterModify(req, initialURL, appliedRules)
 	}
 
 	return nil, nil
@@ -454,7 +454,7 @@ func (f *Filter) HandleRequest(req *http.Request, processInfo process.Info) (*ht
 // blocking rules. It skips page loads and requests from the host's own pages without
 // calling cnames, which can wait for a DNS lookup. If a rule matches, it reports the
 // block to the observer and returns the response to send. Otherwise it returns nil.
-func (f *Filter) HandleCNAMEs(req *http.Request, cnames func() []string, processInfo process.Info) *http.Response {
+func (f *Filter) HandleCNAMEs(req *http.Request, cnames func() []string, _ process.Info) *http.Response {
 	// A site's own host can have a CNAME record, such as a blog on a hosting platform,
 	// and a block would replace the page with a bare 403.
 	dest := req.Header.Get("Sec-Fetch-Dest")
@@ -491,7 +491,7 @@ func (f *Filter) HandleCNAMEs(req *http.Request, cnames func() []string, process
 	if !ok {
 		return nil
 	}
-	f.actionObserver.OnFilterBlockCNAME(req.Method, req.URL.String(), target, req.Header.Get("Referer"), []rule.Rule{r}, processInfo)
+	f.actionObserver.OnFilterBlockCNAME(req, req.URL.String(), target, []rule.Rule{r})
 	return f.networkRules.CreateBlockResponse(req)
 }
 
@@ -525,7 +525,7 @@ func (f *Filter) Finalize() {
 //
 // As of April 2024, there are no response-only rules that can block or redirect responses.
 // For that reason, this method does not return a blocking or redirecting response itself.
-func (f *Filter) HandleResponse(req *http.Request, res *http.Response, processInfo process.Info) error {
+func (f *Filter) HandleResponse(req *http.Request, res *http.Response, _ process.Info) error {
 	if isDocumentNavigation(req, res) {
 		if err := f.injector.Inject(req, res); err != nil {
 			// This injection error is recoverable, so we log it and continue processing the response.
@@ -538,7 +538,7 @@ func (f *Filter) HandleResponse(req *http.Request, res *http.Response, processIn
 		return fmt.Errorf("apply network rules: %v", err)
 	}
 	if len(appliedRules) > 0 {
-		f.actionObserver.OnFilterModify(req.Method, req.URL.String(), req.Header.Get("Referer"), appliedRules, processInfo)
+		f.actionObserver.OnFilterModify(req, req.URL.String(), appliedRules)
 	}
 
 	return nil

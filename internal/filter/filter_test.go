@@ -883,10 +883,11 @@ func (*recordingInjector) Inject(*http.Request, *http.Response) error { return n
 
 type fakeObserver struct{}
 
-func (fakeObserver) OnFilterBlock(string, string, string, []rule.Rule, process.Info)            {}
-func (fakeObserver) OnFilterRedirect(string, string, string, string, []rule.Rule, process.Info) {}
-func (fakeObserver) OnFilterModify(string, string, string, []rule.Rule, process.Info)           {}
-func (fakeObserver) OnFilterBlockCNAME(string, string, string, string, []rule.Rule, process.Info) {
+func (fakeObserver) OnFilterBlock(*http.Request, string, []rule.Rule) {}
+func (fakeObserver) OnFilterRedirect(*http.Request, string, string, []rule.Rule) {
+}
+func (fakeObserver) OnFilterModify(*http.Request, string, []rule.Rule) {}
+func (fakeObserver) OnFilterBlockCNAME(*http.Request, string, string, []rule.Rule) {
 }
 
 type fakeWhitelist struct{}
@@ -933,10 +934,10 @@ type cnameObserver struct {
 	blocks []cnameBlock
 }
 
-func (o *cnameObserver) OnFilterBlockCNAME(_, url, cname, referer string, rules []rule.Rule, _ process.Info) {
+func (o *cnameObserver) OnFilterBlockCNAME(req *http.Request, url, cname string, rules []rule.Rule) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	o.blocks = append(o.blocks, cnameBlock{url: url, cname: cname, referer: referer, rule: rules[0].RawRule})
+	o.blocks = append(o.blocks, cnameBlock{url: url, cname: cname, referer: req.Referer(), rule: rules[0].RawRule})
 }
 
 func (o *cnameObserver) got() []cnameBlock {
@@ -958,10 +959,10 @@ type requestObserver struct {
 	events []requestEvent
 }
 
-func (o *requestObserver) OnFilterRedirect(_, url, to, _ string, _ []rule.Rule, _ process.Info) {
+func (o *requestObserver) OnFilterRedirect(_ *http.Request, url, to string, _ []rule.Rule) {
 	o.events = append(o.events, requestEvent{kind: "redirect", url: url, to: to})
 }
 
-func (o *requestObserver) OnFilterModify(_, url, _ string, _ []rule.Rule, _ process.Info) {
+func (o *requestObserver) OnFilterModify(_ *http.Request, url string, _ []rule.Rule) {
 	o.events = append(o.events, requestEvent{kind: "modify", url: url})
 }

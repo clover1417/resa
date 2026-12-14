@@ -11,6 +11,8 @@ import (
 // internal slice capacities to reduce memory usage.
 func (t *Tree[T]) Compact() {
 	t.freezeDomains()
+	t.nodes = nil
+	t.values = nil
 
 	stack := []*node[T]{
 		t.anchorRoot,
@@ -40,15 +42,10 @@ func (t *Tree[T]) freezeDomains() {
 		return
 	}
 
-	n := len(t.frozen)
-	for _, vals := range t.domains {
-		n += len(vals)
-	}
+	n := len(t.frozen) + len(t.domains)
 	frozen := append(make([]domainEntry[T], 0, n), t.frozen...)
-	for key, vals := range t.domains {
-		for _, v := range vals {
-			frozen = append(frozen, domainEntry[T]{key, v})
-		}
+	for key, v := range t.domains {
+		frozen = append(frozen, domainEntry[T]{key, v})
 	}
 	slices.SortFunc(frozen, func(a, b domainEntry[T]) int {
 		return strings.Compare(a.key, b.key)
@@ -56,5 +53,5 @@ func (t *Tree[T]) freezeDomains() {
 
 	t.frozen = frozen
 	// A fresh map, because clear() would keep the old one's slots allocated.
-	t.domains = make(map[string][]T)
+	t.domains = make(map[string]T)
 }

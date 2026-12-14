@@ -30,6 +30,7 @@ var ErrUnsupportedDesktopEnvironment = errors.New("system proxy configuration is
 type RouteFunc func(processPath string) routing.Route
 
 type Manager struct {
+	pacURL   string
 	pacPort  int
 	server   *http.Server
 	listener net.Listener
@@ -46,11 +47,12 @@ type Manager struct {
 // The PAC server will listen on the given pacPort.
 // If pacPort is 0, a random port will be chosen.
 func NewManager(pacPort int) *Manager {
-	return &Manager{
-		pacPort:          pacPort,
-		setSystemProxy:   setSystemProxy,
-		unsetSystemProxy: unsetSystemProxy,
+	m := &Manager{
+		pacPort:        pacPort,
+		setSystemProxy: setSystemProxy,
 	}
+	m.unsetSystemProxy = func() error { return clearOwned(m.pacURL) }
+	return m
 }
 
 // SetPACPort sets the port the PAC server will listen on the next time it is started.
@@ -69,10 +71,11 @@ func (m *Manager) Set(proxyPort int, userConfiguredExcludedHosts []string, route
 
 	actualPort, err := m.makeServer(pac, route)
 	if err != nil {
-		return fmt.Errorf("make server: %v", err)
+		return fmt.Errorf("make server: %w", err)
 	}
 
 	pacURL := fmt.Sprintf("http://127.0.0.1:%d/proxy.pac?v=%d", actualPort, rand.Uint64()) // #nosec G404 -- cache-busting value, not a secret
+	m.pacURL = pacURL
 	if err := m.setSystemProxy(pacURL); err != nil {
 		err = fmt.Errorf("set system proxy with URL %q: %w", pacURL, err)
 		if errors.Is(err, ErrUnsupportedDesktopEnvironment) {
@@ -136,7 +139,7 @@ func (m *Manager) makeServer(pac []byte, route RouteFunc) (int, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/proxy.pac", func(w http.ResponseWriter, r *http.Request) {
 		responsePAC := pac
-		if route(processPathForRequest(r)) == routing.Direct {
+		if route(process.RequestOwner(r).ExecutablePath) == routing.Direct {
 			responsePAC = directPAC
 		}
 
@@ -147,7 +150,7 @@ func (m *Manager) makeServer(pac []byte, route RouteFunc) (int, error) {
 
 	listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", m.pacPort))
 	if err != nil {
-		return -1, fmt.Errorf("listen: %v", err)
+		return -1, fmt.Errorf("listen: %w", err)
 	}
 	actualPort := listener.Addr().(*net.TCPAddr).Port
 	log.Printf("PAC server listening on port %d", actualPort)
@@ -156,6 +159,7 @@ func (m *Manager) makeServer(pac []byte, route RouteFunc) (int, error) {
 	// orphan a server from a previous Set.
 	server := &http.Server{
 		Handler:      mux,
+		ConnContext:  process.ConnContext,
 		ReadTimeout:  time.Minute,
 		WriteTimeout: time.Minute,
 	}
@@ -170,11 +174,4 @@ func (m *Manager) makeServer(pac []byte, route RouteFunc) (int, error) {
 	return actualPort, nil
 }
 
-func processPathForRequest(r *http.Request) string {
-	processInfo, err := process.FindByRequest(r)
-	if err != nil {
-		log.Printf("error finding PAC request process: %v", err)
-	}
-
-	return processInfo.ExecutablePath
-}
+func (m *Manager) PACURL() string { return m.pacURL }

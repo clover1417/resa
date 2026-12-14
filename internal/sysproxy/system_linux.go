@@ -85,15 +85,15 @@ func setKDEProxy(pacURL string) error {
 	}
 
 	commands := [][]string{
-		{kwriteconfig, "--file", "kioslaverc", "--group", "Proxy Settings", "--key", "ProxyType", "2"},
 		{kwriteconfig, "--file", "kioslaverc", "--group", "Proxy Settings", "--key", "Proxy Config Script", pacURL},
+		{kwriteconfig, "--file", "kioslaverc", "--group", "Proxy Settings", "--key", "ProxyType", "2"},
 		{kwriteconfig, "--file", "kioslaverc", "--group", "Proxy Settings", "--key", "ReversedException", "false"},
 	}
 
 	for _, command := range commands {
 		out, err := runCmdWithTimeout(command[0], command[1:]...)
 		if err != nil {
-			return fmt.Errorf("run KDE proxy command %q: %v (%q)", strings.Join(command, " "), err, out)
+			return fmt.Errorf("run KDE proxy command %q: %w (%q)", strings.Join(command, " "), err, out)
 		}
 	}
 
@@ -109,7 +109,7 @@ func setGnomeProxy(pacURL string) error {
 	for _, command := range commands {
 		out, err := runCmdWithTimeout(command[0], command[1:]...)
 		if err != nil {
-			return fmt.Errorf("run GNOME proxy command %q: %v (%q)", strings.Join(command, " "), err, out)
+			return fmt.Errorf("run GNOME proxy command %q: %w (%q)", strings.Join(command, " "), err, out)
 		}
 	}
 	return nil
@@ -122,32 +122,6 @@ func setXFCEProxy(pacURL string) error {
 	}
 
 	return setGnomeProxy(pacURL)
-}
-
-func unsetSystemProxy() error {
-	desktop := detectDesktopEnvironment()
-	switch desktop {
-	case "kde":
-		if err := unsetKDEProxy(); err != nil {
-			return err
-		}
-
-		if binaryExists("gsettings") {
-			if err := unsetGnomeProxy(); err != nil {
-				log.Printf("warning: failed to unset GNOME proxy on KDE: %v", err)
-			}
-		}
-		return nil
-
-	case "gnome":
-		return unsetGnomeProxy()
-
-	case "xfce":
-		return unsetXFCEProxy()
-
-	default:
-		return ErrUnsupportedDesktopEnvironment
-	}
 }
 
 func unsetKDEProxy() error {
@@ -171,7 +145,7 @@ func unsetKDEProxy() error {
 	for _, command := range commands {
 		out, err := runCmdWithTimeout(command[0], command[1:]...)
 		if err != nil {
-			return fmt.Errorf("unset KDE proxy: %v (%q)", err, out)
+			return fmt.Errorf("unset KDE proxy: %w (%q)", err, out)
 		}
 	}
 
@@ -186,20 +160,11 @@ func unsetGnomeProxy() error {
 	for _, command := range commands {
 		out, err := runCmdWithTimeout(command[0], command[1:]...)
 		if err != nil {
-			return fmt.Errorf("unset GNOME proxy: %v (%q)", err, out)
+			return fmt.Errorf("unset GNOME proxy: %w (%q)", err, out)
 		}
 	}
 
 	return nil
-}
-
-func unsetXFCEProxy() error {
-	// XFCE doesn't have native proxy settings, so use gsettings
-	if !binaryExists("gsettings") {
-		return fmt.Errorf("gsettings not found in PATH, cannot unset proxy for XFCE")
-	}
-
-	return unsetGnomeProxy()
 }
 
 func runCmdWithTimeout(name string, args ...string) ([]byte, error) {

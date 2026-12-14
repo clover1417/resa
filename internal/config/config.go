@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 
@@ -20,7 +21,7 @@ var (
 	ConfigDir string
 	// DataDir is the path to the directory storing the application data.
 	DataDir string
-	// Version is the current version of the application. Set at compile time for production builds using ldflags (see tasks in the /tasks/build directory).
+	// Version is the current version of the application. Set by the Makefile for production builds.
 	Version = "development"
 )
 
@@ -137,6 +138,7 @@ type Config struct {
 	DNS DNSConfig `json:"dns"`
 
 	Locale string `json:"locale"`
+	Theme  string `json:"theme,omitempty"`
 
 	// firstLaunch is true if the application is being run for the first time.
 	firstLaunch bool
@@ -238,7 +240,7 @@ func New() (*Config, error) {
 	if _, err := os.Stat(configFile); !os.IsNotExist(err) {
 		configData, err = os.ReadFile(configFile)
 		if err != nil {
-			return nil, fmt.Errorf("failed to read config file: %v", err)
+			return nil, fmt.Errorf("read config: %w", err)
 		}
 	} else {
 		configData, err = defaultConfig.ReadFile("default-config.json")
@@ -264,19 +266,19 @@ func New() (*Config, error) {
 	}
 
 	if err := json.Unmarshal(configData, c); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal config: %v", err)
+		return nil, fmt.Errorf("parse %s: %w", configFile, err)
 	}
 	i18n.SetLocale(c.Locale)
 
 	return c, nil
 }
 
-// GetFilterLists returns the list of enabled filter lists.
+// GetFilterLists returns a snapshot including disabled lists.
 func (c *Config) GetFilterLists() []FilterList {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 
-	return c.Filter.FilterLists
+	return slices.Clone(c.Filter.FilterLists)
 }
 
 // AddFilterList adds a new filter list to the list of enabled filter lists.
@@ -398,12 +400,12 @@ func (c *Config) GetRules() []string {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 
-	return c.Filter.Rules
+	return slices.Clone(c.Filter.Rules)
 }
 
 func (c *Config) SetRules(rules []string) error {
 	return c.update(func() error {
-		c.Filter.Rules = rules
+		c.Filter.Rules = slices.Clone(rules)
 		return nil
 	})
 }
@@ -418,6 +420,9 @@ func (c *Config) GetPort() int {
 
 // SetPort sets the port the proxy is set to listen on.
 func (c *Config) SetPort(port int) error {
+	if port < 0 || port > 65535 {
+		return fmt.Errorf("port must be between 0 and 65535")
+	}
 	return c.update(func() error {
 		c.Proxy.Port = port
 		return nil
@@ -564,6 +569,28 @@ func (c *Config) SetLocale(l string) error {
 	})
 }
 
+func (c *Config) SetTheme(theme string) error {
+	if theme != "light" && theme != "dark" && theme != "system" {
+		return fmt.Errorf("unknown theme %q", theme)
+	}
+	return c.update(func() error { c.Theme = theme; return nil })
+}
+
+func (c *Config) GetTheme() string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	if c.Theme == "" {
+		return "system"
+	}
+	return c.Theme
+}
+
+func (c *Config) FinishIntro() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.firstLaunch = false
+}
+
 func (c *Config) GetFirstLaunch() bool {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
@@ -618,9 +645,21 @@ func (c *Config) saveLocked() error {
 		return fmt.Errorf("marshal config: %w", err)
 	}
 	configFile := filepath.Join(ConfigDir, "config.json")
-	err = os.WriteFile(configFile, configData, 0644)
+	tmp, err := os.CreateTemp(ConfigDir, ".config-*")
 	if err != nil {
-		return fmt.Errorf("write file: %w", err)
+		return fmt.Errorf("create temporary config: %w", err)
+	}
+	defer os.Remove(tmp.Name())
+	_, writeErr := tmp.Write(configData)
+	closeErr := tmp.Close()
+	if writeErr != nil {
+		return fmt.Errorf("write config: %w", writeErr)
+	}
+	if closeErr != nil {
+		return fmt.Errorf("close config: %w", closeErr)
+	}
+	if err := os.Rename(tmp.Name(), configFile); err != nil {
+		return fmt.Errorf("replace config: %w", err)
 	}
 	return nil
 }

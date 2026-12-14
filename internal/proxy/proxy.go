@@ -22,6 +22,8 @@ import (
 )
 
 const (
+	// shutdownGrace is how long Stop lets requests in flight finish.
+	shutdownGrace         = 2 * time.Second
 	dialTimeout           = 60 * time.Second
 	dialKeepAlive         = 30 * time.Second
 	tlsHandshakeTimeout   = 20 * time.Second
@@ -44,6 +46,13 @@ type filter interface {
 	HandleResponse(*http.Request, *http.Response, process.Info) error
 }
 
+// releaser is a filter that keeps per-request state until the response. A
+// websocket has no response for the filter to see, so the proxy says when to
+// drop it.
+type releaser interface {
+	Release(*http.Request)
+}
+
 // RouteFunc returns the route for requests from processPath, which is empty
 // for a process the proxy couldn't identify. The proxy filters requests routed
 // [routing.Filter] and forwards the rest unchanged, without MITM.
@@ -51,6 +60,8 @@ type RouteFunc func(processPath string) routing.Route
 
 // Proxy is a forward HTTP/HTTPS proxy that can filter requests.
 type Proxy struct {
+	lifetime           context.Context
+	cancel             context.CancelFunc
 	filter             filter
 	certGenerator      certGenerator
 	port               int
@@ -100,6 +111,7 @@ func NewProxy(filter filter, certGenerator certGenerator, port int, route RouteF
 		cnames:        cnames,
 	}
 
+	p.lifetime, p.cancel = context.WithCancel(context.Background())
 	p.netDialer = &net.Dialer{
 		Timeout:   dialTimeout,
 		KeepAlive: dialKeepAlive,
@@ -150,7 +162,9 @@ func newRequestClient(transport *http.Transport) *http.Client {
 // If Proxy was configured with a port of 0, the actual port will be returned.
 func (p *Proxy) Start() (int, error) {
 	p.server = &http.Server{
-		Handler: p,
+		Handler:     p,
+		ConnContext: process.ConnContext,
+		BaseContext: func(net.Listener) context.Context { return p.lifetime },
 		// WriteTimeout is deliberately unset: it caps the whole handler, response write
 		// included, and would truncate large downloads and long-lived streams.
 		ReadHeaderTimeout: 10 * time.Second,
@@ -174,6 +188,8 @@ func (p *Proxy) Start() (int, error) {
 // Stop stops the proxy.
 func (p *Proxy) Stop() error {
 	err := p.shutdownServer()
+	// Ends what Shutdown does not: tunnels, and the requests it gave up on.
+	p.cancel()
 
 	// Shutdown only closes inbound connections, and runs first so that requests still in
 	// flight cannot return an upstream connection to the pool after it has been drained.
@@ -183,7 +199,7 @@ func (p *Proxy) Stop() error {
 	p.unfilteredClient.CloseIdleConnections()
 
 	if err != nil {
-		return fmt.Errorf("shut down server: %v", err)
+		return fmt.Errorf("shut down server: %w", err)
 	}
 
 	return nil
@@ -194,13 +210,15 @@ func (p *Proxy) shutdownServer() error {
 		return nil
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownGrace)
 	defer cancel()
 
-	if err := p.server.Shutdown(ctx); err != nil {
-		// As per documentation:
-		// Shutdown does not attempt to close nor wait for hijacked connections such as WebSockets. The caller of Shutdown should separately notify such long-lived connections of shutdown and wait for them to close, if desired. See RegisterOnShutdown for a way to register shutdown notification functions.
-		// TODO: implement websocket shutdown
+	err := p.server.Shutdown(ctx)
+	// Downloads and event streams do not finish on their own.
+	if errors.Is(err, context.DeadlineExceeded) {
+		err = p.server.Close()
+	}
+	if err != nil {
 		return fmt.Errorf("server shutdown: %w", err)
 	}
 
@@ -208,10 +226,7 @@ func (p *Proxy) shutdownServer() error {
 }
 
 func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	processInfo, err := process.FindByRequest(r)
-	if err != nil {
-		log.Printf("error finding request process: %v", err)
-	}
+	processInfo := process.RequestOwner(r)
 
 	shouldFilter := p.route == nil || p.route(processInfo.ExecutablePath) == routing.Filter
 
@@ -250,7 +265,7 @@ func (p *Proxy) proxyHTTP(w http.ResponseWriter, r *http.Request, processInfo pr
 	}
 
 	if isWS(r) {
-		hijackAndTunnelWebsocket(w, r, dial)
+		p.hijackAndTunnelWebsocket(w, r, dial)
 		return
 	}
 
@@ -328,6 +343,7 @@ func (p *Proxy) proxyConnect(w http.ResponseWriter, connReq *http.Request, proce
 		return
 	}
 	defer clientConn.Close()
+	defer context.AfterFunc(p.lifetime, func() { clientConn.Close() })()
 
 	host, _, err := net.SplitHostPort(connReq.Host)
 	if err != nil {

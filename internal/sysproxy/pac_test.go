@@ -41,3 +41,11 @@ func TestRenderPacLocalEndpointWinsOverExclusions(t *testing.T) {
 		t.Fatalf("local endpoint carve-out at %d comes after exclusion matching at %d:\n%s", carveOut[0], exclusionsIndex, pac)
 	}
 }
+
+func TestIgnoredHostsQuoted(t *testing.T) {
+	t.Parallel()
+	got := string(renderPac(1234, []string{`a"b`}))
+	if !strings.Contains(got, `"a\"b"`) {
+		t.Fatal("quote broke the PAC string")
+	}
+}

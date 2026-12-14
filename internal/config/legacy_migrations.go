@@ -387,8 +387,15 @@ var legacyMigrations = []legacyMigration{
 		}
 
 		var errs []error
-		if err := (autostart.Manager{}).Enable(); err != nil {
-			errs = append(errs, fmt.Errorf("enable autostart: %w", err))
+		// Migration preserves any existing destination. Explicit Enable
+		// replaces a launcher that still targets the upstream executable.
+		dest := filepath.Join(configHome, "autostart", filepath.Base(legacyPath))
+		if _, err := os.Lstat(dest); os.IsNotExist(err) {
+			if err := (autostart.Manager{}).Enable(); err != nil {
+				errs = append(errs, fmt.Errorf("enable autostart: %w", err))
+			}
+		} else if err != nil {
+			errs = append(errs, fmt.Errorf("check autostart destination: %w", err))
 		}
 		if err := os.Remove(legacyPath); err != nil {
 			errs = append(errs, fmt.Errorf("remove legacy autostart entry: %w", err))

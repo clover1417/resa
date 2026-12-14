@@ -1,0 +1,24 @@
+#!/bin/bash
+set -eu
+cd "$XDG_RUNTIME_DIR"
+tool=${0##*/}
+printf '%s %s\n' "$tool" "$*" >> desktop.calls
+case "$tool" in
+    kwriteconfig*) printf %s "$7" > "kde.$6" ;;
+    kreadconfig*) if test -f "kde.$6"; then cat "kde.$6"; fi ;;
+    gsettings)
+        if [[ -f missing-gnome-schema ]]; then
+            echo 'No such schema org.gnome.system.proxy' >&2
+            exit 1
+        fi
+        if [[ -f fail-gnome-reset && $1 == reset ]]; then
+            echo 'Cannot reset autoconfig-url' >&2
+            exit 1
+        fi
+        case "$1" in
+            set) printf %s "$4" > "gnome.$3" ;;
+            get) if test -f "gnome.$3"; then cat "gnome.$3"; fi ;;
+            reset) : > "gnome.$3" ;;
+        esac ;;
+    pkexec) if test "$1" = tee; then cat >/dev/null; fi ;;
+esac

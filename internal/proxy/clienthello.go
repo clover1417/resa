@@ -94,8 +94,10 @@ func clientHelloSpec(record []byte) (*utls.ClientHelloSpec, error) {
 	return spec, nil
 }
 
-// dropLaterClassicalKeyShares keeps only the first classical key share, leaving GREASE
-// and post-quantum hybrid shares alone.
+// uTLS 1.8.2 first tries the hybrid peer's X25519 bytes against the
+// classical key, even when the server chose the hybrid. Go 1.27 pairs
+// X25519MLKEM768 with P-384, which cannot decode those bytes. Omit
+// incompatible eager shares; the server can still request them via HRR.
 //
 // uTLS keeps the private key of the first classical share only, so a server picking a
 // later one fails the handshake with "invalid server key share"
@@ -104,11 +106,14 @@ func clientHelloSpec(record []byte) (*utls.ClientHelloSpec, error) {
 // a HelloRetryRequest, which uTLS answers. Fingerprints such as JA3 and JA4 read the
 // supported groups, which stay as the client sent them, not the key shares.
 func dropLaterClassicalKeyShares(shares []utls.KeyShare) []utls.KeyShare {
+	hybrid := slices.ContainsFunc(shares, func(s utls.KeyShare) bool {
+		return s.Group == utls.X25519MLKEM768 || s.Group == utls.X25519Kyber768Draft00
+	})
 	seenClassical := false
 	return slices.DeleteFunc(shares, func(share utls.KeyShare) bool {
 		switch share.Group {
 		case utls.X25519, utls.CurveP256, utls.CurveP384, utls.CurveP521:
-			if seenClassical {
+			if seenClassical || (hybrid && share.Group != utls.X25519) {
 				return true
 			}
 			seenClassical = true
@@ -189,6 +194,10 @@ func (d *mirroringDialer) dialMirrored(ctx context.Context, network, addr, host 
 		return nil, fmt.Errorf("%w: apply: %w", errMirroring, err)
 	}
 
+	// uTLS also requires a classical key slot for a hybrid-only offer.
+	if keys := conn.HandshakeState.State13.KeyShareKeys; keys != nil && keys.Ecdhe == nil {
+		keys.Ecdhe = keys.MlkemEcdhe
+	}
 	// http.Transport applies TLSHandshakeTimeout only to handshakes it makes itself.
 	ctx, cancel := context.WithTimeout(ctx, tlsHandshakeTimeout)
 	defer cancel()

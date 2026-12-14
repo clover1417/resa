@@ -2,6 +2,7 @@ package process
 
 import (
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -151,6 +152,21 @@ func TestFindByRequest(t *testing.T) {
 			t.Fatal("err = nil")
 		}
 	})
+}
+
+func TestMissingOwnerCachedWithoutNoise(t *testing.T) {
+	t.Parallel()
+	r := httptest.NewRequestWithContext(ConnContext(t.Context(), nil), "GET", "/", nil)
+	calls := 0
+	find := func(*http.Request) (Info, error) { calls++; return Info{}, fmt.Errorf("find pid: %w", ErrNotFound) }
+	for range 2 {
+		if got := requestOwner(r, find, t.Errorf); got.PID != 0 || got.ExecutablePath != "" {
+			t.Fatalf("owner = %+v, want unknown", got)
+		}
+	}
+	if calls != 1 {
+		t.Fatalf("lookups = %d, want 1", calls)
+	}
 }
 
 func tcpPort(tb testing.TB, port int) uint16 {

@@ -45,7 +45,7 @@ func TestBareLocalesPointToCatalogues(t *testing.T) {
 func TestCataloguesMatchFrontend(t *testing.T) {
 	t.Parallel()
 
-	files, err := filepath.Glob("../../frontend/src/i18n/locales/*.json")
+	files, err := filepath.Glob("../../ui/locales/*.json")
 	if err != nil {
 		t.Fatalf("list frontend catalogues: %v", err)
 	}

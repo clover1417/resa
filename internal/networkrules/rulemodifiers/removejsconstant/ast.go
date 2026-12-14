@@ -101,7 +101,7 @@ func pruneObject(obj *js.ObjectExpr, path []string) {
 
 	for i := 0; i < len(obj.List); {
 		prop := &obj.List[i]
-		if propertyName(*prop) != key {
+		if prop.Name == nil || propertyName(*prop) != key {
 			i++
 			continue
 		}

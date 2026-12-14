@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Zen Qt
+Comment=Filter ads and trackers
+Exec="@BINDIR@/zen-qt"
+Icon=zen-qt
+Type=Application
+Categories=Network;Qt;KDE;
+Terminal=false
+StartupNotify=true
