@@ -18,7 +18,7 @@ const fallbackLocale = "en-US"
 
 // bareLocales maps the bare languages that the frontend may store in
 // Config.Locale to a catalogue. It must match the bare-language entries in
-// the frontend's resources table in frontend/src/i18n/index.ts.
+// the frontend's resources table in ui/locales.
 var bareLocales = map[string]string{
 	"en": "en-US",
 	"de": "de-DE",

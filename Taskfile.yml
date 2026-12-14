@@ -2,45 +2,44 @@ version: '3'
 
 includes:
   build: tasks/build/Taskfile-{{OS}}.yml
-  frontend: frontend/Taskfile.yml
   scriptlets: jslibs/scriptlets/Taskfile.yml
   extended-css: jslibs/extended-css/Taskfile.yml
 
 tasks:
   default:
-    desc: Runs the dev task.
+    desc: Build Zen Qt.
     cmds:
-      - task: dev
+      - make
 
   dev:
-    desc: Runs the application in development mode.
+    desc: Build both binaries with debug symbols.
     cmds:
-      - wails dev -tags webkit2_41
+      - go build -o build/bin/zen-core ./cmd/zen-core
+      - cmake -S ui -B build/ui -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="$PWD/build/bin"
+      - cmake --build build/ui
 
   build-dev:
-    desc: Create a development build of the application.
     cmds:
-      - wails build -tags webkit2_41
+      - task: dev
 
   test-go:
     desc: Run Go tests.
     cmds:
       # No -cover: combined with -race it makes the internal/ruletree tests about 9 times slower.
-      - go test -race ./...
+      - scripts/isolated go test -race ./...
 
   test:
-    desc: Run Go, scriptlets, and extended-css tests.
+    desc: Run desktop, Go, scriptlets, and extended-css tests.
     cmds:
       - task: scriptlets:test
       - task: extended-css:test
-      - task: test-go
+      - make test
       - cmd: echo "Tests passed"
         silent: true
 
   lint:
-    desc: Run frontend, scriptlets, extended-css, and Go linters.
+    desc: Run scriptlets, extended-css, and Go linters.
     cmds:
-      - task: frontend:lint
       - task: scriptlets:lint
       - task: extended-css:lint
       - task: lint-go

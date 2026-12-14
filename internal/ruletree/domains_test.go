@@ -99,6 +99,28 @@ func TestDomainBucketMatchesTree(t *testing.T) {
 	compare("frozen")
 }
 
+func TestMultipleRulesForOneDomain(t *testing.T) {
+	t.Parallel()
+
+	tr := New[string]()
+	want := []string{"first", "second", "third"}
+	for _, value := range want {
+		tr.Insert("||cdn.example^", value)
+	}
+	check := func() {
+		t.Helper()
+		if got := tr.Get("https://ads.cdn.example:443/file.js"); !equalSets(got, want) {
+			t.Fatalf("domain matches = %v, want %v", got, want)
+		}
+		if got := tr.Get("https://cdn.example.org/"); len(got) != 0 {
+			t.Fatalf("longer hostname matches = %v, want none", got)
+		}
+	}
+	check()
+	tr.Compact()
+	check()
+}
+
 func TestDomainBucketInsertAfterCompact(t *testing.T) {
 	t.Parallel()
 

@@ -64,3 +64,30 @@ func TestAddFilterListsSkipsExistingURLs(t *testing.T) {
 		t.Errorf("got lists %+v, want %+v", c.Filter.FilterLists, want)
 	}
 }
+
+func TestFilterListSnapshotSurvivesToggle(t *testing.T) {
+	previous := ConfigDir
+	ConfigDir = t.TempDir()
+	t.Cleanup(func() { ConfigDir = previous })
+	c := &Config{}
+	c.Filter.FilterLists = []FilterList{{URL: "one"}}
+	snapshot := c.GetFilterLists()
+	if err := c.ToggleFilterList("one", true); err != nil {
+		t.Fatal(err)
+	}
+	if snapshot[0].Enabled {
+		t.Fatal("toggle mutated an earlier snapshot")
+	}
+}
+
+func TestInvalidProxyPortRejected(t *testing.T) {
+	previous := ConfigDir
+	ConfigDir = t.TempDir()
+	t.Cleanup(func() { ConfigDir = previous })
+	c := &Config{}
+	for _, port := range []int{-1, 65536} {
+		if err := c.SetPort(port); err == nil {
+			t.Errorf("SetPort(%d) succeeded", port)
+		}
+	}
+}

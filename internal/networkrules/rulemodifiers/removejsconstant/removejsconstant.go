@@ -52,12 +52,12 @@ func (rc *Modifier) ModifyRes(res *http.Response) (bool, error) {
 	switch mediaType {
 	case "text/html":
 		if err := removeFromInlineHTML(res, rc.keys); err != nil {
-			return false, fmt.Errorf("remove from inline HTML: %v", err)
+			return false, fmt.Errorf("remove from inline HTML: %w", err)
 		}
 		return true, nil
-	case "text/javascript":
+	case "text/javascript", "application/javascript":
 		if err := removeFromJS(res, rc.keys); err != nil {
-			return false, fmt.Errorf("remove from JS: %v", err)
+			return false, fmt.Errorf("remove from JS: %w", err)
 		}
 		return true, nil
 	}
@@ -101,7 +101,7 @@ func removeFromInlineHTML(res *http.Response, keys [][]string) error {
 				break parse
 			case html.StartTagToken:
 				modified.Write(z.Raw())
-				if name, _ := z.TagName(); !bytes.Equal(name, []byte("script")) {
+				if name, more := z.TagName(); !bytes.Equal(name, []byte("script")) || !inlineJS(z, more) {
 					continue parse
 				}
 				next := z.Next()
@@ -124,6 +124,24 @@ func removeFromInlineHTML(res *http.Response, keys [][]string) error {
 			}
 		}
 	})
+}
+
+func inlineJS(z *html.Tokenizer, more bool) bool {
+	for more {
+		k, v, next := z.TagAttr()
+		more = next
+		switch string(k) {
+		case "src":
+			return false
+		case "type":
+			switch strings.ToLower(strings.TrimSpace(string(v))) {
+			case "", "module", "text/javascript", "application/javascript", "application/x-javascript", "application/ecmascript", "text/ecmascript":
+			default:
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // removeFromJS removes the specified JS constant from a JS response.

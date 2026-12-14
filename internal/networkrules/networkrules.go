@@ -17,6 +17,7 @@ type NetworkRules struct {
 	exceptionStore *ruleStore[*exceptionrule.ExceptionRule]
 	// interner is nil after Compact.
 	interner *rule.ModifierInterner
+	batch    ruleBatch
 }
 
 func New() *NetworkRules {
@@ -178,6 +179,7 @@ func (nr *NetworkRules) Compact() {
 	// Rules added after Compact, such as allowlist exceptions, are too few to be
 	// worth sharing, so free the interner's map.
 	nr.interner = nil
+	nr.batch.release()
 	nr.primaryStore.Compact()
 	nr.exceptionStore.Compact()
 }

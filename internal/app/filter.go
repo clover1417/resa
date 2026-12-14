@@ -12,7 +12,6 @@ import (
 	"github.com/irbis-sh/zen-desktop/internal/asset"
 	"github.com/irbis-sh/zen-desktop/internal/constants"
 	"github.com/irbis-sh/zen-desktop/internal/filter"
-	"github.com/irbis-sh/zen-desktop/internal/filter/whitelistserver"
 	"github.com/irbis-sh/zen-desktop/internal/filterliststore"
 	"github.com/irbis-sh/zen-desktop/internal/networkrules"
 )
@@ -44,12 +43,7 @@ var passModes = []filterliststore.FetchMode{
 	filterliststore.ModeCacheOnly,
 }
 
-// buildFilter constructs a fully populated, finalized filter together with
-// the whitelist server and asset engine wired into it. The caller must start
-// and serve exactly these instances: allowlisting inserts rules through the
-// whitelist server into this pass's rule store, and the proxy's local
-// endpoint must serve this pass's engine.
-func (a *App) buildFilter() (*filter.Filter, *whitelistserver.Server, *asset.Engine, error) {
+func (a *App) buildFilter() (*generation, error) {
 	// The abort signal lives on a parent of the timeout context: a context
 	// only records its first cancellation cause, so an abort arriving after
 	// the deadline has fired would be invisible on a shared one. An abort
@@ -60,37 +54,39 @@ func (a *App) buildFilter() (*filter.Filter, *whitelistserver.Server, *asset.Eng
 	ctx, cancelTimeout := context.WithTimeout(abortCtx, filterBuildTimeout)
 	defer cancelTimeout()
 	a.setBuildAbort(abort)
+	if a.stopping.Load() > 0 {
+		abort(errBuildAborted)
+	}
 	defer a.setBuildAbort(nil)
 	aborted := func() bool { return errors.Is(context.Cause(abortCtx), errBuildAborted) }
 
 	var (
 		f             *filter.Filter
-		whitelistSrv  *whitelistserver.Server
+		networkRules  *networkrules.NetworkRules
 		assetInjector *asset.Engine
 	)
 	err := runBuildPasses(ctx, aborted, func(ctx context.Context, mode filterliststore.FetchMode) (filter.Outcome, error) {
 		// Reassigning drops the previous pass's tainted structures before
 		// the heavy parsing starts, so peak memory stays bounded by one full
 		// rule tree plus the one being built.
-		networkRules := networkrules.New()
-		whitelistSrv = whitelistserver.New(networkRules)
+		networkRules = networkrules.New()
 		var err error
 		assetInjector, err = asset.NewEngine(constants.LocalEndpointHost)
 		if err != nil {
-			return filter.Outcome{}, fmt.Errorf("create asset injector: %v", err)
+			return filter.Outcome{}, fmt.Errorf("create asset injector: %w", err)
 		}
-		f, err = filter.NewFilter(networkRules, assetInjector, a.filterListStore, a.frontendEvents, whitelistSrv)
+		f, err = filter.NewFilter(networkRules, assetInjector, a.filterListStore, &a.activity, a.whitelistSrv)
 		if err != nil {
-			return filter.Outcome{}, fmt.Errorf("create filter: %v", err)
+			return filter.Outcome{}, fmt.Errorf("create filter: %w", err)
 		}
 		return a.populateFilter(ctx, f, mode), nil
 	})
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, err
 	}
 
 	f.Finalize()
-	return f, whitelistSrv, assetInjector, nil
+	return &generation{f, networkRules, asset.NewHandler(assetInjector)}, nil
 }
 
 // runBuildPasses drives buildPass down the passModes ladder until a pass is

@@ -986,6 +986,89 @@ func startTunnelUpstream(t *testing.T, serve func(net.Conn)) string {
 
 // tcpPair returns both ends of a loopback TCP connection. Reads and writes on either end
 // fail after backstopTimeout.
+func TestStopClosesConnect(t *testing.T) {
+	t.Parallel()
+	p := newTestProxy(t, nil)
+	p.certGenerator = selfSignedCertGenerator{}
+	addr := serveTestProxy(t, p)
+	conn, _, resp := connectThrough(t, addr, "example.test:443")
+	if resp.StatusCode != 200 {
+		t.Fatal(resp.Status)
+	}
+	if err := p.Stop(); err != nil {
+		t.Fatal(err)
+	}
+	conn.SetReadDeadline(time.Now().Add(time.Second))
+	if _, err := conn.Read(make([]byte, 1)); err != io.EOF {
+		t.Fatalf("read after stop = %v, want EOF", err)
+	}
+}
+
+type releaseFilter struct {
+	noopFilter
+	released chan struct{}
+}
+
+func (f releaseFilter) Release(*http.Request) { f.released <- struct{}{} }
+
+func TestWebsocketReleasesFilterState(t *testing.T) {
+	t.Parallel()
+	p := newTestProxy(t, nil)
+	released := make(chan struct{}, 1)
+	p.filter = releaseFilter{released: released}
+	addr := serveTestProxy(t, p)
+
+	conn, err := net.Dial("tcp", addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	io.WriteString(conn, "GET http://127.0.0.1:1/ HTTP/1.1\r\nHost: 127.0.0.1:1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
+	select {
+	case <-released:
+	case <-time.After(5 * time.Second):
+		t.Fatal("websocket kept the filter state")
+	}
+}
+
+func TestStopEndsOpenResponse(t *testing.T) {
+	t.Parallel()
+	upstreamGone := make(chan struct{})
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, "data")
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+		close(upstreamGone)
+	}))
+	defer upstream.Close()
+
+	p := newTestProxy(t, nil)
+	port, err := p.Start()
+	if err != nil {
+		t.Fatal(err)
+	}
+	proxyURL := &url.URL{Scheme: "http", Host: fmt.Sprintf("127.0.0.1:%d", port)}
+	client := &http.Client{Transport: &http.Transport{Proxy: http.ProxyURL(proxyURL)}}
+	res, err := client.Get(upstream.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+
+	started := time.Now()
+	if err := p.Stop(); err != nil {
+		t.Fatalf("stop with a response open: %v", err)
+	}
+	if took := time.Since(started); took > 2*shutdownGrace {
+		t.Fatalf("stop took %s", took)
+	}
+	select {
+	case <-upstreamGone:
+	case <-time.After(5 * time.Second):
+		t.Fatal("upstream request outlived the proxy")
+	}
+}
+
 func tcpPair(t *testing.T) (net.Conn, net.Conn) {
 	t.Helper()
 

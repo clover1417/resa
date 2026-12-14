@@ -16,13 +16,18 @@ type Data comparable
 type Tree[T Data] struct {
 	// domains and frozen store ||domain^ patterns, which make up the bulk of
 	// filter lists, keyed by domain instead of as a per-character node chain.
-	// domains takes new patterns, and Compact moves them into frozen. A map
-	// entry costs about 70 bytes, mostly in slot overhead and a separate
-	// allocation for each []T; a frozen entry costs 24.
-	domains map[string][]T
+	// Store one value inline. Additional rules for the same domain use
+	// the normal trie, which has identical separator semantics.
+	domains map[string]T
 	// frozen is sorted by key. A domain with several values repeats in
 	// adjacent entries.
 	frozen []domainEntry[T]
+
+	// Allocate the small objects that share a tree's lifetime together.
+	// The current blocks can be dropped on Compact; used slots remain
+	// reachable from the root.
+	nodes  []node[T]
+	values []T
 
 	root *node[T]
 	// domainBoundaryRoot stores patterns beginning with domainBoundary (||).
@@ -38,7 +43,7 @@ type domainEntry[T Data] struct {
 
 func New[T Data]() *Tree[T] {
 	return &Tree[T]{
-		domains:            make(map[string][]T),
+		domains:            make(map[string]T),
 		root:               &node[T]{},
 		domainBoundaryRoot: &node[T]{},
 		anchorRoot:         &node[T]{},
@@ -48,11 +53,33 @@ func New[T Data]() *Tree[T] {
 // Insert adds a pattern with associated data to the tree.
 func (t *Tree[T]) Insert(pattern string, v T) {
 	if key, ok := domainKey(pattern); ok {
-		t.domains[key] = append(t.domains[key], v)
-		return
+		if _, exists := t.domains[key]; !exists {
+			t.domains[key] = v
+			return
+		}
 	}
 
 	t.insertTree(pattern, v)
+}
+
+func (t *Tree[T]) newNode(prefix string) *node[T] {
+	if len(t.nodes) == 0 {
+		t.nodes = make([]node[T], 1024)
+	}
+	n := &t.nodes[0]
+	t.nodes = t.nodes[1:]
+	n.prefix = prefix
+	return n
+}
+
+func (t *Tree[T]) leaf(v T) []T {
+	if len(t.values) == 0 {
+		t.values = make([]T, 4096)
+	}
+	t.values[0] = v
+	leaf := t.values[:1:1]
+	t.values = t.values[1:]
+	return leaf
 }
 
 // insertTree adds a pattern to the prefix tree, bypassing the domain bucket.
@@ -83,7 +110,7 @@ func (t *Tree[T]) insertTree(pattern string, v T) {
 			if n.isLeaf() {
 				n.leaf = append(n.leaf, v)
 			} else {
-				n.leaf = []T{v}
+				n.leaf = t.leaf(v)
 			}
 			return
 		}
@@ -92,10 +119,8 @@ func (t *Tree[T]) insertTree(pattern string, v T) {
 		n = n.getEdge(tokens[0])
 
 		if n == nil {
-			n := &node[T]{
-				prefix: tokens,
-				leaf:   []T{v},
-			}
+			n := t.newNode(tokens)
+			n.leaf = t.leaf(v)
 			parent.addEdge(tokens[0], n)
 			return
 		}
@@ -106,22 +131,18 @@ func (t *Tree[T]) insertTree(pattern string, v T) {
 			continue
 		}
 
-		child := &node[T]{
-			prefix: tokens[:commonPrefix],
-		}
+		child := t.newNode(tokens[:commonPrefix])
 		parent.updateEdge(tokens[0], child)
 
 		child.addEdge(n.prefix[commonPrefix], n)
 		n.prefix = n.prefix[commonPrefix:]
 
-		l := []T{v}
+		l := t.leaf(v)
 		if commonPrefix == len(tokens) {
 			child.leaf = l
 		} else {
-			n := &node[T]{
-				leaf:   l,
-				prefix: tokens[commonPrefix:],
-			}
+			n := t.newNode(tokens[commonPrefix:])
+			n.leaf = l
 			child.addEdge(tokens[commonPrefix], n)
 		}
 		return
@@ -231,7 +252,7 @@ func (t *Tree[T]) matchDomainBoundary(s string, into map[T]struct{}) {
 	for ; i < len(t.frozen) && t.frozen[i].key == domain; i++ {
 		into[t.frozen[i].val] = struct{}{}
 	}
-	for _, v := range t.domains[domain] {
+	if v, ok := t.domains[domain]; ok {
 		into[v] = struct{}{}
 	}
 }

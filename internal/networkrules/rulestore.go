@@ -35,13 +35,17 @@ func newRuleStore[T comparable]() *ruleStore[T] {
 }
 
 func (s *ruleStore[T]) Insert(pattern string, v T) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.insertLocked(pattern, v)
+}
+
+func (s *ruleStore[T]) insertLocked(pattern string, v T) error {
 	switch {
 	// A pattern of only "*" matches every URL, like an empty one. In the tree it
 	// would match once for every position the walk starts from.
 	case strings.Trim(pattern, "*") == "":
-		s.mu.Lock()
 		s.generic = append(s.generic, v)
-		s.mu.Unlock()
 	case len(pattern) > 1 && pattern[0] == '/' && pattern[len(pattern)-1] == '/':
 		body := pattern[1 : len(pattern)-1]
 		if body == "" {
@@ -51,16 +55,12 @@ func (s *ruleStore[T]) Insert(pattern string, v T) error {
 		if err != nil {
 			return fmt.Errorf("compile regexp rule: %w", err)
 		}
-		s.mu.Lock()
 		s.regexp = append(s.regexp, regexpRule[T]{
 			regexp: re,
 			value:  v,
 		})
-		s.mu.Unlock()
 	default:
-		s.mu.Lock()
 		s.tree.Insert(pattern, v)
-		s.mu.Unlock()
 	}
 
 	return nil

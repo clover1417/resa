@@ -3,6 +3,8 @@ package networkrules
 import (
 	"fmt"
 	"testing"
+
+	"github.com/irbis-sh/zen-desktop/internal/networkrules/rule"
 )
 
 func TestParseRuleParts(t *testing.T) {
@@ -90,4 +92,44 @@ func TestParseRuleParts(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestRuleIdentityAcrossBlocks(t *testing.T) {
+	t.Parallel()
+
+	nr := New()
+	const n = 5000
+	names := []string{"host list", "image list", "script list"}
+	for i := range n {
+		host := fmt.Sprintf("cdn-%04d.example", i)
+		for j, line := range []string{"0.0.0.0 " + host, host + "$image", host + "$script"} {
+			if _, err := nr.ParseRule(line, &names[j]); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	check := func() {
+		t.Helper()
+		for i := range n {
+			host := fmt.Sprintf("cdn-%04d.example", i)
+			want := map[string]*string{
+				"||" + host + "^$all": &names[0],
+				host + "$image":       &names[1],
+				host + "$script":      &names[2],
+			}
+			got := nr.primaryStore.Match("https://"+host+"/", func(*rule.Rule) bool { return true })
+			if len(got) != len(want) {
+				t.Fatalf("%s: matched %d rules, want %d", host, len(got), len(want))
+			}
+			for _, r := range got {
+				if name, ok := want[r.RawRule]; !ok || name != r.FilterName {
+					t.Fatalf("%s: unexpected rule %q from %v", host, r.RawRule, r.FilterName)
+				}
+				delete(want, r.RawRule)
+			}
+		}
+	}
+	check()
+	nr.Compact()
+	check()
 }

@@ -26,7 +26,7 @@ func (p *Proxy) proxyWebsocketTLS(w http.ResponseWriter, req *http.Request) {
 	}
 
 	// Not tls.Dialer: its NetDialer field takes a *net.Dialer, which would skip p.dial.
-	hijackAndTunnelWebsocket(w, req, func(ctx context.Context, network, addr string) (net.Conn, error) {
+	p.hijackAndTunnelWebsocket(w, req, func(ctx context.Context, network, addr string) (net.Conn, error) {
 		rawConn, err := p.dial(ctx, network, addr)
 		if err != nil {
 			return nil, err
@@ -47,7 +47,10 @@ func (p *Proxy) proxyWebsocketTLS(w http.ResponseWriter, req *http.Request) {
 // with dial, and passes the handshake and then the frames between the two. It dials with
 // req's context. After the hijack, that context ends when the handler returns, which is
 // after the dial.
-func hijackAndTunnelWebsocket(w http.ResponseWriter, req *http.Request, dial func(ctx context.Context, network, addr string) (net.Conn, error)) {
+func (p *Proxy) hijackAndTunnelWebsocket(w http.ResponseWriter, req *http.Request, dial func(ctx context.Context, network, addr string) (net.Conn, error)) {
+	if f, ok := p.filter.(releaser); ok {
+		f.Release(req)
+	}
 	hj, ok := w.(http.Hijacker)
 	if !ok {
 		http.Error(w, "websocket hijack not supported", http.StatusInternalServerError)
@@ -59,6 +62,7 @@ func hijackAndTunnelWebsocket(w http.ResponseWriter, req *http.Request, dial fun
 		return
 	}
 	defer clientConn.Close()
+	defer context.AfterFunc(p.lifetime, func() { clientConn.Close() })()
 
 	targetConn, err := dial(req.Context(), "tcp", req.URL.Host)
 	if err != nil {

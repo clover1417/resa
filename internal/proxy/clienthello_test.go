@@ -189,6 +189,29 @@ func TestMirroredHelloSurvivesServerPickingSecondKeyShare(t *testing.T) {
 	}
 }
 
+func TestHybridHelloRetriesP384(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	srv.TLS = &tls.Config{CurvePreferences: []tls.CurveID{tls.CurveP384}}
+	srv.StartTLS()
+	t.Cleanup(srv.Close)
+
+	hello := goClientHello(t, &tls.Config{
+		ServerName:       "example.com",
+		CurvePreferences: []tls.CurveID{tls.X25519MLKEM768, tls.CurveP384},
+	})
+	dialer := mirroringDialerFor(t, srv, hello)
+	conn, err := dialer.DialTLSContext(context.Background(), "tcp", "example.com:443")
+	if err != nil {
+		t.Fatalf("dial mirrored: %v", err)
+	}
+	conn.Close()
+	if dialer.useGoHello.Load() {
+		t.Fatal("P-384 HelloRetryRequest caused fallback")
+	}
+}
+
 // TestUnmirrorableHelloFallsBackToGo covers a hello that uTLS parses but cannot
 // reproduce. The dial must still succeed, with the hello Zen sends without mirroring.
 func TestUnmirrorableHelloFallsBackToGo(t *testing.T) {
