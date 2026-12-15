@@ -19,6 +19,8 @@ var (
 type DomainModifier struct {
 	entries  []domainModifierEntry
 	inverted bool
+	suffixes map[string]struct{}
+	labels   map[string]struct{}
 }
 
 var _ ConditionModifier = (*DomainModifier)(nil)
@@ -30,7 +32,7 @@ func (m *DomainModifier) Parse(modifier string) error {
 	}
 	value := modifier[eqIndex+1:]
 
-	m.inverted = strings.HasPrefix(value, "~")
+	*m = DomainModifier{inverted: strings.HasPrefix(value, "~")}
 	matches := domainModifierRegex.FindAllString(value, -1)
 	m.entries = make([]domainModifierEntry, len(matches))
 	for i, entry := range matches {
@@ -47,6 +49,27 @@ func (m *DomainModifier) Parse(modifier string) error {
 			return fmt.Errorf("parse entry %q: %w", entry, err)
 		}
 	}
+	// Large allowlists otherwise scan every entry, even for unrelated sites.
+	if len(m.entries) >= 16 {
+		remaining := make([]domainModifierEntry, 0)
+		for _, e := range m.entries {
+			switch {
+			case e.suffix != "":
+				if m.suffixes == nil {
+					m.suffixes = make(map[string]struct{})
+				}
+				m.suffixes[e.suffix[1:]] = struct{}{}
+			case e.label != "":
+				if m.labels == nil {
+					m.labels = make(map[string]struct{})
+				}
+				m.labels[e.label] = struct{}{}
+			default:
+				remaining = append(remaining, e)
+			}
+		}
+		m.entries = remaining
+	}
 	return nil
 }
 
@@ -55,6 +78,22 @@ func (m *DomainModifier) ShouldMatchReq(req Request) bool {
 		return false
 	}
 
+	if _, ok := m.labels[req.sourceLabel]; ok {
+		return !m.inverted
+	}
+	if m.suffixes != nil {
+		host := req.sourceHost
+		for {
+			if _, ok := m.suffixes[host]; ok {
+				return !m.inverted
+			}
+			dot := strings.IndexByte(host, '.')
+			if dot < 0 {
+				break
+			}
+			host = host[dot+1:]
+		}
+	}
 	matches := false
 	for _, entry := range m.entries {
 		if entry.matches(req) {

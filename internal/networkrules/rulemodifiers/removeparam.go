@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"regexp/syntax"
 	"strings"
+	"unicode"
 )
 
 type removeparamKind int8
@@ -89,7 +91,9 @@ func (rm *RemoveParamModifier) ModifyQuery(query url.Values) bool {
 					filtered = append(filtered, v)
 				}
 			}
-			query[param] = filtered
+			if len(filtered) != len(values) {
+				query[param] = filtered
+			}
 		}
 	case removeparamKindRegexpInverse:
 		for param, values := range query {
@@ -102,14 +106,14 @@ func (rm *RemoveParamModifier) ModifyQuery(query url.Values) bool {
 					filtered = append(filtered, v)
 				}
 			}
-			query[param] = filtered
+			if len(filtered) != len(values) {
+				query[param] = filtered
+			}
 		}
 	case removeparamKindExact:
-		for param := range query {
-			if param == rm.param {
-				query.Del(param)
-				modified = true
-			}
+		if _, ok := query[rm.param]; ok {
+			query.Del(rm.param)
+			modified = true
 		}
 	case removeparamKindExactInverse:
 		for param := range query {
@@ -148,4 +152,34 @@ func (rm *RemoveParamModifier) Cancels(modifier Modifier) bool {
 		return false
 	}
 	return rm.regexp.String() == other.regexp.String()
+}
+
+// ExactName reports the query key that must be present for an exact deletion.
+func (rm *RemoveParamModifier) ExactName() (string, bool) {
+	return rm.param, rm.kind == removeparamKindExact
+}
+
+// RequiredInitials returns possible first runes of name=value for an anchored
+// positive expression. Use the parsed regexp so alternation, flags and optional
+// prefixes cannot turn a guess about the first character into a dropped rule.
+func (rm *RemoveParamModifier) RequiredInitials() []rune {
+	if rm.kind != removeparamKindRegexp {
+		return nil
+	}
+	expr, err := syntax.Parse(rm.regexp.String(), syntax.Perl)
+	if err != nil || expr.Op != syntax.OpConcat || len(expr.Sub) < 2 || expr.Sub[0].Op != syntax.OpBeginText {
+		return nil
+	}
+	head := expr.Sub[1]
+	if head.Op != syntax.OpLiteral || len(head.Rune) == 0 {
+		return nil
+	}
+	first := head.Rune[0]
+	chars := []rune{first}
+	if head.Flags&syntax.FoldCase != 0 {
+		for r := unicode.SimpleFold(first); r != first; r = unicode.SimpleFold(r) {
+			chars = append(chars, r)
+		}
+	}
+	return chars
 }

@@ -6,7 +6,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/clover1417/rei/internal/ruletree"
 	"github.com/clover1417/rei/internal/trimslice"
 )
 
@@ -16,7 +15,7 @@ type ruleStore[T comparable] struct {
 	// goroutines while lists load, and while requests are matched, e.g. from
 	// the block page's allow button.
 	mu   sync.RWMutex
-	tree *ruletree.Tree[T]
+	tree *maskTree[T]
 	// generic is rules whose pattern is empty or only "*", which match for every
 	// URL.
 	generic []T
@@ -30,7 +29,7 @@ type regexpRule[T comparable] struct {
 
 func newRuleStore[T comparable]() *ruleStore[T] {
 	return &ruleStore[T]{
-		tree: ruletree.New[T](),
+		tree: newMaskTree[T](),
 	}
 }
 
@@ -78,8 +77,11 @@ func (s *ruleStore[T]) Match(url string, keep func(T) bool) []T {
 }
 
 func (s *ruleStore[T]) matchLocked(url string, keep func(T) bool) []T {
-	var res []T
-	for _, v := range s.generic {
+	return s.matchPatterns(url, keep, s.generic, nil)
+}
+
+func (s *ruleStore[T]) matchPatterns(url string, keep func(T) bool, generic []T, res []T) []T {
+	for _, v := range generic {
 		if keep(v) {
 			res = append(res, v)
 		}

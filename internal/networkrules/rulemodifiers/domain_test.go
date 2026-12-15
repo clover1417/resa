@@ -1,8 +1,11 @@
 package rulemodifiers
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -159,4 +162,27 @@ func TestDomainModifierShouldMatchRes(t *testing.T) {
 		t.Error("inverted domainModifier.ShouldMatchRes(res) = false, want true")
 	}
 
+}
+
+func TestLargeDomainSet(t *testing.T) {
+	t.Parallel()
+	var filler []string
+	for i := range 20 {
+		filler = append(filler, fmt.Sprintf("host%d.test", i))
+	}
+	for _, negate := range []bool{true, false} {
+		fields := append(slices.Clone(filler), "example.org", "label.*", "/^regex[0-9]+[.]test$/")
+		if negate {
+			for i := range fields {
+				fields[i] = "~" + fields[i]
+			}
+		}
+		m := newDomainModifier(t, "domain="+strings.Join(fields, "|"))
+		for host, want := range map[string]bool{"news.example.org": true, "host15.test": true, "unrelated.org": false, "label.net": true, "regex74.test": true, "badexample.org": false} {
+			got := m.ShouldMatchReq(NewRequest(&http.Request{URL: &url.URL{Scheme: "https", Host: host}}))
+			if got != (want != negate) {
+				t.Errorf("inverted=%t host=%s result=%t", negate, host, got)
+			}
+		}
+	}
 }

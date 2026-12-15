@@ -33,7 +33,7 @@ func (nr *NetworkRules) ModifyReq(req *http.Request) (appliedRules []rule.Rule, 
 	reqType := contenttype.FromRequest(req)
 	matchReq := rulemodifiers.NewRequest(req)
 
-	primaryRules := nr.primaryStore.Match(reqURL, func(r *rule.Rule) bool {
+	primaryRules := nr.primaryStore.matchRequest(reqURL, matchReq.Query, func(r *rule.Rule) bool {
 		return r.MayModifyReq(matchReq) && r.ShouldMatchReq(matchReq, reqType)
 	})
 	if len(primaryRules) == 0 {
