@@ -548,6 +548,12 @@ int main(int argc, char **argv) {
         const bool vi = bridge.locale() == "vi-VN";
         check(bridge.help(false).contains(vi ? "Bật bảo vệ" : "Turn on protection"), "local usage guide");
         check(bridge.help(true).contains(vi ? "Mỗi dòng" : "one rule"), "local rules guide");
+        for (bool rules : {false, true}) {
+            const QString guide = bridge.help(rules);
+            const QString clip = QString(rules ? "rule-demo" : "rei-demo") + (vi ? ".vi-VN.gif" : ".gif");
+            check(!guide.contains("![") && guide.contains("https://github.com/clover1417/rei/blob/qt-ui/docs/" + clip),
+                  "local guide links to the recording in the selected language");
+        }
         for (const auto &theme : {"dark", "light"}) {
             fake.config["theme"] = theme;
             fake.notify("config");

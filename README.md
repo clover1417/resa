@@ -11,9 +11,11 @@ Rei stands for **Rei Eats Interstitials**. I'd expand the R, but GitHub has a fi
 
 [Install on Linux](#linux) · [Install on Windows](#windows-x64) · [User guide](docs/usage.md) · [Writing rules](docs/external/how-to-rules.md) · [Tiếng Việt](docs/usage.vi-VN.md)
 
-![Rei opens the Blocked counter, inspects the rule for banner.js, then switches protection off and back on.](docs/rei-demo.gif)
+![Turn protection on, inspect the rule that blocked player.js and let the next request through](docs/rei-demo.gif)
 
-*Sample traffic. Here, `banner.js` matched **My rules**. Good thing I checked before filing a bug against EasyList.* [Still image](docs/overview.png)
+*I was about to blame EasyList. Then I clicked the red row and saw **My rules**.* [Still image](docs/overview.png)
+
+Rei blocked `player.js` with **403**. I clicked **Allow domain** and the next request reached my test server: **200**. That exception applies everywhere. [Watch me narrow it to one site](docs/external/how-to-rules.md#same-player-two-sites).
 
 ## Install
 
@@ -29,6 +31,8 @@ make install
 ```
 
 `make install` builds both executables and adds **Rei** to your application menu. It installs under `~/.local`, so run it as your normal user.
+
+For the Rust matcher, install Rust and Cargo and use `make ENGINE=rust install` instead. The [build guide](docs/build.md#linux-installation) covers both builds.
 
 ### Windows x64
 
@@ -47,23 +51,23 @@ build\windows\app\rei.exe
 
 **Turn on protection** starts a proxy on your computer. To filter HTTPS, Rei reads requests locally and opens a separate TLS connection to the site. The first run may ask to install a local root certificate. [What gets installed and how to remove it](docs/build.md#removing-rei)
 
-Here's a quick test that doesn't depend on finding a website with an ad on it. Open **Rules** with `Ctrl+4` and add this line:
+Open **Rules** with `Ctrl+4` and add:
 
 ```text
 ||example.org^$document
 ```
 
-Open [example.org](https://example.org/?rei-check) in your browser. You should see **Blocked by Rei**. Click the **Blocked** counter in Rei, then the `example.org` row. Under **Rule / My rules** you'll find the line you just added.
+Open [example.org](https://example.org/?rei-check). Look for **Blocked by Rei**. Delete the line and reload. Changes save automatically.
 
-Delete the line and reload the page. Rules save automatically. The `$document` part matters: it tells Rei to block a page you deliberately opened.
-
-## Why is the embed blank?
-
-Open **Activity** (`Ctrl+2`), clear **Blocked only** and reload the page. Search for the host serving the embed. A lesson on `web.dev`, for example, loads its demos from `codepen.io`.
-
-**Blocked** gives you a rule to investigate. **Allowed** means the request passed the filter. A connection can still time out, and adding an exception won’t fix a timeout. [Troubleshoot a missing embed or an empty log](docs/usage.md)
+**Blank embed?** Open **Activity** with `Ctrl+2`, clear **Blocked only** and reload. For a CodePen on web.dev, search for `codepen.io`. Click a blocked row to see the rule. If it says **Allowed**, [check the connection and element hiding rules](docs/usage.md#the-player-is-still-blank).
 
 Tiếng Việt: [Hướng dẫn sử dụng](docs/usage.vi-VN.md) · [Cú pháp quy tắc](docs/external/how-to-rules.vi-VN.md)
+
+## Go or Rust?
+
+![100,000 requests on an i7-12700H: original Go 197.9 µs p95, indexed Go 95.5 µs, Rust with Go 67.6 µs](docs/matcher.svg)
+
+Most of the speedup came from indexing rules in Go. Moving the compiled URL matcher to Rust saved another **20% CPU time**. Both builds still use the Go proxy. [Results, memory use and how to rerun the benchmark](docs/performance.md)
 
 ## Working on Rei
 

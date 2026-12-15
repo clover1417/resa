@@ -13,6 +13,7 @@
 #include <QJsonObject>
 #include <QLocale>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QUrl>
 
 Bridge::Bridge(QString path, QString binary) : socketPath(std::move(path)), corePath(std::move(binary)) {
@@ -421,5 +422,8 @@ QString Bridge::help(bool rules) const {
     QFile file(":/help/docs/" + name + suffix);
     if (!file.open(QIODevice::ReadOnly))
         return file.errorString();
-    return QString::fromUtf8(file.readAll());
+    // The offline reader renders Markdown but cannot play a recording inline.
+    static const QRegularExpression recording(R"(!\[([^\]]+)\]\((?:\.\./)?([\w.-]+\.gif)\))");
+    QString guide = QString::fromUtf8(file.readAll());
+    return guide.replace(recording, QStringLiteral("[\\1](https://github.com/clover1417/rei/blob/qt-ui/docs/\\2)"));
 }

@@ -1,63 +1,60 @@
 ## Mỗi dòng một quy tắc
 
-Nhấn **Ctrl+4** để mở **Quy tắc**. Rei tự động lưu thay đổi. Sau khi sửa, tải lại trang rồi tìm tên miền trong **Hoạt động**. Quy tắc bạn viết xuất hiện dưới tên **My rules**.
+Nhấn **Ctrl+4** để mở **Quy tắc**. Rei tự động lưu thay đổi. Tải lại trang rồi mở **Hoạt động**. Quy tắc bạn viết xuất hiện dưới tên **My rules**.
 
-## Chặn một yêu cầu
+## Cùng một trình phát trên hai trang web
 
-Giả sử trang `news.example.org` tải tệp JavaScript sau:
+Tôi nhấn **Cho phép tên miền** để xem video bài giảng. Thế là trang bán hàng cũng tải được mọi thứ từ máy chủ đó. Tôi chỉ cần cho phép trang bài học tải một tệp.
 
-```text
-https://ads.example.org/banner.js
-```
+![Xem cách sửa ngoại lệ rồi đối chiếu hai yêu cầu trong mục Hoạt động](../rule-demo.vi-VN.gif)
 
-Để chặn yêu cầu tới máy chủ quảng cáo và các tên miền con, thêm dòng sau:
+Giữ nguyên dòng đầu tiên. Thay ngoại lệ `@@||localhost^` bằng dòng thứ hai trong ví dụ sau:
 
 ```text
-||ads.example.org^
+||localhost/player.js$script
+@@||localhost/player.js$script,domain=lesson.example
 ```
 
-Hai ký tự `||` cho biết vị trí bắt đầu so khớp nằm ở đầu tên miền hoặc đầu một phần của tên miền. Ký tự `^` khớp với dấu phân cách hoặc cuối địa chỉ. Nhờ vậy, quy tắc trên bỏ qua `ads.example.org.uk`.
+Dòng đầu chặn tệp JavaScript. Dòng bắt đầu bằng `@@` cho phép trang bài học tải tệp đó. Trong ví dụ, trang bán hàng nhận mã **403**, còn trang bài học nhận mã **200**. Tôi thêm `?from=` vào địa chỉ để bạn dễ phân biệt hai yêu cầu. Rei dựa vào địa chỉ trang gửi yêu cầu để áp dụng ngoại lệ.
 
-Nếu chỉ muốn chặn tệp JavaScript, thay dòng trên bằng:
-
-```text
-||ads.example.org/banner.js$script
-```
-
-Rei cho phép bạn mở liên kết trực tiếp trừ khi quy tắc yêu cầu chặn cả thao tác đó. Để chặn trang bạn tự mở, thêm `$document`:
-
-```text
-||example.org^$document
-```
-
-## Cho phép nội dung nhúng trên một trang web
-
-Giả sử một bộ lọc chặn trình phát video trên `news.example.org`. Nếu trình phát nằm trong một iframe, thử thêm:
+Khi sửa quy tắc của bạn, mở **Hoạt động** để xem tên máy chủ, đường dẫn và **Trang giới thiệu**. Nếu bộ lọc chặn cả khung nội dung nhúng, dùng `subdocument`:
 
 ```text
 @@||media.example.org^$subdocument,domain=news.example.org
 ```
 
-`@@` tạo ngoại lệ. `subdocument` giới hạn ngoại lệ trong các tài liệu nhúng. `domain=` xác định trang web chứa khung. Nếu khung xuất hiện nhưng video vẫn không phát được, kiểm tra riêng các yêu cầu tải video, mã JavaScript và ảnh trong **Hoạt động**.
+Nếu khung đã hiện mà video vẫn chưa phát, tìm xem yêu cầu tải tệp JavaScript hoặc video nào còn bị chặn.
 
-Nút **Cho phép tên miền** thêm dòng `@@||media.example.org^`, áp dụng trên mọi trang web. Hãy xóa dòng này trước khi thử ngoại lệ có phạm vi hẹp hơn.
+## Chặn máy chủ hoặc trang web
 
-## Ẩn phần tử trên trang
+```text
+||ads.example.org^
+```
+
+`||` bắt đầu đối chiếu từ đầu tên miền hoặc tên miền con. Ký tự `^` khớp với dấu phân cách hoặc cuối địa chỉ. Quy tắc này chặn cả `cdn.ads.example.org` và bỏ qua `ads.example.org.uk`.
+
+Nếu bạn tự nhập địa chỉ vào trình duyệt, hãy dùng `$document` để chặn trang mở trực tiếp:
+
+```text
+||example.org^$document
+```
+
+## Nội dung hiện lên rồi biến mất
 
 ```text
 example.org##.ad-banner
 ```
 
-Quy tắc này ẩn phần tử có lớp CSS `ad-banner` trên trang web đó. Trình duyệt vẫn có thể gửi yêu cầu tải nội dung của phần tử.
+Quy tắc này ẩn phần tử có lớp CSS `ad-banner`. Trình duyệt vẫn có thể tải nội dung bên trong.
 
-Để kiểm tra xem quy tắc ẩn phần tử dùng chung có làm mất nội dung hay không, thêm `@@||example.org^$generichide` rồi tải lại trang. Các quy tắc riêng của trang web vẫn có hiệu lực. Nếu muốn tạm bỏ qua cả hai nhóm, thay bằng `@@||example.org^$elemhide`. Cả hai ngoại lệ đều giữ nguyên cách lọc yêu cầu mạng. Xóa dòng thử nghiệm khi kiểm tra xong.
+Thử thêm `@@||example.org^$generichide` để tắt các quy tắc ẩn phần tử dùng chung trên trang đó. Thay bằng `@@||example.org^$elemhide` để tắt cả các quy tắc ẩn phần tử dành riêng cho trang. Rei vẫn lọc yêu cầu mạng trong cả hai trường hợp. Xóa dòng vừa thêm khi thử xong.
 
-## Ghi chú lý do sửa quy tắc
+## Ghi lại lý do sửa quy tắc
 
-Đặt `!` ở đầu dòng để biến dòng đó thành chú thích. Bạn cũng có thể làm vậy để tạm vô hiệu hóa một quy tắc mà vẫn giữ lại nội dung.
+Thêm `!` vào đầu dòng để biến dòng đó thành chú thích. Vài tháng sau mở lại, tôi còn biết vì sao mình bỏ quy tắc cũ.
 
 ```text
-! Trình phát và quảng cáo đã chuyển về cùng một máy chủ.
+! Máy chủ này giờ có cả video bài giảng. Chỉ chặn thư mục quảng cáo.
 ! ||media.example.org^
 ||media.example.org/ads/
 ```

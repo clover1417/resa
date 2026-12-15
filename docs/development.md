@@ -4,11 +4,11 @@
 
 ## Follow a request
 
-Start with the request in the [demo](../README.md): Chromium asks for `https://ads.example.org/banner.js`. The user has added `||ads.example.org^` to Rules.
+Start with the request in the [demo](../README.md): a Python client asks the running proxy for `/player.js` on a local HTTP server. In Rules, I added `||localhost/player.js$script`. The first request gets a 403. After **Allow domain**, the same request reaches the server and gets a 200.
 
 The desktop reads a [PAC script](../internal/sysproxy/pac.go) from Rei. It can send a host directly to the network or point the app at Rei's loopback port. [App routing](../internal/routing/policy.go) picks which processes get filtered. A connection can reach the proxy and still pass through unchanged.
 
-For filtered HTTPS, [the CONNECT handler](../internal/proxy/proxy.go) accepts the browser's TLS connection with a locally issued certificate. It hands the request to [the filter](../internal/filter/filter.go). The [network matcher](../internal/networkrules/networkrules.go) checks exceptions and applies the matching rules. In this example, the filter can answer the browser locally without asking the server for `banner.js`.
+For filtered HTTPS, [the CONNECT handler](../internal/proxy/proxy.go) accepts the browser's TLS connection with a locally issued certificate. It hands the request to [the filter](../internal/filter/filter.go). The [network matcher](../internal/networkrules/networkrules.go) checks exceptions and applies the matching rules. In this example, the filter can answer the browser locally without asking the server for `player.js`.
 
 One detail worth knowing before you write a test: Rei returns **403** for a blocked resource such as this script. For a top-level browser navigation it can return **200** with a [local block page](../internal/networkrules/response.go) explaining the decision. If you only check for a 200, your test might be celebrating a very successful block.
 
@@ -44,7 +44,7 @@ When you pause protection, [the core](../internal/app/app.go) holds the compiled
 
 The window lives in [Main.qml](../ui/Main.qml). Follow [Navigation.qml](../ui/Navigation.qml) to the five pages. The skyline combines [QML](../ui/Panorama.qml) with [C++ drawing code](../ui/skyline.cpp). Translations live in [ui/locales](../ui/locales).
 
-The desktop help viewer loads the English and Vietnamese usage and rule guides from Qt resources. Keep those four files readable offline. Rebuild the UI after editing them.
+The desktop help viewer loads the English and Vietnamese usage and rule guides from Qt resources. Keep those four files readable offline. The reader turns inline GIFs into links to the corresponding recordings on GitHub. Rebuild the UI after editing them.
 
 ```sh
 make ui-shots
@@ -53,6 +53,16 @@ make ui-shots
 Open `build/shots` to compare the two window sizes, both themes and both languages. The [UI test fixture](../ui/test.cpp) supplies sample requests so screenshots don't contain anyone's browser history.
 
 ## Check a matcher change
+
+Run `make ENGINE=rust test` to build the Rust static library, run its unit tests and exercise the Go core, proxy and desktop with that library linked. The default `make test` uses Go throughout the matcher.
+
+For [CPU time, latency and memory](performance.md), run:
+
+```sh
+scripts/bench-matcher "${XDG_CACHE_HOME:-$HOME/.cache}/rei/filters"
+```
+
+To measure the core while changing subscriptions:
 
 ```sh
 scripts/measure-rss build/bin/rei-core
