@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-Rei blocks ads and trackers in Linux and Windows apps that use the system proxy. Click a blocked request to see which app sent it, which filter list caught it, and the exact rule that matched.
+Rei blocks stinky ads and trackers in that use the system proxy. You can click a blocked request to see which app sent it, which filter list caught it, and the exact rule that matched.
 
 [Install on Linux](#linux) · [Install on Windows](#windows-x64) · [User guide](docs/usage.md) · [Writing rules](docs/external/how-to-rules.md) · [Tiếng Việt](docs/usage.vi-VN.md)
 
