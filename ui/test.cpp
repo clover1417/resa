@@ -478,11 +478,12 @@ int main(int argc, char **argv) {
     check(item(win, "onLabel")->property("text") == "On" && item(win, "offLabel")->property("text") == "Off",
           "both switch positions are labeled");
     check(item(win, "protectionAction")->property("text") == "Turn off protection", "show switch action");
-    auto pull = [&](int from, int to) {
+    auto pull = [&](int from, int to, bool finalMove = true) {
         auto center = handle->mapToScene(handle->boundingRect().center()).toPoint();
         QTest::mousePress(win, Qt::LeftButton, Qt::NoModifier, center + QPoint(0, from));
         QTest::mouseMove(win, center + QPoint(0, (from + to) / 2));
-        QTest::mouseMove(win, center + QPoint(0, to));
+        if (finalMove)
+            QTest::mouseMove(win, center + QPoint(0, to));
         QTest::mouseRelease(win, Qt::LeftButton, Qt::NoModifier, center + QPoint(0, to));
     };
     const auto stops = fake.calls.count("StopProxy");
@@ -517,6 +518,14 @@ int main(int argc, char **argv) {
     click(win, "onLabel");
     check(QTest::qWaitFor([&] { return bridge.status()["state"] == "on"; }), "choose On");
     check(QTest::qWaitFor([&] { return sun->y() <= morning; }, 2200), "sun returns when protection resumes");
+    win->setProperty("reduceMotion", true);
+    pull(-36, 34, false);
+    check(handle->property("throwPosition").toReal() == 0, "fast pull ends at release even without a final mouse move");
+    check(QTest::qWaitFor([&] { return bridge.status()["state"] == "off"; }), "fast pull stops protection");
+    pull(34, -36, false);
+    check(handle->property("throwPosition").toReal() == 1, "fast upward pull holds until the core replies");
+    check(QTest::qWaitFor([&] { return bridge.status()["state"] == "on"; }), "fast pull starts protection");
+    win->setProperty("reduceMotion", false);
     qInfo() << "PASS: inline request results, filtering, labeled switch, drag and direct activation";
     click(win, "metric-blocked");
     check(QTest::qWaitFor([&] { return item(win, "requests")->property("count").toInt() == 2; }),

@@ -14,11 +14,18 @@ AbstractButton {
     property real throwPosition
     Component.onCompleted: throwPosition = engaged ? 1 : 0
     onEngagedChanged: settle()
-    function settle() {
+    Connections {
+        target: core
+        function onMessage(text, error) {
+            if (error)
+                lever.settle();
+        }
+    }
+    function settle(active = engaged) {
         if (grip.dragging)
             return;
         snap.stop();
-        const target = engaged ? 1 : 0;
+        const target = active ? 1 : 0;
         if (!win.motion || throwPosition === target) {
             throwPosition = target;
         } else {
@@ -147,23 +154,29 @@ AbstractButton {
                     startY = mouse.y;
                     start = lever.engaged ? 1 : 0;
                 }
+                function dragTo(y) {
+                    if (!dragging && Math.abs(y - startY) <= 6)
+                        return;
+                    dragging = true;
+                    snap.stop();
+                    lever.throwPosition = Math.max(0, Math.min(1, start + (startY - y) / 62));
+                }
                 onPositionChanged: mouse => {
-                    if (pressed && (dragging || Math.abs(mouse.y - startY) > 6)) {
-                        snap.stop();
-                        lever.throwPosition = Math.max(0, Math.min(1, start + (startY - mouse.y) / 62));
-                        dragging = true;
-                    }
+                    if (pressed)
+                        dragTo(mouse.y);
                 }
                 onCanceled: {
                     dragging = false;
                     lever.settle();
                 }
                 onReleased: mouse => {
+                    dragTo(mouse.y);
                     const change = dragging ? (lever.throwPosition > 0.5) !== lever.engaged
                                             : containsMouse && (mouse.y <= 22 ? !lever.engaged : mouse.y >= 119 ? lever.engaged : true);
                     dragging = false;
-                    lever.settle();
-                    if (change && mouse.x > -12 && mouse.x < width + 12)
+                    const activate = change && mouse.x > -12 && mouse.x < width + 12;
+                    lever.settle(activate ? !lever.engaged : lever.engaged);
+                    if (activate)
                         lever.clicked();
                 }
             }
