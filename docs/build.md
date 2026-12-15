@@ -23,6 +23,15 @@ make install
 "$HOME/.local/bin/rei"
 ```
 
+The default build uses the indexed Go matcher. To use the [Rust matcher](performance.md) on Linux, install a current stable Rust toolchain with Cargo, keep a C compiler on your path and check that `go env CGO_ENABLED` prints `1`. Use these commands in place of the default build and install:
+
+```sh
+make ENGINE=rust test
+make ENGINE=rust install
+```
+
+Cargo builds a static library. Users of the installed program don't need Cargo. Repeat `ENGINE=rust` when updating, or the next build will use Go. Windows uses Go.
+
 For a different location, pass an absolute path, for example `make install PREFIX="$HOME/apps/rei"`. The launcher records the path at install time. To build without installing, run `make`. The two executables will be in `build/bin`.
 
 To update a checkout, choose **Quit Rei** first. From the same directory, run `git pull --ff-only` and repeat `make install` with the same prefix. Start Rei from the application menu. Your settings live outside the build directory.

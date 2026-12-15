@@ -2,11 +2,17 @@ package networkrules_test
 
 import (
 	"bufio"
+	"crypto/sha256"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
+	"runtime/debug"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -26,6 +32,13 @@ func TestDecisionCorpus(t *testing.T) {
 	if err != nil || len(files) == 0 {
 		t.Fatalf("cache files: %v (%v)", files, err)
 	}
+	loadStart := time.Now()
+	nr, samples := loadMatcher(t, files)
+	loadDuration := time.Since(loadStart)
+	measureDecisions(t, nr, samples, output, loadDuration)
+}
+
+func loadMatcher(t *testing.T, files []string) (*networkrules.NetworkRules, []string) {
 	nr := networkrules.New()
 	var samples []string
 	seen := map[string]bool{}
@@ -62,17 +75,34 @@ func TestDecisionCorpus(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if len(samples) == 0 {
+		t.Fatal("no usable request samples in the filter cache")
+	}
 	nr.Compact()
+	return nr, samples
+}
+
+// Only ModifyReq is timed. The process CPU counter also includes request
+// construction and the cost of recording each answer.
+func measureDecisions(t *testing.T, nr *networkrules.NetworkRules, samples []string, output string, load time.Duration) {
 	f, err := os.Create(output)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+
 	w := bufio.NewWriter(f)
 	fixed := []string{"ads.guardian.test", "allowed.ads.guardian.test", "hosts.guardian.test", "mail.guardian.test", "files.guardian.test/path", "clean.guardian.test", "keep.clean.guardian.test", "example.test"}
 	var blocks, redirects int
 	var duration time.Duration
 	const total = 100000
+	ns := make([]int64, total)
+	h := sha256.New()
+	metrics := os.Getenv("MATCH_METRICS")
+	var before usage
+	if metrics != "" {
+		debug.FreeOSMemory()
+		before = readUsage(t)
+	}
 	for i := range total {
 		sample := samples[i*7919%len(samples)]
 		switch i % 10 {
@@ -105,9 +135,12 @@ func TestDecisionCorpus(t *testing.T) {
 		if i%11 == 0 {
 			req.Method = "POST"
 		}
+		io.WriteString(h, req.Method+" "+req.URL.String()+" "+req.Header.Get("Sec-Fetch-Dest")+" "+req.Header.Get("Sec-Fetch-User")+" "+req.Referer()+"\n")
 		start := time.Now()
 		_, blocked, to := nr.ModifyReq(req)
-		duration += time.Since(start)
+		elapsed := time.Since(start)
+		ns[i] = elapsed.Nanoseconds()
+		duration += elapsed
 		if blocked {
 			blocks++
 		}
@@ -118,6 +151,28 @@ func TestDecisionCorpus(t *testing.T) {
 	}
 	if err := w.Flush(); err != nil {
 		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if metrics != "" {
+		after := readUsage(t)
+		runtime.KeepAlive(nr)
+		slices.Sort(ns)
+		result := map[string]any{
+			"input_sha256": fmt.Sprintf("%x", h.Sum(nil)), "requests": total, "blocks": blocks, "redirects": redirects,
+			"load_ms": float64(load) / 1e6, "cpu_seconds": after.cpu - before.cpu,
+			"loaded_mib": before.rss, "end_mib": after.rss, "peak_mib": after.peak,
+			"mean_us": float64(duration) / total / 1e3, "p50_us": float64(ns[total/2-1]) / 1e3,
+			"p95_us": float64(ns[total*95/100-1]) / 1e3, "p99_us": float64(ns[total*99/100-1]) / 1e3,
+		}
+		data, err := json.Marshal(result)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = os.WriteFile(metrics, data, 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if blocks == 0 || redirects == 0 {
 		t.Fatal("missing decision class")
