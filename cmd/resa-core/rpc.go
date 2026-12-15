@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/clover1417/rei/internal/app"
+	"github.com/clover1417/resa/internal/app"
 )
 
 type server struct {

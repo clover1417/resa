@@ -51,7 +51,7 @@ const caFolderName = "Certs"
 
 // hardwareKeyName is the keychain application tag of the root's hardware key. The bundle
 // identifier is the natural namespace for it.
-const hardwareKeyName = "com.github.clover1417.rei.rootca"
+const hardwareKeyName = "com.github.clover1417.resa.rootca"
 
 // https://github.com/golang/go/issues/24652#issuecomment-399826583
 var trustSettings []interface{}
@@ -89,7 +89,7 @@ func systemTrustAvailable() bool {
 
 // installCATrust installs the CA into the system trust store.
 func (cs *DiskCertStore) installCATrust() error {
-	cmd := elevate.WithPrompt("Authorize Rei to install the root CA certificate").Command(
+	cmd := elevate.WithPrompt("Authorize Resa to install the root CA certificate").Command(
 		"security", "add-trusted-cert", "-d", "-k", "/Library/Keychains/System.keychain", cs.certPath)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
@@ -159,11 +159,11 @@ func (cs *DiskCertStore) installCATrust() error {
 
 // uninstallCATrust removes the root CA certificate from the system trust store.
 func (cs *DiskCertStore) uninstallCATrust() error {
-	// Select the certificate by hash, not by name: every Rei CA has the same common name, and
+	// Select the certificate by hash, not by name: every Resa CA has the same common name, and
 	// delete-certificate -c refuses to delete anything once two of them are installed. The
 	// elevation helper does not pass that failure on, so the CA would silently stay trusted.
 	hash := fmt.Sprintf("%X", sha1.Sum(cs.cert.Raw)) // #nosec G401 -- identifies the certificate, as security expects
-	cmd := elevate.WithPrompt("Authorize Rei to remove the root CA certificate").Command(
+	cmd := elevate.WithPrompt("Authorize Resa to remove the root CA certificate").Command(
 		"security", "delete-certificate", "-Z", hash, "-t", "/Library/Keychains/System.keychain")
 	out, err := cmd.CombinedOutput()
 	if err != nil {

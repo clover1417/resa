@@ -6,15 +6,15 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/clover1417/rei/internal/constants"
+	"github.com/clover1417/resa/internal/constants"
 )
 
 const desktopTemplate = `[Desktop Entry]
-Name=Rei
-Comment=Automatically start Rei at user login
+Name=Resa
+Comment=Automatically start Resa at user login
 Type=Application
 Exec=%s
-Icon=rei
+Icon=resa
 X-GNOME-Autostart-enabled=true
 `
 
@@ -80,7 +80,7 @@ func (m Manager) Enable() error {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return fmt.Errorf("create autostart dir: %w", err)
 	}
-	f, err := os.CreateTemp(dir, ".rei-*")
+	f, err := os.CreateTemp(dir, ".resa-*")
 	if err != nil {
 		return fmt.Errorf("create autostart file: %w", err)
 	}

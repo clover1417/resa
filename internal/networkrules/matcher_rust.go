@@ -3,25 +3,25 @@
 package networkrules
 
 /*
-#cgo LDFLAGS: ${SRCDIR}/../../build/matcher/release/librei_matcher.a -ldl -lpthread -lm
-#cgo noescape rei_compile
-#cgo nocallback rei_compile
-#cgo noescape rei_match
-#cgo nocallback rei_match
-#cgo noescape rei_freeze_literals
-#cgo nocallback rei_freeze_literals
-#cgo noescape rei_literals
-#cgo nocallback rei_literals
+#cgo LDFLAGS: ${SRCDIR}/../../build/matcher/release/libresa_matcher.a -ldl -lpthread -lm
+#cgo noescape resa_compile
+#cgo nocallback resa_compile
+#cgo noescape resa_match
+#cgo nocallback resa_match
+#cgo noescape resa_freeze_literals
+#cgo nocallback resa_freeze_literals
+#cgo noescape resa_literals
+#cgo nocallback resa_literals
 #include <stdint.h>
 #include <stddef.h>
 typedef struct { uint32_t offset, length, id, seed; } entry;
-void rei_compile(const uint8_t*, size_t, entry*, size_t, uint32_t*, size_t);
-size_t rei_match(const uint8_t*, size_t, const entry*, size_t, const uint32_t*, size_t,
+void resa_compile(const uint8_t*, size_t, entry*, size_t, uint32_t*, size_t);
+size_t resa_match(const uint8_t*, size_t, const entry*, size_t, const uint32_t*, size_t,
                  const uint8_t*, size_t, uint32_t*, size_t);
 typedef struct { uint32_t offset; uint16_t length, kind; uint32_t parent; } literal_row;
 typedef struct { uint16_t lead,tail; } bounds;
-void rei_freeze_literals(const uint8_t*,size_t,const bounds*,size_t,literal_row*,size_t,uint32_t*,size_t);
-size_t rei_literals(const uint8_t*,size_t,const bounds*,size_t,const literal_row*,size_t,const uint32_t*,size_t,
+void resa_freeze_literals(const uint8_t*,size_t,const bounds*,size_t,literal_row*,size_t,uint32_t*,size_t);
+size_t resa_literals(const uint8_t*,size_t,const bounds*,size_t,const literal_row*,size_t,const uint32_t*,size_t,
                     const uint8_t*,size_t,uint32_t*,size_t);
 */
 import "C"
@@ -32,7 +32,7 @@ import (
 	"sync"
 	"unsafe"
 
-	"github.com/clover1417/rei/internal/ruletree"
+	"github.com/clover1417/resa/internal/ruletree"
 )
 
 // Contiguous, pointer-free buffers let one lookup cross the C boundary once.
@@ -55,7 +55,7 @@ func (m *maskIndex) build(text string) {
 		n *= 2
 	}
 	m.starts = make([]C.uint32_t, n+1)
-	C.rei_compile(bytesOf(text), C.size_t(len(text)), &m.records[0], C.size_t(len(m.records)), &m.starts[0], C.size_t(len(m.starts)))
+	C.resa_compile(bytesOf(text), C.size_t(len(text)), &m.records[0], C.size_t(len(m.records)), &m.starts[0], C.size_t(len(m.starts)))
 }
 
 func bytesOf(s string) *C.uint8_t { return (*C.uint8_t)(unsafe.Pointer(unsafe.StringData(s))) }
@@ -65,7 +65,7 @@ func (m *maskIndex) get(text, url string, buf []uint32) []uint32 {
 		return nil
 	}
 	for {
-		n := int(C.rei_match(bytesOf(text), C.size_t(len(text)), &m.records[0], C.size_t(len(m.records)), &m.starts[0], C.size_t(len(m.starts)), bytesOf(url), C.size_t(len(url)), (*C.uint32_t)(unsafe.Pointer(&buf[0])), C.size_t(len(buf))))
+		n := int(C.resa_match(bytesOf(text), C.size_t(len(text)), &m.records[0], C.size_t(len(m.records)), &m.starts[0], C.size_t(len(m.starts)), bytesOf(url), C.size_t(len(url)), (*C.uint32_t)(unsafe.Pointer(&buf[0])), C.size_t(len(buf))))
 		if n <= len(buf) {
 			return buf[:n]
 		}
@@ -90,7 +90,7 @@ func (m *frozenLiterals) build(l *literalIndex) bool {
 		n *= 2
 	}
 	m.starts = make([]C.uint32_t, n+1)
-	C.rei_freeze_literals(bytesOf(l.text.String()), C.size_t(l.text.Len()), &m.bounds[0], C.size_t(len(m.bounds)),
+	C.resa_freeze_literals(bytesOf(l.text.String()), C.size_t(l.text.Len()), &m.bounds[0], C.size_t(len(m.bounds)),
 		(*C.literal_row)(unsafe.Pointer(&l.entries[0])), C.size_t(len(l.entries)), &m.starts[0], C.size_t(len(m.starts)))
 	return true
 }
@@ -102,7 +102,7 @@ func (m *frozenLiterals) matches(l *literalIndex, url string) []uint32 {
 	var ids [8]uint32
 	buf := ids[:]
 	for {
-		n := int(C.rei_literals(bytesOf(l.text.String()), C.size_t(l.text.Len()), &m.bounds[0], C.size_t(len(m.bounds)),
+		n := int(C.resa_literals(bytesOf(l.text.String()), C.size_t(l.text.Len()), &m.bounds[0], C.size_t(len(m.bounds)),
 			(*C.literal_row)(unsafe.Pointer(&l.entries[0])), C.size_t(len(l.entries)), &m.starts[0], C.size_t(len(m.starts)),
 			bytesOf(url), C.size_t(len(url)), (*C.uint32_t)(unsafe.Pointer(&buf[0])), C.size_t(len(buf))))
 		if n <= len(buf) {

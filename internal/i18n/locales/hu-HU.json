@@ -5,7 +5,7 @@
   },
   "blockPage": {
     "title": "Kérés blokkolva",
-    "heading": "A Rei blokkolta",
+    "heading": "A Resa blokkolta",
     "rule": "Szabály:",
     "filterList": "Szűrőlista:",
     "allow": "Engedélyezés"
@@ -19,7 +19,7 @@
     },
     "notFound": {
       "title": "A szerver nem található",
-      "message": "A Rei nem talált szervert ezen a címen. Ellenőrizd, nincs-e elírás a címben, vagy próbáld újra kicsit később."
+      "message": "A Resa nem talált szervert ezen a címen. Ellenőrizd, nincs-e elírás a címben, vagy próbáld újra kicsit később."
     },
     "refused": {
       "title": "A kapcsolat elutasítva",
@@ -31,15 +31,15 @@
     },
     "tls": {
       "title": "Nem sikerült biztonságos kapcsolatot létesíteni",
-      "message": "A Rei nem tudott biztonságos kapcsolatot létesíteni ezzel az oldallal. Újrapróbálkozáskor előfordulhat, hogy a kapcsolat a Rei szűrése nélkül jön létre ennél az oldalnál."
+      "message": "A Resa nem tudott biztonságos kapcsolatot létesíteni ezzel az oldallal. Újrapróbálkozáskor előfordulhat, hogy a kapcsolat a Resa szűrése nélkül jön létre ennél az oldalnál."
     },
     "unreachable": {
       "title": "Az oldal nem érhető el",
-      "message": "A Rei nem érte el a szervert. Ellenőrizd a kapcsolatot, vagy próbáld újra kicsit később."
+      "message": "A Resa nem érte el a szervert. Ellenőrizd a kapcsolatot, vagy próbáld újra kicsit később."
     },
     "internal": {
       "title": "Hiba történt",
-      "message": "A Rei belső hibába ütközött az oldal feldolgozása közben. Az újrapróbálkozás segíthet."
+      "message": "A Resa belső hibába ütközött az oldal feldolgozása közben. Az újrapróbálkozás segíthet."
     }
   }
 }

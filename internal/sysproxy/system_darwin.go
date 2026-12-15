@@ -176,7 +176,7 @@ func runElevated(cmds [][]string) ([]byte, error) {
 		parts[i] = strings.Join(quoted, " ")
 	}
 	shellCmd := strings.Join(parts, "&&")
-	script := fmt.Sprintf(`do shell script %s with administrator privileges with prompt "Authorize Rei to modify system proxy settings"`, appleScriptQuote(shellCmd))
+	script := fmt.Sprintf(`do shell script %s with administrator privileges with prompt "Authorize Resa to modify system proxy settings"`, appleScriptQuote(shellCmd))
 	return exec.Command("osascript", "-e", script).CombinedOutput()
 }
 

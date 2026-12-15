@@ -310,7 +310,7 @@ type system struct {
 //     writes its server into the file. libc asks the servers in order, so the first one
 //     answers almost every name. Any one counts, which errs towards the OS.
 //  3. A DNS server is on a loopback address, other than systemd-resolved's stub: a DNS
-//     tool such as dnscrypt-proxy or unbound, which may route names by rules Rei can't
+//     tool such as dnscrypt-proxy or unbound, which may route names by rules Resa can't
 //     see.
 func parse(sys system) State {
 	var s State

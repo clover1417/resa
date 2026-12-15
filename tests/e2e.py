@@ -19,15 +19,15 @@ from urllib.parse import urlsplit
 
 home = Path.home()
 runtime = Path(os.environ['XDG_RUNTIME_DIR'])
-if not __debug__ or home.parent != Path('/tmp') or not home.name.startswith('rei-test.'):
+if not __debug__ or home.parent != Path('/tmp') or not home.name.startswith('resa-test.'):
     raise SystemExit('Run scripts/isolated python3 tests/e2e.py with assertions enabled')
 assert runtime == home / 'runtime' and Path(os.environ['XDG_CONFIG_HOME']) == home / '.config'
 for name in ('kwriteconfig6', 'kreadconfig6', 'gsettings', 'pkexec', 'certutil', 'xdg-open', 'sudo', 'trust'):
     assert Path(shutil.which(name)).resolve() == Path('scripts/desktop-stub').resolve()
-path = runtime / 'rei.sock'
-cfg = Path(os.environ['XDG_CONFIG_HOME']) / 'rei/config.json'
+path = runtime / 'resa.sock'
+cfg = Path(os.environ['XDG_CONFIG_HOME']) / 'resa/config.json'
 calls = runtime / 'desktop.calls'
-program = 'build/bin/rei-core'
+program = 'build/bin/resa-core'
 kde, gnome = runtime / 'kde.Proxy Config Script', runtime / 'gnome.autoconfig-url'
 topics = set()
 
@@ -174,8 +174,13 @@ def resume_filter():
     page = conn.getresponse().read()
     port = int(re.search(rb'127[.]0[.]0[.]1:(\d+)/allow-rule', page)[1])
     allow = http.client.HTTPConnection('127.0.0.1', port, timeout=4)
-    allow.request('GET', '/allow-rule?rule=%2Fextra%5E&returnTo=' + base)
-    assert allow.getresponse().status == 303
+    link = re.search(rb'(/allow-rule[?]token=[0-9a-f]+)', page)[1].decode()
+    allow.request('GET', link)
+    response = allow.getresponse()
+    assert response.status == 303 and response.getheader('Location') == base + 'extra'
+    response.read()
+    allow.request('GET', link)
+    assert allow.getresponse().status == 403
     allow.close()
     check('extra', 200)
     pause()
@@ -207,7 +212,7 @@ def exercise():
     assert call('Status')['state'] == 'off'
     call('SetPort', True, value=-1)
     call('SetDNSCustomURL', True, value='http://invalid.test')
-    launcher = cfg.parents[1] / 'autostart/Rei-autostart.desktop'
+    launcher = cfg.parents[1] / 'autostart/Resa-autostart.desktop'
     launcher.parent.mkdir(exist_ok=True)
     launcher.write_text(f'[Desktop Entry]\nExec="{home}/.local/bin/zen" --start --hidden\n')
     assert not call('GetConfig')['autostart']
@@ -216,7 +221,7 @@ def exercise():
                      ('DNSSystemDomains', ['*.Work.', 'work']), ('IgnoredHosts', ['ignore.test']),
                      ('Routing', dict(mode='blocklist', appPaths=['/app', '/app'])), ('Autostart', True)]:
         call('Set' + key, value=val)
-    qt = Path('build/bin/rei').resolve()
+    qt = Path('build/bin/resa').resolve()
     assert f'Exec="{qt}" --start --hidden' in launcher.read_text().splitlines()
     assert call('GetConfig')['autostart']
     call('SetAutostart', value=False)
@@ -236,7 +241,7 @@ def exercise():
     body = pac_conn.getresponse().read().decode()
     assert 'ignore.test' in body and 'PROXY 127.0.0.1:%d' % first['activePort'] in body
     pac_conn.close()
-    cert = home / '.local/share/rei/certs/rootCA.pem'
+    cert = home / '.local/share/resa/certs/rootCA.pem'
     ca = cert.read_bytes()
     assert ca.startswith(b'-----BEGIN CERTIFICATE-----')
     call('UninstallCA', True)
@@ -337,7 +342,7 @@ def exercise():
     peer = base + 'proxy.pac?v=42'
     kde.write_text(peer)
     (runtime / 'kde.ProxyType').write_text('2')
-    assert 'another live Rei' in call('StartProxy', True)
+    assert 'another live Resa' in call('StartProxy', True)
     assert kde.read_text() == peer
     end()
     kde.write_text('')
@@ -347,6 +352,13 @@ def exercise():
     kde.write_text('http://example.test/managed.pac')
     call('StopProxy')
     assert kde.read_text() == 'http://example.test/managed.pac'
+    call('StartProxy')
+    running()
+    call('StopProxy')
+    assert kde.read_text() == 'http://example.test/managed.pac'
+    assert (runtime / 'kde.ProxyType').read_text() == '2'
+    kde.write_text('')
+    (runtime / 'kde.ProxyType').write_text('0')
     call('UninstallCA')
     assert not call('GetConfig')['caInstalled']
     assert 'pkexec tee' in calls.read_text() and 'pkexec rm' in calls.read_text()
@@ -374,11 +386,12 @@ def exercise():
 
 
 def migration(executable):
-    old = cfg.parents[1] / 'zen'
+    previous = 'rei' if executable == 'rei' else 'zen'
+    old = cfg.parents[1] / previous
     old.mkdir(parents=True)
-    old_data = home / '.local/share/zen/certs'
+    old_data = home / f'.local/share/{previous}/certs'
     old_data.mkdir(parents=True)
-    old_cache = home / '.cache/zen/filters'
+    old_cache = home / f'.cache/{previous}/filters'
     old_cache.mkdir(parents=True)
     url = base + 'list'
     key = hashlib.md5(url.encode(), usedforsecurity=False).hexdigest()
@@ -396,7 +409,7 @@ def migration(executable):
                     '-subj', '/O=Irbis/CN=Zen Personal CA', '-days', '2',
                     '-keyout', old_data / 'rootCA-key.pem', '-out', old_data / 'rootCA.pem'],
                    check=True, stderr=subprocess.DEVNULL)
-    launcher = cfg.parents[1] / 'autostart/Zen-autostart.desktop'
+    launcher = cfg.parents[1] / f'autostart/{previous.title()}-autostart.desktop'
     launcher.parent.mkdir()
     launcher.write_text(f'[Desktop Entry]\nExec="/My Apps/{executable}" --start --hidden\n')
     nss = home / '.pki/nssdb'
@@ -409,11 +422,11 @@ def migration(executable):
     assert c['rules'] == ['||ads.test^'] and [f['url'] for f in c['lists']] == [url]
     assert not launcher.exists() and c['autostart']
     assert 'pkexec' not in calls.read_text()
-    data = home / '.local/share/rei/certs'
+    data = home / '.local/share/resa/certs'
     for f in old_data.iterdir():
         assert (data / f.name).read_bytes() == f.read_bytes()
         assert not (data / f.name).stat().st_mode & 0o077
-    cache = home / '.cache/rei/filters' / cached.name
+    cache = home / '.cache/resa/filters' / cached.name
     assert cache.read_text() == cached.read_text() == '/from-cache^'
     conn = http.client.HTTPConnection('127.0.0.1', call('Status')['activePort'], timeout=4)
     try:
@@ -477,7 +490,7 @@ def kde_without_gnome_schema():
     gnome.write_text(peer)
     (runtime / 'gnome.mode').write_text('auto')
     launch()
-    assert 'another live Rei' in call('StartProxy', True)
+    assert 'another live Resa' in call('StartProxy', True)
     assert gnome.read_text() == peer
     end()
     print('PASS: KDE tolerates secondary GSettings read and reset errors; live PAC and primary GNOME checks still apply')
@@ -486,7 +499,7 @@ def kde_without_gnome_schema():
 def desktop():
     global client, stream
     seed([])
-    ui = subprocess.Popen(['build/bin/rei', '--hidden', '--start'], stderr=subprocess.PIPE, text=True)
+    ui = subprocess.Popen(['build/bin/resa', '--hidden', '--start'], stderr=subprocess.PIPE, text=True)
     client = None
 
     def attach():
@@ -513,7 +526,7 @@ def desktop():
         wait_for(attach)
         running()
         first = owned_pid()
-        subprocess.run(['build/bin/rei'], check=True, timeout=8)
+        subprocess.run(['build/bin/resa'], check=True, timeout=8)
         assert ui.poll() is None and owned_pid() == first
         os.kill(first, signal.SIGTERM)
         for line in stream:
@@ -523,9 +536,9 @@ def desktop():
         wait_for(attach)
         assert owned_pid() != first
         cleared()
-        subprocess.run(['build/bin/rei', '--start'], check=True, timeout=8)
+        subprocess.run(['build/bin/resa', '--start'], check=True, timeout=8)
         running()
-        print('PASS: rei --hidden --start launches core without a tray, second launch, reconnect and forwarded --start')
+        print('PASS: resa --hidden --start launches core without a tray, second launch, reconnect and forwarded --start')
     finally:
         ui.terminate()
         ui.wait(6)
@@ -549,10 +562,10 @@ def tray():
     finally:
         conn.close()
     assert call('Status')['seen'] == 205
-    cycles = subprocess.run(['build/bin/rei-ui-test', '--cycles'], capture_output=True, text=True, timeout=20)
+    cycles = subprocess.run(['build/bin/resa-ui-test', '--cycles'], capture_output=True, text=True, timeout=20)
     assert cycles.returncode == 0 and cycles.stderr.startswith('PASS: five'), cycles.stderr
     print(cycles.stderr.strip())
-    subprocess.run(['build/bin/rei-ui-test', '--live'], check=True, timeout=20)
+    subprocess.run(['build/bin/resa-ui-test', '--live'], check=True, timeout=20)
     assert core.wait(5) == 0 and not path.exists()
     cleared()
     stream.close()
@@ -564,7 +577,7 @@ def native_tray():
     launch('--start')
     running()
     subprocess.run(['dbus-run-session', '--config-file=tests/session.conf', '--',
-                    'build/bin/rei-ui-test', '--status-notifier'], check=True, timeout=25)
+                    'build/bin/resa-ui-test', '--status-notifier'], check=True, timeout=25)
     assert core.wait(5) == 0 and not path.exists()
     cleared()
     stream.close()
@@ -603,7 +616,7 @@ def memory():
                         line = '||' + host + '^'
                     out.write(line + '\n')
         seed(names + ['easylist', 'easyprivacy', 'list'])
-    log = home / '.local/share/rei/logs/application.log'
+    log = home / '.local/share/resa/logs/application.log'
 
     def sample(stage):
         status = Path('/proc/%d/status' % core.pid).read_text()

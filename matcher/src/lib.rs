@@ -229,7 +229,7 @@ fn lookup(text: &[u8], rules: &[Entry], starts: &[u32], url: &[u8], out: &mut [u
 /// The caller supplies a valid byte arena, nonoverlapping writable buffers,
 /// and a zeroed directory of 2^k + 1 entries. All offsets are into this arena.
 #[no_mangle]
-pub unsafe extern "C" fn rei_compile(
+pub unsafe extern "C" fn resa_compile(
     text: *const u8,
     len: usize,
     rules: *mut Entry,
@@ -245,11 +245,11 @@ pub unsafe extern "C" fn rei_compile(
 }
 
 /// # Safety
-/// The first three buffers must come from the same call to rei_compile and
+/// The first three buffers must come from the same call to resa_compile and
 /// stay immutable. The URL is nonempty and output has room for cap IDs.
 /// An undersized output returns an upper bound for a retry.
 #[no_mangle]
-pub unsafe extern "C" fn rei_match(
+pub unsafe extern "C" fn resa_match(
     text: *const u8,
     len: usize,
     rules: *const Entry,
@@ -329,5 +329,77 @@ mod tests {
         let mut out = [0; 3];
         assert_eq!(lookup(text, &entries, &starts, url, &mut out), 2);
         assert_eq!(&out[..2], &[1, 3]);
+    }
+}
+
+/// A single owner holds the pattern bytes and the frozen directory. Offsets
+/// survive reallocations while a list is loading.
+#[derive(Default)]
+pub struct Index {
+    literals: literals::Table,
+    text: String,
+    entries: Vec<Entry>,
+    short: Vec<Entry>,
+    starts: Vec<u32>,
+}
+impl Index {
+    pub fn store(&mut self, line: &str) -> u32 {
+        let offset = self.text.len();
+        assert!(offset + line.len() < u32::MAX as usize);
+        self.text.push_str(line);
+        offset as u32
+    }
+    pub fn line(&self, off: u32, n: u32) -> &str {
+        &self.text[off as usize..(off + n) as usize]
+    }
+    pub fn add(&mut self, offset: u32, length: u32, id: u32) {
+        assert!(self.starts.is_empty());
+        if self.literals.insert(
+            id,
+            offset,
+            &self.text[offset as usize..(offset + length) as usize],
+        ) {
+            return;
+        }
+        let row = Entry {
+            offset,
+            length,
+            id,
+            seed: 0,
+        };
+        if seeds(row.pattern(self.text.as_bytes())).next().is_some() {
+            self.entries.push(row)
+        } else {
+            self.short.push(row)
+        }
+    }
+    pub fn freeze(&mut self) {
+        self.literals.freeze(self.text.as_bytes());
+        self.entries.shrink_to_fit();
+        self.text.shrink_to_fit();
+        self.starts = vec![0; self.entries.len().next_power_of_two() + 1];
+        compile(self.text.as_bytes(), &mut self.entries, &mut self.starts)
+    }
+    pub fn find(&self, url: &str, out: &mut Vec<u32>) {
+        let (s, text) = (url.as_bytes(), self.text.as_bytes());
+        self.literals.find(text, s, out);
+        if !self.entries.is_empty() {
+            let mut local = [0; 16];
+            let n = lookup(text, &self.entries, &self.starts, s, &mut local);
+            if n <= local.len() {
+                out.extend_from_slice(&local[..n])
+            } else {
+                let at = out.len();
+                out.resize(at + n.min(self.entries.len()), 0);
+                let actual = lookup(text, &self.entries, &self.starts, s, &mut out[at..]);
+                out.truncate(at + actual)
+            }
+        }
+        let u = Url::new(s);
+        for row in &self.short {
+            if u.matches(row.pattern(text)).is_some() {
+                out.push(row.id)
+            }
+        }
     }
 }

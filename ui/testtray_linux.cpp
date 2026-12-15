@@ -25,7 +25,7 @@ public slots:
 
 int testStatusNotifier() {
     const auto home = qEnvironmentVariable("HOME");
-    if (!home.startsWith("/tmp/rei-test.") ||
+    if (!home.startsWith("/tmp/resa-test.") ||
         qEnvironmentVariable("XDG_RUNTIME_DIR") != home + "/runtime" ||
         !qEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS").startsWith("unix:path=/tmp/"))
         qFatal("Run the tray test in an isolated session");
@@ -38,11 +38,11 @@ int testStatusNotifier() {
 
     QProcess ui;
     ui.setProcessChannelMode(QProcess::ForwardedChannels);
-    ui.start(QCoreApplication::applicationDirPath() + "/rei", {"--hidden"});
+    ui.start(QCoreApplication::applicationDirPath() + "/resa", {"--hidden"});
     if (!QTest::qWaitFor([&] { return !host.peer.isEmpty(); }))
         qFatal("Missing tray item");
     QDBusInterface item(host.peer, "/StatusNotifierItem", "org.kde.StatusNotifierItem", bus);
-    if (item.property("Title").toString() != "Rei")
+    if (item.property("Title").toString() != "Resa")
         qFatal("Unexpected tray title");
     auto path = item.property("Menu").value<QDBusObjectPath>();
     QDBusInterface menu(host.peer, path.path(), "com.canonical.dbusmenu", bus);
@@ -54,7 +54,7 @@ int testStatusNotifier() {
         if (!reply.isValid())
             qFatal("Cannot click tray action");
     };
-    Bridge observer(qEnvironmentVariable("XDG_RUNTIME_DIR") + "/rei.sock", "");
+    Bridge observer(qEnvironmentVariable("XDG_RUNTIME_DIR") + "/resa.sock", "");
     observer.connectCore();
     if (!QTest::qWaitFor([&] { return observer.status()["state"] == "on"; }))
         qFatal("Proxy not running");

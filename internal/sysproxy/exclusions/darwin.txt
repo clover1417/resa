@@ -1,4 +1,4 @@
-# This file contains macOS-specific hostnames that Rei will not MITM.
+# This file contains macOS-specific hostnames that Resa will not MITM.
 
 # The following hostnames are sourced from https://support.apple.com/en-gb/HT210060.
 # Only relevant hostnames used by macOS over :80 and :443 are included.

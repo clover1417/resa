@@ -95,7 +95,7 @@ const namedOptions = new Set(['reload', 'dontOverwrite', 'domain']);
 /**
  * Parses the arguments that follow the path.
  *
- * Rei passes the same argument list for both rule syntaxes, but the two engines
+ * Resa passes the same argument list for both rule syntaxes, but the two engines
  * read these arguments differently. uBO reads name-value pairs, for example
  * `reload, 1`. AdGuard reads a single positional domain. The first argument
  * tells them apart: it is never one of uBO's option names in an AdGuard rule,
@@ -264,7 +264,7 @@ function replaceTimePlaceholders(value: string): string {
         return String(now.getTime());
       case '$currentDate$':
         // toString() follows AdGuard, as every rule using this placeholder in the
-        // lists Rei offers comes from an AdGuard list. uBO uses toUTCString().
+        // lists Resa offers comes from an AdGuard list. uBO uses toUTCString().
         return now.toString();
       default:
         return now.toISOString();

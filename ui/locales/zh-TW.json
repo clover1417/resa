@@ -14,22 +14,22 @@
       "restart": "重新啟動",
       "restartFailed": "重新啟動應用程式失敗：{{error}}",
       "restarting": "正在重新啟動...",
-      "updateAvailable": "Rei 有新版本可用。"
+      "updateAvailable": "Resa 有新版本可用。"
     }
   },
   "appRoutingSettings": {
     "addApp": "新增應用程式",
     "allowlistMode": "僅過濾選取的應用程式",
     "blocklistMode": "過濾除選取項目以外的所有應用程式",
-    "description": "選擇 Rei 要過濾哪些應用程式。",
-    "emptyAllowlistWarning": "未選取任何應用程式。Rei 將不會過濾任何流量。",
+    "description": "選擇 Resa 要過濾哪些應用程式。",
+    "emptyAllowlistWarning": "未選取任何應用程式。Resa 將不會過濾任何流量。",
     "label": "應用程式路由",
     "removeApp": "移除應用程式",
     "saveError": "儲存應用程式路由設定失敗：{{error}}",
     "selectError": "選擇應用程式失敗：{{error}}"
   },
   "autoStartSwitch": {
-    "description": "登入時自動啟動 Rei",
+    "description": "登入時自動啟動 Resa",
     "disableError": "停用自動啟動失敗：{{error}}",
     "enableError": "啟用自動啟動失敗：{{error}}",
     "label": "自動啟動"
@@ -54,9 +54,9 @@
     "label": "加密 DNS",
     "off": "關閉",
     "saveError": "儲存 DNS 設定失敗：{{error}}",
-    "statusFailing": "加密 DNS 無法運作。Rei 暫時改用系統 DNS。",
-    "statusNoIPv4": "這台電腦沒有 IPv4 連線，因此 Rei 正在使用系統 DNS。",
-    "statusVPN": "DNS 目前由 VPN 或其他 DNS 應用程式處理，因此 Rei 正在使用系統 DNS。",
+    "statusFailing": "加密 DNS 無法運作。Resa 暫時改用系統 DNS。",
+    "statusNoIPv4": "這台電腦沒有 IPv4 連線，因此 Resa 正在使用系統 DNS。",
+    "statusVPN": "DNS 目前由 VPN 或其他 DNS 應用程式處理，因此 Resa 正在使用系統 DNS。",
     "systemDomainsDescription": "僅在公司、學校或區域網路內的網站無法開啟時才需要填寫。您的網路或 VPN 所設定的網域本來就會使用系統 DNS。",
     "systemDomainsHelper": "每行一個網域。",
     "systemDomainsLabel": "使用系統 DNS 的網域"
@@ -122,14 +122,14 @@
       "skip": "跳過介紹"
     },
     "connect": {
-      "caNote": "首次啟動時，Rei 可能會提示您安裝本機 Root CA 憑證。這可啟用 HTTPS 過濾，讓 Rei 能夠在所有網站上攔截廣告和追蹤器。所有處理都在本機進行 – <strong>資料絕不會離開您的裝置</strong>。<br />完整技術細節請參閱我們的 GitHub。",
-      "description": "您已準備好開始使用。按下「啟動」以啟用 Rei 的全面網路保護。",
+      "caNote": "首次啟動時，Resa 可能會提示您安裝本機 Root CA 憑證。這可啟用 HTTPS 過濾，讓 Resa 能夠在所有網站上攔截廣告和追蹤器。所有處理都在本機進行 – <strong>資料絕不會離開您的裝置</strong>。<br />完整技術細節請參閱我們的 GitHub。",
+      "description": "您已準備好開始使用。按下「啟動」以啟用 Resa 的全面網路保護。",
       "donateText": "並考慮在以下平台贊助：",
       "socialText": "如果您願意，可以查看我們的社群媒體：",
       "title": "準備就緒！"
     },
     "filterLists": {
-      "description": "為了啟用廣告攔截和隱私保護，Rei 使用<strong>過濾清單</strong>。您也可以稍後在應用程式中設定。",
+      "description": "為了啟用廣告攔截和隱私保護，Resa 使用<strong>過濾清單</strong>。您也可以稍後在應用程式中設定。",
       "recommendation": "根據您的地區設定，我們建議啟用以下過濾清單：",
       "title": "過濾清單"
     },
@@ -140,7 +140,7 @@
     },
     "welcome": {
       "description": "選擇您的語言：",
-      "title": "歡迎使用 Rei！"
+      "title": "歡迎使用 Resa！"
     }
   },
   "pacPortInput": {
@@ -185,9 +185,9 @@
       "errorMessage": "解除安裝 CA 失敗：{{error}}",
       "reasons": {
         "malfunctioning": "您懷疑 CA 安裝異常，可能表現為瀏覽器存取 HTTPS 網站時出錯，或其他應用程式無法連線網路。",
-        "uninstall": "您希望完全解除安裝 Rei。"
+        "uninstall": "您希望完全解除安裝 Resa。"
       },
-      "reinstallInfo": "如果您再次啟動 Rei，將安裝新的 CA。",
+      "reinstallInfo": "如果您再次啟動 Resa，將安裝新的 CA。",
       "stopProxyTooltip": "停止代理伺服器以解除安裝 CA",
       "successMessage": "CA 解除安裝成功",
       "uninstallButton": "解除安裝 CA",
@@ -197,7 +197,7 @@
     "caKeyStorage": {
       "cancel": "取消",
       "confirm": "重新產生",
-      "confirmBody": "變更金鑰的儲存位置需要建立新的憑證授權單位（CA）。Rei 將立即解除安裝目前的 CA，並在您下次啟動 Rei 時安裝新的 CA，因此您會再次看到系統的授權提示。",
+      "confirmBody": "變更金鑰的儲存位置需要建立新的憑證授權單位（CA）。Resa 將立即解除安裝目前的 CA，並在您下次啟動 Resa 時安裝新的 CA，因此您會再次看到系統的授權提示。",
       "confirmTitle": "要重新產生 CA 嗎？",
       "descriptionMacOS": "將 CA 的私密金鑰儲存在這台 Mac 的安全隔離區（Secure Enclave）中。即使是惡意軟體，也無法將其從裝置中複製出來。",
       "descriptionWindows": "將 CA 的私密金鑰儲存在這台電腦的 TPM 中。即使是惡意軟體，也無法將其從裝置中複製出來。",
@@ -225,13 +225,13 @@
     },
     "updates": {
       "automaticUpdates": "自動下載更新",
-      "description": "啟用時，Rei 將自動檢查更新",
+      "description": "啟用時，Resa 將自動檢查更新",
       "disableError": "停用自動更新失敗：{{error}}",
       "enableError": "啟用自動更新失敗：{{error}}"
     }
   },
   "startStopButton": {
-    "caSystemTrustUnavailableGuide": "未在此裝置上找到系統憑證信任存放區（常見於 NixOS），因此 Rei 的 CA 憑證僅新增至瀏覽器的憑證資料庫。其他應用程式可能會顯示憑證錯誤。<br />詳情請參閱 <guide-link>此指南</guide-link>。",
+    "caSystemTrustUnavailableGuide": "未在此裝置上找到系統憑證信任存放區（常見於 NixOS），因此 Resa 的 CA 憑證僅新增至瀏覽器的憑證資料庫。其他應用程式可能會顯示憑證錯誤。<br />詳情請參閱 <guide-link>此指南</guide-link>。",
     "start": "啟動",
     "startError": "啟動代理伺服器失敗：{{error}}",
     "stop": "停止",

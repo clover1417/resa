@@ -11,14 +11,14 @@ import (
 type Manager struct{}
 
 func getExecPath() (string, error) {
-	if path := os.Getenv("REI_EXEC_PATH"); path != "" {
+	if path := os.Getenv("RESA_EXEC_PATH"); path != "" {
 		return path, nil
 	}
 	execPath, err := os.Executable()
 	if err != nil {
 		return "", fmt.Errorf("get executable path: %w", err)
 	}
-	name := "rei"
+	name := "resa"
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}

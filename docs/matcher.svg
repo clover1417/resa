@@ -1,17 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 310" width="920" height="310" role="img" aria-labelledby="title desc">
-<title id="title">Rei network filtering on 100,000 requests</title>
-<desc id="desc">Three runs per build on a Core i7-12700H. Each bar starts at zero. Lower values are better.</desc>
-<rect width="920" height="310" rx="10" fill="#131528"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 355" width="920" height="355" role="img" aria-labelledby="title desc">
+<title id="title">Resa network filtering on 100,000 requests</title>
+<desc id="desc">Four runs per build on a Core i7-12700H. Each bar starts at zero. Lower values are better.</desc>
+<rect width="920" height="355" rx="10" fill="#131528"/>
 <g font-family="DejaVu Sans,Arial,sans-serif">
 <text x="28" y="41" fill="#fff3df" font-weight="bold" font-size="23">100,000 requests</text>
-<text x="278" y="40" fill="#bdc0dc" font-size="16">12 filter lists · 3 runs per build</text>
+<text x="278" y="40" fill="#bdc0dc" font-size="16">12 filter lists · 4 runs per build</text>
 <g transform="translate(768 12)" shape-rendering="crispEdges">
 <path fill="#292e4a" d="M0 28h124v3H0z"/><path fill="#ffac76" d="M102 4h10v3h4v4h3v11h-25V11h3V7h5z"/>
 <path fill="#8bd4cd" d="M11 9h62v3h6v4h6v5h6v5H11z"/>
 <path fill="#fff2d6" d="M11 9h62v3H11zm0 11h76v2H11z"/>
 <path fill="#222947" d="M16 13h7v5h-7zm10 0h7v5h-7zm10 0h7v5h-7zm12 0h7v5h-7zm10 0h7v5h-7zm10 0h11v5H68zM17 26h9v3h-9zm51 0h9v3h-9z"/>
 </g>
-<path stroke="#363950" d="M28 64H892M28 254H892"/>
+<path stroke="#363950" d="M28 64H892M28 299H892"/>
 <g fill="#d6d5ed" font-size="16">
 <text x="28" y="99">Matcher</text>
 <text x="208" y="99">CPU time</text>
@@ -20,23 +20,29 @@
 </g>
 <text x="28" y="139" fill="#949bbc" font-size="18" font-weight="bold">Original Go</text>
 <rect x="208" y="126" width="151" height="14" fill="#262b44"/><rect x="208" y="126" width="151.00" height="14" fill="#949bbc"/>
-<text x="373" y="139" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">13.63 s</text>
+<text x="373" y="139" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">20.51 s</text>
 <rect x="486" y="126" width="151" height="14" fill="#262b44"/><rect x="486" y="126" width="151.00" height="14" fill="#949bbc"/>
-<text x="651" y="139" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">197.9 µs</text>
-<text x="892" y="139" text-anchor="end" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">155.3 MiB</text>
+<text x="651" y="139" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">320.3 µs</text>
+<text x="892" y="139" text-anchor="end" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">91.5 MiB</text>
 <text x="28" y="184" fill="#ffb27e" font-size="18" font-weight="bold">Indexed Go</text>
-<rect x="208" y="171" width="151" height="14" fill="#262b44"/><rect x="208" y="171" width="62.82" height="14" fill="#ffb27e"/>
-<text x="373" y="184" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">5.67 s</text>
-<rect x="486" y="171" width="151" height="14" fill="#262b44"/><rect x="486" y="171" width="72.86" height="14" fill="#ffb27e"/>
-<text x="651" y="184" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">95.5 µs</text>
-<text x="892" y="184" text-anchor="end" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">155.9 MiB</text>
-<text x="28" y="229" fill="#79e5ca" font-size="18" font-weight="bold">Rust + Go</text>
-<rect x="208" y="216" width="151" height="14" fill="#262b44"/><rect x="208" y="216" width="50.13" height="14" fill="#79e5ca"/>
-<text x="373" y="229" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">4.53 s</text>
-<rect x="486" y="216" width="151" height="14" fill="#262b44"/><rect x="486" y="216" width="51.53" height="14" fill="#79e5ca"/>
-<text x="651" y="229" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">67.6 µs</text>
-<text x="892" y="229" text-anchor="end" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">156.9 MiB</text>
-<text x="28" y="289" fill="#bdc0dc" font-size="16">Core i7-12700H · Linux · medians</text>
-<text x="892" y="289" text-anchor="end" fill="#79e5ca" font-size="16">All block decisions and redirect URLs matched</text>
+<rect x="208" y="171" width="151" height="14" fill="#262b44"/><rect x="208" y="171" width="64.56" height="14" fill="#ffb27e"/>
+<text x="373" y="184" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">8.77 s</text>
+<rect x="486" y="171" width="151" height="14" fill="#262b44"/><rect x="486" y="171" width="72.96" height="14" fill="#ffb27e"/>
+<text x="651" y="184" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">154.8 µs</text>
+<text x="892" y="184" text-anchor="end" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">91.9 MiB</text>
+<text x="28" y="229" fill="#beb2fb" font-size="18" font-weight="bold">Rust + Go</text>
+<rect x="208" y="216" width="151" height="14" fill="#262b44"/><rect x="208" y="216" width="54.34" height="14" fill="#beb2fb"/>
+<text x="373" y="229" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">7.38 s</text>
+<rect x="486" y="216" width="151" height="14" fill="#262b44"/><rect x="486" y="216" width="57.41" height="14" fill="#beb2fb"/>
+<text x="651" y="229" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">121.8 µs</text>
+<text x="892" y="229" text-anchor="end" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">92.8 MiB</text>
+<text x="28" y="274" fill="#79e5ca" font-size="18" font-weight="bold">Rust</text>
+<rect x="208" y="261" width="151" height="14" fill="#262b44"/><rect x="208" y="261" width="32.48" height="14" fill="#79e5ca"/>
+<text x="373" y="274" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">4.41 s</text>
+<rect x="486" y="261" width="151" height="14" fill="#262b44"/><rect x="486" y="261" width="40.58" height="14" fill="#79e5ca"/>
+<text x="651" y="274" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">86.1 µs</text>
+<text x="892" y="274" text-anchor="end" fill="#fff3df" font-family="DejaVu Sans Mono,monospace" font-size="16">117.2 MiB</text>
+<text x="28" y="334" fill="#bdc0dc" font-size="16">Core i7-12700H · Linux · medians</text>
+<text x="892" y="334" text-anchor="end" fill="#79e5ca" font-size="16">All block decisions and redirect URLs matched</text>
 </g>
 </svg>

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/clover1417/rei/internal/networkrules/rule"
+	"github.com/clover1417/resa/internal/networkrules/rule"
 )
 
 // Keep the trie as a reference for the literal index, including duplicate

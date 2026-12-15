@@ -9,7 +9,7 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/clover1417/rei/internal/ruletree"
+	"github.com/clover1417/resa/internal/ruletree"
 )
 
 func TestFrozenPatterns(t *testing.T) {

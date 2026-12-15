@@ -24,10 +24,10 @@ int main(int argc, char **argv) {
         QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
         QQuickStyle::setStyle("Basic");
         application = std::make_unique<QApplication>(argc, argv);
-        QGuiApplication::setDesktopFileName("rei");
+        QGuiApplication::setDesktopFileName("resa");
     }
     auto &app = *application;
-    app.setApplicationName("rei");
+    app.setApplicationName("resa");
     app.setOrganizationName("clover1417");
     const auto channels = endpoints();
     const bool start = app.arguments().contains("--start") || app.arguments().contains("-start");
@@ -72,7 +72,7 @@ int main(int argc, char **argv) {
     QLocalServer::removeServer(path);
     if (!instance.listen(path))
         qFatal("Cannot listen for another launch");
-    Bridge bridge(channels.core, executable("rei-core"));
+    Bridge bridge(channels.core, executable("resa-core"));
     WindowProcess windows(bridge);
     const bool tray = nativeTray || QSystemTrayIcon::isSystemTrayAvailable();
     std::unique_ptr<Desktop> desktop;

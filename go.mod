@@ -1,4 +1,4 @@
-module github.com/clover1417/rei
+module github.com/clover1417/resa
 
 // Note: Always set the patch version when updating the Go version.
 // Omitting the patch version may cause some Go commands to fail.

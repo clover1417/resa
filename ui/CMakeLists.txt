@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(Rei LANGUAGES CXX)
+project(Resa LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickControls2 Widgets Network Test)
@@ -20,22 +20,25 @@ else()
 endif()
 target_link_libraries(desktop PUBLIC Qt6::Quick Qt6::QuickControls2 Qt6::Widgets Qt6::Network)
 qt_add_resources(desktop screens PREFIX "/" BASE "${CMAKE_CURRENT_SOURCE_DIR}" FILES ${pages} ${catalogs} ${faces})
-qt_add_resources(desktop artwork PREFIX "/" BASE "../assets/rei" FILES
-    ../assets/rei/app.svg ../assets/rei/tray-off.svg
-    ../assets/rei/lever.svg ../assets/rei/shaft.svg ../assets/rei/grip.svg
-    ../assets/rei/word-dark.svg ../assets/rei/word-light.svg)
+qt_add_resources(desktop artwork PREFIX "/" BASE "../assets/resa" FILES
+    ../assets/resa/app.svg ../assets/resa/tray-off.svg
+    ../assets/resa/lever.svg ../assets/resa/shaft.svg ../assets/resa/grip.svg
+    ../assets/resa/word-dark.svg ../assets/resa/word-light.svg)
 qt_add_resources(desktop guides PREFIX "/help" BASE ".." FILES
     ../docs/usage.md ../docs/external/how-to-rules.md
     ../docs/usage.vi-VN.md ../docs/external/how-to-rules.vi-VN.md)
-qt_add_executable(rei WIN32 main.cpp)
+qt_add_executable(resa WIN32 main.cpp)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set_target_properties(resa PROPERTIES OUTPUT_NAME "resa-desktop")
+endif()
 if(WIN32)
-    target_sources(rei PRIVATE rei.rc)
-    target_include_directories(rei PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_sources(resa PRIVATE resa.rc)
+    target_include_directories(resa PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(desktop PUBLIC advapi32)
 endif()
-target_link_libraries(rei PRIVATE desktop)
-add_executable(rei-ui-test test.cpp)
-target_link_libraries(rei-ui-test PRIVATE desktop Qt6::Test)
+target_link_libraries(resa PRIVATE desktop)
+add_executable(resa-ui-test test.cpp)
+target_link_libraries(resa-ui-test PRIVATE desktop Qt6::Test)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_sources(rei-ui-test PRIVATE testtray_linux.cpp)
+    target_sources(resa-ui-test PRIVATE testtray_linux.cpp)
 endif()

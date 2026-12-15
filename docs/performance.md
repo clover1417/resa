@@ -1,52 +1,48 @@
-# Where the time went
+# What does a filter cost?
 
-[Build Rei](build.md#linux-installation) · [Raw measurements](bench-results.json) · [Replay script](../scripts/bench-matcher)
+[Measurements](bench-results.json) · [Replay script](../scripts/bench-matcher) · [Build Resa](build.md#linux-installation)
 
-I wanted to know how much faster Rust would be. The first useful answer came from a Go profile. Rei was checking 1,783 rules against every URL in this set. Most of them wanted to remove a query parameter. Checking for a tracking parameter on a URL that doesn't have it turns out to be a pretty expensive hobby.
+I was ready to blame Go. Then the profiler showed me 1,783 rules that ran on every URL. Most wanted to remove query parameters. We were looking for tracking parameters on URLs without a question mark.
 
-![CPU time, p95 latency and resident memory for the original Go, indexed Go and Rust-backed matchers](matcher.svg)
+![Four implementations filtering the same 100,000 requests](matcher.svg)
 
-I kept the optimized Go build in the comparison. Otherwise Rust would get credit for the work that Go had already saved.
+I kept the indexed Go version in the test. Otherwise Rust would get credit for the work I finally stopped doing.
 
-## What changed?
+## One set of requests, four builds
 
-**Original Go** is [eee3966](https://github.com/clover1417/rei/commit/eee396644cc171b5f1c747a767ebd2b253a57db4), with the same measurement code as the other builds.
+[Original Go](https://github.com/clover1417/resa/commit/eee396644cc171b5f1c747a767ebd2b253a57db4) runs the same measurement harness as [indexed Go](../internal/networkrules/params.go). The latter looks up rules by decoded parameter name. The hybrid adds a [Rust URL index](../matcher/src/lib.rs) but still hands matches back to Go. The Linux build runs the [whole decision](../core/src/engine.rs) in Rust, including regular expressions, exceptions and query cleanup.
 
-**Indexed Go** looks up [removal rules](../internal/networkrules/params.go) by decoded parameter name. For some anchored regular expressions it can narrow the search by the first character. Large domain lists use suffix lookups. Both changes carry over to the Rust build.
-
-**Rust + Go** moves the compiled [URL patterns](../matcher/src/lib.rs) and [literal rules](../matcher/src/literals.rs) into Rust. For a wildcard pattern, Rust picks a relatively rare four-byte sequence that has to occur in a match. It checks the full pattern only when that sequence turns up. Go still parses the lists, handles regular expressions, short or ambiguous patterns and live edits, resolves exceptions and applies actions. The proxy and Qt app are the same in both builds.
-
-## Results
-
-Each cell is the median of three runs on a Core i7-12700H running Linux. The matcher processed 100,000 requests per run. All nine runs produced identical block decisions and redirect URLs: **35,978 blocked, 7,500 redirected, 56,522 passed through**.
+Each build saw **35,978 blocks, 7,500 redirects and 56,522 passes**. The harness compared every recorded decision and redirect URL byte for byte across all 16 runs. A single mismatch fails the run.
 
 | Build | Mean | p50 | p95 | p99 | CPU time |
 |:--|--:|--:|--:|--:|--:|
-| Original Go | 131.88 µs | 119.71 µs | 197.94 µs | 245.43 µs | 13.634 s |
-| Indexed Go | 53.13 µs | 47.49 µs | 95.51 µs | 118.41 µs | 5.672 s |
-| Rust + Go | 41.25 µs | 37.89 µs | 67.55 µs | 83.98 µs | 4.526 s |
+| Original Go | 199.59 µs | 185.92 µs | 320.29 µs | 418.57 µs | 20.509 s |
+| Indexed Go | 82.29 µs | 72.72 µs | 154.77 µs | 207.47 µs | 8.768 s |
+| Rust + Go | 68.60 µs | 62.41 µs | 121.77 µs | 154.83 µs | 7.380 s |
+| Rust | 42.69 µs | 37.19 µs | 86.09 µs | 110.68 µs | 4.412 s |
 
-Switching from indexed Go to Rust cut CPU time by **20.2%** and p95 latency by **29.3%**. For the Rust build, 95 out of every 100 requests finished filtering in about 68 microseconds or less.
+Against indexed Go, the Rust engine used **49.7% less CPU time**. Against the hybrid, the savings were **40.2%**. In the Rust run, 95% of requests finished filtering in about 86 microseconds or less.
 
 | Build | Load time | RSS after load | RSS at end | Peak RSS |
 |:--|--:|--:|--:|--:|
-| Original Go | 1.455 s | 155.3 MiB | 285.5 MiB | 313.6 MiB |
-| Indexed Go | 1.460 s | 155.9 MiB | 286.7 MiB | 297.5 MiB |
-| Rust + Go | 1.349 s | 156.9 MiB | 288.0 MiB | 291.2 MiB |
+| Original Go | 2.537 s | 91.5 MiB | 158.8 MiB | 308.1 MiB |
+| Indexed Go | 2.420 s | 91.9 MiB | 158.2 MiB | 313.7 MiB |
+| Rust + Go | 2.298 s | 92.8 MiB | 159.9 MiB | 315.6 MiB |
+| Rust | 1.971 s | 117.2 MiB | 117.3 MiB | 124.3 MiB |
 
-Rust used about 1 MiB more than indexed Go after loading. Its peak varied from 289 to 328 MiB across runs. I wouldn't pick a build on the strength of that peak column.
+The Rust process started **24.4 MiB above** the hybrid after loading. It ended **42.6 MiB below** it. I kept both readings because picking just one makes for two very different headlines.
 
-## Run it on your machine
+## Reproduce it
 
-Use Linux, Go, a C compiler, Rust with Cargo, Python 3 and a checkout with the baseline commit. Start protection once to populate the filter cache. From the repository root:
+Use a Linux checkout with the baseline commit, Go 1.27.3+, Rust with Cargo, a C compiler, CMake, Make and Python 3. Start protection once to fill the cache.
 
 ```sh
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/rei/filters"
-scripts/bench-matcher "$cache" --rounds 3 --output /tmp/rei-results.json
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/resa/filters"
+scripts/bench-matcher "$cache" --rounds 4 --output /tmp/resa-results.json
 ```
 
-I pinned this run to logical CPUs 4 through 7 with `taskset -c 4,5,6,7` before the command. The script sets `GOMAXPROCS=4`, copies the cache once, rotates the build order and launches a fresh process for each run. My snapshot had 12 files totaling 54,534,247 bytes. The [JSON](bench-results.json) includes the snapshot hash, input and output hashes, compiler versions and each run. Updated lists will give you a different workload.
+I pinned the command to logical CPUs 4 through 7 on a Core i7-12700H with `taskset -c 4-7`. The script sets `GOMAXPROCS=4`, copies the filters once, rotates the order and starts a fresh process for every run. The tables show the median of each metric across four runs. Other work on this laptop included building and recording the UI. See the [individual runs](bench-results.json) for the spread.
 
-The [generator](../internal/networkrules/differential_test.go) mixes names from the lists with fixed test rules, subdomains, lookalikes, paths, query strings and navigation requests. It sends nothing over the network. The script rejects different input hashes or any byte difference in the recorded decisions and redirect targets.
+The snapshot contained 12 files totaling 54,534,247 bytes. The [generator](../internal/networkrules/differential_test.go) writes a single stream of 100,000 requests using names from the lists, lookalikes, subdomains, navigations, paths and query strings. Updated lists change the workload. The replay stays offline.
 
-**Latency** times `ModifyReq` only. **CPU** counts user and system time during replay, including request construction, hashing and writing results. **Load time** includes parsing, sample collection and index construction. **RSS** covers the whole test process, including the samples. The first reading follows a forced garbage collection; peak includes loading. Browser, Qt, TLS, DNS and page rendering are outside this test.
+**Latency** measures `ModifyReq` in Go and request classification plus `decide` in Rust. **CPU time** includes reading the stream, building requests, hashing and writing decisions. **Load time** is separate. **RSS** covers each test process; peak includes loading. These figures leave out the desktop, DNS, TLS, network waits, page rendering and response body filters.

@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"github.com/clover1417/rei/internal/config"
-	"github.com/clover1417/rei/internal/constants"
+	"github.com/clover1417/resa/internal/config"
+	"github.com/clover1417/resa/internal/constants"
 )
 
 func OpenLogsDirectory() error {

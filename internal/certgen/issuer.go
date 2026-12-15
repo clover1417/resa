@@ -25,7 +25,7 @@ const (
 	// intermediate is still valid, so a failing hardware key isn't asked on every handshake.
 	intermediateRetryInterval = time.Minute
 	// intermediateCommonName is the common name for intermediate certificates.
-	intermediateCommonName = "Rei Personal CA Intermediate"
+	intermediateCommonName = "Resa Personal CA Intermediate"
 )
 
 // issuer supplies the CA that signs leaves.

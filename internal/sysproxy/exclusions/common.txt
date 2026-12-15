@@ -1,4 +1,4 @@
-# This file contains hostnames that Rei will not MITM on all platforms.
+# This file contains hostnames that Resa will not MITM on all platforms.
 
 # Sensitive
 proton.me

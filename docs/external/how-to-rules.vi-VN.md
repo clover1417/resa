@@ -1,6 +1,6 @@
 ## Mỗi dòng một quy tắc
 
-Nhấn **Ctrl+4** để mở **Quy tắc**. Rei tự động lưu thay đổi. Tải lại trang rồi mở **Hoạt động**. Quy tắc bạn viết xuất hiện dưới tên **My rules**.
+Nhấn **Ctrl+4** để mở **Quy tắc**. Resa tự động lưu thay đổi. Tải lại trang rồi mở **Hoạt động**. Quy tắc bạn viết xuất hiện dưới tên **My rules**.
 
 ## Cùng một trình phát trên hai trang web
 
@@ -15,7 +15,7 @@ Giữ nguyên dòng đầu tiên. Thay ngoại lệ `@@||localhost^` bằng dòn
 @@||localhost/player.js$script,domain=lesson.example
 ```
 
-Dòng đầu chặn tệp JavaScript. Dòng bắt đầu bằng `@@` cho phép trang bài học tải tệp đó. Trong ví dụ, trang bán hàng nhận mã **403**, còn trang bài học nhận mã **200**. Tôi thêm `?from=` vào địa chỉ để bạn dễ phân biệt hai yêu cầu. Rei dựa vào địa chỉ trang gửi yêu cầu để áp dụng ngoại lệ.
+Dòng đầu chặn tệp JavaScript. Dòng bắt đầu bằng `@@` cho phép trang bài học tải tệp đó. Trong ví dụ, trang bán hàng nhận mã **403**, còn trang bài học nhận mã **200**. Tôi thêm `?from=` vào địa chỉ để bạn dễ phân biệt hai yêu cầu. Resa dựa vào địa chỉ trang gửi yêu cầu để áp dụng ngoại lệ.
 
 Khi sửa quy tắc của bạn, mở **Hoạt động** để xem tên máy chủ, đường dẫn và **Trang giới thiệu**. Nếu bộ lọc chặn cả khung nội dung nhúng, dùng `subdocument`:
 
@@ -47,7 +47,7 @@ example.org##.ad-banner
 
 Quy tắc này ẩn phần tử có lớp CSS `ad-banner`. Trình duyệt vẫn có thể tải nội dung bên trong.
 
-Thử thêm `@@||example.org^$generichide` để tắt các quy tắc ẩn phần tử dùng chung trên trang đó. Thay bằng `@@||example.org^$elemhide` để tắt cả các quy tắc ẩn phần tử dành riêng cho trang. Rei vẫn lọc yêu cầu mạng trong cả hai trường hợp. Xóa dòng vừa thêm khi thử xong.
+Thử thêm `@@||example.org^$generichide` để tắt các quy tắc ẩn phần tử dùng chung trên trang đó. Thay bằng `@@||example.org^$elemhide` để tắt cả các quy tắc ẩn phần tử dành riêng cho trang. Resa vẫn lọc yêu cầu mạng trong cả hai trường hợp. Xóa dòng vừa thêm khi thử xong.
 
 ## Ghi lại lý do sửa quy tắc
 
@@ -59,4 +59,4 @@ Thêm `!` vào đầu dòng để biến dòng đó thành chú thích. Vài th�
 ||media.example.org/ads/
 ```
 
-Rei hỗ trợ một phần cú pháp trong [hướng dẫn của AdGuard](https://adguard.com/kb/general/ad-filtering/create-own-filters/) và [bảng tra cứu của Adblock Plus](https://adblockplus.org/filter-cheatsheet).
+Resa hỗ trợ một phần cú pháp trong [hướng dẫn của AdGuard](https://adguard.com/kb/general/ad-filtering/create-own-filters/) và [bảng tra cứu của Adblock Plus](https://adblockplus.org/filter-cheatsheet).

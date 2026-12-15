@@ -15,17 +15,17 @@ import (
 	"slices"
 	"sync/atomic"
 
-	"github.com/clover1417/rei/internal/redacted"
+	"github.com/clover1417/resa/internal/redacted"
 	utls "github.com/refraction-networking/utls"
 )
 
-// Rei terminates the client's TLS and opens its own connection upstream. Made with
+// Resa terminates the client's TLS and opens its own connection upstream. Made with
 // crypto/tls, that connection carries Go's ClientHello under the browser's User-Agent.
 // Bot-detection services read the mismatch as a bot signal: DataDome, for one, answers
 // it with a hard "You have been blocked" page, where a direct visit from the same
 // browser gets a device check it passes. Replaying the client's own ClientHello
 // upstream through uTLS keeps the TLS fingerprint the server sees the same as without
-// Rei. The HTTP/2 fingerprint (SETTINGS, window sizes, header order) is still Go's.
+// Resa. The HTTP/2 fingerprint (SETTINGS, window sizes, header order) is still Go's.
 
 const (
 	recordHeaderLen     = 5
@@ -78,7 +78,7 @@ func clientHelloSpec(record []byte) (*utls.ClientHelloSpec, error) {
 		return nil, err
 	}
 
-	// A client resuming its session with Rei offers Rei's session ticket, which means
+	// A client resuming its session with Resa offers Resa's session ticket, which means
 	// nothing upstream. Without it the hello is the client's first-connection hello.
 	spec.Extensions = slices.DeleteFunc(spec.Extensions, func(ext utls.TLSExtension) bool {
 		_, ok := ext.(utls.PreSharedKeyExtension)
@@ -146,9 +146,9 @@ var errMirroring = errors.New("mirroring client hello")
 // mirroringDialer dials TLS connections that present a client's ClientHello.
 //
 // Once mirroring fails, it dials with Go's hello instead, for that dial and every later
-// one. uTLS cannot mirror every hello against every server, and Go's hello is what Rei
+// one. uTLS cannot mirror every hello against every server, and Go's hello is what Resa
 // sent before mirroring existed. Without the fallback, the failure would reach
-// connectHandler as a TLS error, which stops Rei filtering the host.
+// connectHandler as a TLS error, which stops Resa filtering the host.
 type mirroringDialer struct {
 	dialContext dialContextFunc
 	clientHello []byte

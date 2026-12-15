@@ -10,10 +10,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/clover1417/rei/internal/filter"
-	"github.com/clover1417/rei/internal/networkrules"
-	nrule "github.com/clover1417/rei/internal/networkrules/rule"
-	"github.com/clover1417/rei/internal/process"
+	"github.com/clover1417/resa/internal/filter"
+	"github.com/clover1417/resa/internal/networkrules"
+	nrule "github.com/clover1417/resa/internal/networkrules/rule"
+	"github.com/clover1417/resa/internal/process"
 )
 
 type generation struct {

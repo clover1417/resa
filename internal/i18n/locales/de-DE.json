@@ -5,7 +5,7 @@
   },
   "blockPage": {
     "title": "Anfrage blockiert",
-    "heading": "Von Rei blockiert",
+    "heading": "Von Resa blockiert",
     "rule": "Regel:",
     "filterList": "Filterliste:",
     "allow": "Zulassen"
@@ -19,7 +19,7 @@
     },
     "notFound": {
       "title": "Server nicht gefunden",
-      "message": "Rei konnte unter dieser Adresse keinen Server finden. Prüfen Sie die Adresse auf Tippfehler oder versuchen Sie es gleich noch einmal."
+      "message": "Resa konnte unter dieser Adresse keinen Server finden. Prüfen Sie die Adresse auf Tippfehler oder versuchen Sie es gleich noch einmal."
     },
     "refused": {
       "title": "Verbindung abgelehnt",
@@ -31,15 +31,15 @@
     },
     "tls": {
       "title": "Sichere Verbindung fehlgeschlagen",
-      "message": "Rei konnte keine sichere Verbindung zu dieser Website herstellen. Bei einem erneuten Versuch wird die Verbindung möglicherweise ohne die Filterung von Rei hergestellt."
+      "message": "Resa konnte keine sichere Verbindung zu dieser Website herstellen. Bei einem erneuten Versuch wird die Verbindung möglicherweise ohne die Filterung von Resa hergestellt."
     },
     "unreachable": {
       "title": "Diese Website ist nicht erreichbar",
-      "message": "Rei konnte den Server nicht erreichen. Prüfen Sie Ihre Verbindung oder versuchen Sie es gleich noch einmal."
+      "message": "Resa konnte den Server nicht erreichen. Prüfen Sie Ihre Verbindung oder versuchen Sie es gleich noch einmal."
     },
     "internal": {
       "title": "Etwas ist schiefgelaufen",
-      "message": "Bei der Verarbeitung dieser Seite ist in Rei ein interner Fehler aufgetreten. Ein erneuter Versuch könnte helfen."
+      "message": "Bei der Verarbeitung dieser Seite ist in Resa ein interner Fehler aufgetreten. Ein erneuter Versuch könnte helfen."
     }
   }
 }

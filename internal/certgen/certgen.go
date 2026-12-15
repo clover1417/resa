@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/clover1417/rei/internal/certstore"
+	"github.com/clover1417/resa/internal/certstore"
 )
 
 const (

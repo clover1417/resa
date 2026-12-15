@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=Rei
+Name=Resa
 Comment=Filter ads and trackers
-Exec="@BINDIR@/rei"
-Icon=rei
+Exec="@BINDIR@/resa" gui
+Icon=resa
 Type=Application
 Categories=Network;Qt;
 Terminal=false

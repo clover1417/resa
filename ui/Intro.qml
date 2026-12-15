@@ -16,8 +16,8 @@ ColumnLayout {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
             Image {
-                width: 65
-                height: 28
+                width: 78
+                height: 24
                 smooth: false
                 sourceSize: Qt.size(width * 2, height * 2)
                 source: win.dark ? "qrc:/word-dark.svg" : "qrc:/word-light.svg"

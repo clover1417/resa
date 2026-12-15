@@ -4,6 +4,6 @@ package constants
 
 // InstanceID is the unique identifier for the application instance.
 // This should be overridden at build time using ldflags:
-// -ldflags "-X 'github.com/clover1417/rei/internal/constants.InstanceID=<uuid>'"
+// -ldflags "-X 'github.com/clover1417/resa/internal/constants.InstanceID=<uuid>'"
 // If not overridden, falls back to a default UUID.
 var InstanceID = "a7bad8a9-cadb-4ae9-86b3-2e9e81049cb8"

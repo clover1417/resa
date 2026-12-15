@@ -9,9 +9,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/clover1417/rei/internal/autostart"
-	"github.com/clover1417/rei/internal/config"
-	"github.com/clover1417/rei/internal/logger"
+	"github.com/clover1417/resa/internal/autostart"
+	"github.com/clover1417/resa/internal/config"
+	"github.com/clover1417/resa/internal/logger"
 )
 
 var ErrMethod = errors.New("method not found")

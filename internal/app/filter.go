@@ -9,11 +9,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/clover1417/rei/internal/asset"
-	"github.com/clover1417/rei/internal/constants"
-	"github.com/clover1417/rei/internal/filter"
-	"github.com/clover1417/rei/internal/filterliststore"
-	"github.com/clover1417/rei/internal/networkrules"
+	"github.com/clover1417/resa/internal/asset"
+	"github.com/clover1417/resa/internal/constants"
+	"github.com/clover1417/resa/internal/filter"
+	"github.com/clover1417/resa/internal/filterliststore"
+	"github.com/clover1417/resa/internal/networkrules"
 )
 
 const myRulesFilterName = "My rules"

@@ -5,7 +5,7 @@ package hwkey
 /*
 // cgo applies this flag to every C file in the package, so it is what puts keychain_darwin.c's
 // keys in the Secure Enclave. Without it, a release build silently uses software keys.
-#cgo CFLAGS: -DREI_SECURE_ENCLAVE
+#cgo CFLAGS: -DRESA_SECURE_ENCLAVE
 #include "keychain_darwin.h"
 */
 import "C"

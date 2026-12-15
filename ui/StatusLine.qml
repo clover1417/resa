@@ -23,7 +23,7 @@ Rectangle {
             color: win.running ? win.good : win.stopped ? win.bad : win.warn
         }
         Label {
-            text: win.page === 0 ? "rei-core" : win.t(core.connected ? "qt." + (win.stateInfo.state || "off") : "qt.connecting")
+            text: win.page === 0 ? "resa-core" : win.t(core.connected ? "qt." + (win.stateInfo.state || "off") : "qt.connecting")
             font.family: win.page === 0 ? win.pixel : win.mono
             font.pixelSize: 11
             color: win.muted

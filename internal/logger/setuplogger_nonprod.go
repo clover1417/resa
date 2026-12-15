@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/clover1417/rei/internal/constants"
+	"github.com/clover1417/resa/internal/constants"
 	"gopkg.in/natefinch/lumberjack.v2"
 )
 

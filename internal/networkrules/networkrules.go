@@ -5,11 +5,11 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/clover1417/rei/internal/fetchmeta"
-	"github.com/clover1417/rei/internal/networkrules/contenttype"
-	"github.com/clover1417/rei/internal/networkrules/exceptionrule"
-	"github.com/clover1417/rei/internal/networkrules/rule"
-	"github.com/clover1417/rei/internal/networkrules/rulemodifiers"
+	"github.com/clover1417/resa/internal/fetchmeta"
+	"github.com/clover1417/resa/internal/networkrules/contenttype"
+	"github.com/clover1417/resa/internal/networkrules/exceptionrule"
+	"github.com/clover1417/resa/internal/networkrules/rule"
+	"github.com/clover1417/resa/internal/networkrules/rulemodifiers"
 )
 
 type NetworkRules struct {

@@ -5,7 +5,7 @@
   },
   "blockPage": {
     "title": "Richiesta bloccata",
-    "heading": "Bloccato da Rei",
+    "heading": "Bloccato da Resa",
     "rule": "Regola:",
     "filterList": "Lista di filtri:",
     "allow": "Consenti"
@@ -19,7 +19,7 @@
     },
     "notFound": {
       "title": "Server non trovato",
-      "message": "Rei non ha trovato nessun server a questo indirizzo. Controlla che l'indirizzo non contenga errori di battitura, oppure riprova tra poco."
+      "message": "Resa non ha trovato nessun server a questo indirizzo. Controlla che l'indirizzo non contenga errori di battitura, oppure riprova tra poco."
     },
     "refused": {
       "title": "Connessione rifiutata",
@@ -31,15 +31,15 @@
     },
     "tls": {
       "title": "Connessione sicura non riuscita",
-      "message": "Rei non è riuscito a stabilire una connessione sicura con questo sito. Se riprovi, la connessione potrebbe essere stabilita senza il filtraggio di Rei per questo sito."
+      "message": "Resa non è riuscito a stabilire una connessione sicura con questo sito. Se riprovi, la connessione potrebbe essere stabilita senza il filtraggio di Resa per questo sito."
     },
     "unreachable": {
       "title": "Impossibile raggiungere il sito",
-      "message": "Rei non è riuscito a raggiungere il server. Controlla la tua connessione, oppure riprova tra poco."
+      "message": "Resa non è riuscito a raggiungere il server. Controlla la tua connessione, oppure riprova tra poco."
     },
     "internal": {
       "title": "Qualcosa è andato storto",
-      "message": "Rei ha riscontrato un errore interno durante l'elaborazione di questa pagina. Riprovare potrebbe aiutare."
+      "message": "Resa ha riscontrato un errore interno durante l'elaborazione di questa pagina. Riprovare potrebbe aiutare."
     }
   }
 }

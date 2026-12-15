@@ -28,12 +28,12 @@ Rectangle {
         anchors.left: parent.left
         anchors.leftMargin: win.margin
         anchors.verticalCenter: parent.verticalCenter
-        width: bar.compact ? 52 : 65
-        height: bar.compact ? 22 : 28
+        width: bar.compact ? 65 : 78
+        height: bar.compact ? 20 : 24
         smooth: false
         sourceSize: Qt.size(width * 2, height * 2)
         source: win.dark ? "qrc:/word-dark.svg" : "qrc:/word-light.svg"
-        Accessible.name: "Rei"
+        Accessible.name: "Resa"
     }
     Rectangle {
         width: 1

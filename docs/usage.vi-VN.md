@@ -1,14 +1,14 @@
 ## Bật bảo vệ
 
-Trong **Tổng quan**, nhấn vào cần gạt màu đỏ hoặc nhấn **Ctrl+Space**. Đợi đến khi thấy **Đang bảo vệ**. Lần đầu chạy, Rei tải các bộ lọc và có thể yêu cầu cài chứng chỉ gốc để đọc yêu cầu HTTPS ngay trên máy. Rei lọc các ứng dụng dùng proxy hệ thống.
+Trong **Tổng quan**, nhấn vào cần gạt màu đỏ hoặc nhấn **Ctrl+Space**. Đợi đến khi thấy **Đang bảo vệ**. Lần đầu chạy, Resa tải các bộ lọc và có thể yêu cầu cài chứng chỉ gốc để đọc yêu cầu HTTPS ngay trên máy. Resa lọc các ứng dụng dùng proxy hệ thống.
 
 ## Vì sao video không phát?
 
 Trang tôi dùng để thử có mỗi một tệp JavaScript. Tôi chặn luôn tệp đó. Mở yêu cầu bị chặn, nhìn xuống dòng **My rules** là biết ai viết quy tắc.
 
-![Xem cách tìm quy tắc đã chặn player.js và cho phép tải lại tệp](rei-demo.vi-VN.gif)
+![Xem cách tìm quy tắc đã chặn player.js và cho phép tải lại tệp](resa-demo.vi-VN.gif)
 
-Nhấn vào số **Đã chặn** để mở **Hoạt động**. Tìm theo tên miền hoặc tên tiến trình rồi nhấn vào dòng màu đỏ. Nếu bạn tự viết quy tắc đó, nhấn **Ctrl+4** để mở **Quy tắc**, sửa dòng tương ứng rồi tải lại trang. Rei tự động lưu khi bạn sửa.
+Nhấn vào số **Đã chặn** để mở **Hoạt động**. Tìm theo tên miền hoặc tên tiến trình rồi nhấn vào dòng màu đỏ. Nếu bạn tự viết quy tắc đó, nhấn **Ctrl+4** để mở **Quy tắc**, sửa dòng tương ứng rồi tải lại trang. Resa tự động lưu khi bạn sửa.
 
 Nút **Cho phép tên miền** thêm một ngoại lệ vào **Quy tắc**. Ví dụ, `@@||media.example.org^` cho phép cả tên miền này lẫn các tên miền con trên mọi trang web. Xóa dòng đó để hủy ngoại lệ. Nếu chỉ muốn cho phép một tệp trên một trang web, xem **Quy tắc > Trợ giúp**.
 
@@ -28,7 +28,7 @@ Thêm dòng sau vào **Quy tắc**:
 ||example.org^$document
 ```
 
-Mở `https://example.org/?rei-check` trong trình duyệt. Khi thấy **Bị chặn bởi Rei**, xóa dòng vừa thêm rồi tải lại trang. Nếu **Hoạt động** vẫn trống, xóa nội dung tìm kiếm, kiểm tra **Cài đặt > Định tuyến ứng dụng** và xem trình duyệt có dùng proxy hệ thống hay không.
+Mở `https://example.org/?resa-check` trong trình duyệt. Khi thấy **Bị chặn bởi Resa**, xóa dòng vừa thêm rồi tải lại trang. Nếu **Hoạt động** vẫn trống, xóa nội dung tìm kiếm, kiểm tra **Cài đặt > Định tuyến ứng dụng** và xem trình duyệt có dùng proxy hệ thống hay không.
 
 ## Thay đổi bộ lọc
 
@@ -38,11 +38,11 @@ Chọn **Thêm bộ lọc** rồi nhập URL. Bộ lọc được đánh dấu *
 
 ## Đặt ngoại lệ cho ứng dụng hoặc dịch vụ
 
-**Ứng dụng:** Mở **Cài đặt > Định tuyến ứng dụng**, chọn **Lọc mọi ứng dụng trừ các ứng dụng được chọn** rồi nhấn **Thêm ứng dụng**. Chọn tệp thực thi theo **Đường dẫn** trong **Hoạt động**. Mở lại ứng dụng để tạo kết nối mới. Nếu chọn **Chỉ lọc ứng dụng được chọn** và để trống danh sách, Rei sẽ bỏ qua mọi ứng dụng.
+**Ứng dụng:** Mở **Cài đặt > Định tuyến ứng dụng**, chọn **Lọc mọi ứng dụng trừ các ứng dụng được chọn** rồi nhấn **Thêm ứng dụng**. Chọn tệp thực thi theo **Đường dẫn** trong **Hoạt động**. Mở lại ứng dụng để tạo kết nối mới. Nếu chọn **Chỉ lọc ứng dụng được chọn** và để trống danh sách, Resa sẽ bỏ qua mọi ứng dụng.
 
-**Máy chủ:** Nếu ứng dụng từ chối chứng chỉ của Rei, tắt bảo vệ rồi mở **Cài đặt > Cài đặt proxy > Máy chủ bị bỏ qua**. Nhập mỗi tên máy chủ trên một dòng, ví dụ `service.example.org`. Bỏ phần `https://` và đường dẫn. Bật lại bảo vệ. Ứng dụng dùng tập lệnh cấu hình proxy của Rei sẽ kết nối trực tiếp tới máy chủ đó.
+**Máy chủ:** Nếu ứng dụng từ chối chứng chỉ của Resa, tắt bảo vệ rồi mở **Cài đặt > Cài đặt proxy > Máy chủ bị bỏ qua**. Nhập mỗi tên máy chủ trên một dòng, ví dụ `service.example.org`. Bỏ phần `https://` và đường dẫn. Bật lại bảo vệ. Ứng dụng dùng tập lệnh cấu hình proxy của Resa sẽ kết nối trực tiếp tới máy chủ đó.
 
-**DNS nội bộ:** Nếu không truy cập được trang nội bộ bằng tên miền, thêm tên miền đó vào **Cài đặt > DNS mã hóa > Tên miền dùng DNS hệ thống**. Rei vẫn dùng nhà cung cấp đã chọn cho các tên miền khác.
+**DNS nội bộ:** Nếu không truy cập được trang nội bộ bằng tên miền, thêm tên miền đó vào **Cài đặt > DNS mã hóa > Tên miền dùng DNS hệ thống**. Resa vẫn dùng nhà cung cấp đã chọn cho các tên miền khác.
 
 ## Phím tắt và chuyển động
 
@@ -54,6 +54,6 @@ Tắt **Phát ảnh động** để ảnh đứng yên. Bật **Giảm chuyển 
 
 ## Thoát ứng dụng và gỡ chứng chỉ
 
-Nếu máy có khay hệ thống, Rei vẫn chạy khi bạn đóng cửa sổ. Nhấn **Ctrl+Q** để dừng proxy và thoát ứng dụng.
+Nếu máy có khay hệ thống, Resa vẫn chạy khi bạn đóng cửa sổ. Nhấn **Ctrl+Q** để dừng proxy và thoát ứng dụng.
 
-Để gỡ chứng chỉ, tắt bảo vệ rồi chọn **Cài đặt > Chứng chỉ cục bộ > Gỡ cài đặt CA**. Nếu đã thoát ứng dụng, chạy `rei-core --uninstall-ca` trong thư mục cài đặt. Trên Linux, trình duyệt dùng cơ sở dữ liệu NSS riêng có thể cần công cụ `certutil`.
+Để gỡ chứng chỉ, tắt bảo vệ rồi chọn **Cài đặt > Chứng chỉ cục bộ > Gỡ cài đặt CA**. Nếu đã thoát ứng dụng, chạy `resa-core --uninstall-ca` trong thư mục cài đặt. Trên Linux, trình duyệt dùng cơ sở dữ liệu NSS riêng có thể cần công cụ `certutil`.

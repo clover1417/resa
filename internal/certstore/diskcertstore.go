@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/clover1417/rei/internal/config"
+	"github.com/clover1417/resa/internal/config"
 	"github.com/hectane/go-acl"
 )
 
@@ -34,7 +34,7 @@ const (
 	// keyFilename is the name of the file containing the root CA key.
 	keyFilename = "rootCA-key.pem"
 	// certCommonName is the common name for the root CA certificate.
-	certCommonName = "Rei Personal CA"
+	certCommonName = "Resa Personal CA"
 )
 
 type CAStatusManager interface {

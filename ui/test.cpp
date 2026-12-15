@@ -214,8 +214,8 @@ static void verifyLayout(QQuickItem *item, QRectF viewport, Labels &labels, bool
 static int testRunningCore() {
     const auto home = qEnvironmentVariable("HOME");
     const auto runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
-    check(home.startsWith("/tmp/rei-test.") && runtime == home + "/runtime", "isolated runtime");
-    Bridge bridge(runtime + "/rei.sock", "");
+    check(home.startsWith("/tmp/resa-test.") && runtime == home + "/runtime", "isolated runtime");
+    Bridge bridge(runtime + "/resa.sock", "");
     Desktop desktop(bridge, [] { return true; });
     bridge.connectCore();
     check(QTest::qWaitFor([&] { return bridge.status()["state"] == "on" && !bridge.config().isEmpty(); }),
@@ -281,8 +281,8 @@ static QQuickItem *findButton(QQuickItem *parent, const QString &label) {
 static int testStartupFailure() {
     const auto home = qEnvironmentVariable("HOME");
     const auto runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
-    const auto config = home + "/.config/rei";
-    check(home.startsWith("/tmp/rei-test.") && runtime == home + "/runtime" &&
+    const auto config = home + "/.config/resa";
+    check(home.startsWith("/tmp/resa-test.") && runtime == home + "/runtime" &&
               qEnvironmentVariable("XDG_CONFIG_HOME") == home + "/.config",
           "isolated runtime");
     check(QDir().mkpath(config), "test config directory");
@@ -290,14 +290,14 @@ static int testStartupFailure() {
     check(broken.open(QIODevice::WriteOnly | QIODevice::NewOnly), "fresh config");
     broken.write("{bad json");
     broken.close();
-    Bridge bridge(runtime + "/rei.sock", QApplication::applicationDirPath() + "/rei-core");
+    Bridge bridge(runtime + "/resa.sock", QApplication::applicationDirPath() + "/resa-core");
     Desktop desktop(bridge);
     bridge.connectCore();
     QTest::qWait(3200);
     check(desktop.window() && desktop.window()->isVisible(), "startup failure opens the hidden window");
     desktop.window()->resize(480, 600);
     QTest::qWait(150);
-    QFile log(home + "/.local/share/rei/logs/application.log");
+    QFile log(home + "/.local/share/resa/logs/application.log");
     check(log.open(QIODevice::ReadOnly), "startup log");
     auto attempts = log.readAll().count("invalid character");
     qInfo() << "Malformed config startup attempts:" << attempts;
@@ -316,7 +316,7 @@ static int testStartupFailure() {
     bool ended = false;
     QObject::connect(&bridge, &Bridge::finished, [&] { ended = true; });
     desktop.window()->close();
-    check(QTest::qWaitFor([&] { return ended; }) && !QFile::exists(runtime + "/rei.sock"),
+    check(QTest::qWaitFor([&] { return ended; }) && !QFile::exists(runtime + "/resa.sock"),
           "close without tray stops the recovered core");
     check(!warnings, "unexpected Qt warnings");
     qInfo() << "PASS: testStartupFailure";
@@ -349,8 +349,8 @@ static void testCoreLoss() {
 
 static int testWindowProcess() {
     const auto home = qEnvironmentVariable("HOME"), runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
-    check(home.startsWith("/tmp/rei-test.") && runtime == home + "/runtime", "isolated runtime");
-    Bridge bridge(runtime + "/rei.sock", "");
+    check(home.startsWith("/tmp/resa-test.") && runtime == home + "/runtime", "isolated runtime");
+    Bridge bridge(runtime + "/resa.sock", "");
     WindowProcess process(bridge);
     Desktop tray(bridge, [] { return true; }, &process);
     bridge.connectCore();
@@ -373,7 +373,7 @@ int main(int argc, char **argv) {
     QQuickStyle::setStyle("Basic");
     QApplication app(argc, argv);
     app.setOrganizationName("clover1417");
-    app.setApplicationName("rei");
+    app.setApplicationName("resa");
     check(app.platformName() == "offscreen", "use scripts/isolated");
     qInstallMessageHandler(collect);
     if (app.arguments().contains("--no-tray"))
@@ -550,8 +550,8 @@ int main(int argc, char **argv) {
         check(bridge.help(true).contains(vi ? "Mỗi dòng" : "one rule"), "local rules guide");
         for (bool rules : {false, true}) {
             const QString guide = bridge.help(rules);
-            const QString clip = QString(rules ? "rule-demo" : "rei-demo") + (vi ? ".vi-VN.gif" : ".gif");
-            check(!guide.contains("![") && guide.contains("https://github.com/clover1417/rei/blob/qt-ui/docs/" + clip),
+            const QString clip = QString(rules ? "rule-demo" : "resa-demo") + (vi ? ".vi-VN.gif" : ".gif");
+            check(!guide.contains("![") && guide.contains("https://github.com/clover1417/resa/blob/qt-ui/docs/" + clip),
                   "local guide links to the recording in the selected language");
         }
         for (const auto &theme : {"dark", "light"}) {

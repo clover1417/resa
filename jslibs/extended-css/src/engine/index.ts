@@ -73,13 +73,13 @@ export class Engine {
     const parsedRules: Array<{ executor: SelectorExecutor; className: string }> = [];
     let cssRules = '';
     let ruleIndex = 0;
-    const hideClassName = 'rei_hide';
+    const hideClassName = 'resa_hide';
     let hideClassAdded = false;
 
     const addStyleRule = (executor: SelectorExecutor, declarations: Declaration[]) => {
       if (declarations.length === 0) return;
 
-      const className = `rei_${ruleIndex++}`;
+      const className = `resa_${ruleIndex++}`;
       cssRules += this.buildCssRule(className, declarations);
       parsedRules.push({ executor, className });
     };

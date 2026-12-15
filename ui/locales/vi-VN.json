@@ -14,22 +14,22 @@
       "restart": "Khởi động lại",
       "restartFailed": "Không thể khởi động lại ứng dụng: {{error}}",
       "restarting": "Đang khởi động lại...",
-      "updateAvailable": "Đã có phiên bản Rei mới."
+      "updateAvailable": "Đã có phiên bản Resa mới."
     }
   },
   "appRoutingSettings": {
     "addApp": "Thêm ứng dụng",
     "allowlistMode": "Chỉ lọc ứng dụng được chọn",
     "blocklistMode": "Lọc mọi ứng dụng trừ các ứng dụng được chọn",
-    "description": "Chọn các ứng dụng mà Rei sẽ lọc.",
-    "emptyAllowlistWarning": "Chưa chọn ứng dụng nào. Rei sẽ không lọc lưu lượng nào.",
+    "description": "Chọn các ứng dụng mà Resa sẽ lọc.",
+    "emptyAllowlistWarning": "Chưa chọn ứng dụng nào. Resa sẽ không lọc lưu lượng nào.",
     "label": "Định tuyến ứng dụng",
     "removeApp": "Xóa ứng dụng",
     "saveError": "Không thể lưu cài đặt định tuyến ứng dụng: {{error}}",
     "selectError": "Không thể chọn ứng dụng: {{error}}"
   },
   "autoStartSwitch": {
-    "description": "Tự động chạy Rei khi bạn đăng nhập",
+    "description": "Tự động chạy Resa khi bạn đăng nhập",
     "disableError": "Không thể tắt tính năng tự khởi động: {{error}}",
     "enableError": "Không thể bật tính năng tự khởi động: {{error}}",
     "label": "Tự khởi động"
@@ -54,9 +54,9 @@
     "label": "DNS mã hóa",
     "off": "Tắt",
     "saveError": "Không thể lưu cài đặt DNS: {{error}}",
-    "statusFailing": "DNS mã hóa không hoạt động. Rei đang tạm dùng DNS hệ thống.",
-    "statusNoIPv4": "Máy tính này không có kết nối IPv4, nên Rei đang dùng DNS hệ thống.",
-    "statusVPN": "VPN hoặc ứng dụng DNS khác đang xử lý DNS, nên Rei đang dùng DNS hệ thống.",
+    "statusFailing": "DNS mã hóa không hoạt động. Resa đang tạm dùng DNS hệ thống.",
+    "statusNoIPv4": "Máy tính này không có kết nối IPv4, nên Resa đang dùng DNS hệ thống.",
+    "statusVPN": "VPN hoặc ứng dụng DNS khác đang xử lý DNS, nên Resa đang dùng DNS hệ thống.",
     "systemDomainsDescription": "Chỉ cần thiết khi trang web trên mạng của nơi làm việc, trường học hoặc mạng cục bộ không tải được. Tên miền do mạng hoặc VPN của bạn thiết lập vốn đã dùng DNS hệ thống.",
     "systemDomainsHelper": "Nhập một tên miền trên mỗi dòng.",
     "systemDomainsLabel": "Tên miền dùng DNS hệ thống"
@@ -122,14 +122,14 @@
       "skip": "Bỏ qua giới thiệu"
     },
     "connect": {
-      "caNote": "Khi khởi động lần đầu, Rei có thể yêu cầu cài chứng chỉ gốc CA cục bộ. Điều này giúp lọc HTTPS để Rei chặn quảng cáo và trình theo dõi trên mọi trang web. Mọi thứ xử lý cục bộ – <strong>không có dữ liệu nào rời khỏi thiết bị của bạn</strong>.<br />Xem GitHub của chúng tôi để biết chi tiết kỹ thuật.",
-      "description": "Bạn đã sẵn sàng. Nhấn \"Bắt đầu\" để bật tính năng bảo vệ mạng toàn diện của Rei.",
+      "caNote": "Khi khởi động lần đầu, Resa có thể yêu cầu cài chứng chỉ gốc CA cục bộ. Điều này giúp lọc HTTPS để Resa chặn quảng cáo và trình theo dõi trên mọi trang web. Mọi thứ xử lý cục bộ – <strong>không có dữ liệu nào rời khỏi thiết bị của bạn</strong>.<br />Xem GitHub của chúng tôi để biết chi tiết kỹ thuật.",
+      "description": "Bạn đã sẵn sàng. Nhấn \"Bắt đầu\" để bật tính năng bảo vệ mạng toàn diện của Resa.",
       "donateText": "Và cân nhắc ủng hộ tại:",
       "socialText": "Nếu muốn, hãy ghé thăm mạng xã hội của chúng tôi:",
       "title": "Đã xong!"
     },
     "filterLists": {
-      "description": "Để bật tính năng chặn quảng cáo và bảo vệ quyền riêng tư, Rei sử dụng <strong>danh sách bộ lọc</strong>. Bạn cũng có thể thiết lập chúng sau trong ứng dụng.",
+      "description": "Để bật tính năng chặn quảng cáo và bảo vệ quyền riêng tư, Resa sử dụng <strong>danh sách bộ lọc</strong>. Bạn cũng có thể thiết lập chúng sau trong ứng dụng.",
       "recommendation": "Dựa trên khu vực của bạn, chúng tôi khuyên dùng các danh sách bộ lọc sau:",
       "title": "Danh sách bộ lọc"
     },
@@ -140,7 +140,7 @@
     },
     "welcome": {
       "description": "Chọn ngôn ngữ của bạn:",
-      "title": "Chào mừng đến với Rei!"
+      "title": "Chào mừng đến với Resa!"
     }
   },
   "pacPortInput": {
@@ -185,9 +185,9 @@
       "errorMessage": "Không thể gỡ cài đặt CA: {{error}}",
       "reasons": {
         "malfunctioning": "Bạn nghi ngờ việc cài đặt CA bị lỗi. Sự cố này có thể xuất hiện dưới dạng lỗi trình duyệt khi truy cập trang web HTTPS, hoặc ứng dụng khác không thể kết nối internet.",
-        "uninstall": "Bạn muốn gỡ cài đặt hoàn toàn Rei."
+        "uninstall": "Bạn muốn gỡ cài đặt hoàn toàn Resa."
       },
-      "reinstallInfo": "Nếu bạn khởi động lại Rei, chứng chỉ CA mới sẽ được cài đặt.",
+      "reinstallInfo": "Nếu bạn khởi động lại Resa, chứng chỉ CA mới sẽ được cài đặt.",
       "stopProxyTooltip": "Dừng proxy để gỡ cài đặt CA",
       "successMessage": "Đã gỡ cài đặt CA thành công",
       "uninstallButton": "Gỡ cài đặt CA",
@@ -197,7 +197,7 @@
     "caKeyStorage": {
       "cancel": "Hủy",
       "confirm": "Tạo lại",
-      "confirmBody": "Thay đổi nơi lưu khóa nghĩa là phải tạo chứng chỉ CA mới. Rei sẽ gỡ cài đặt CA hiện tại ngay bây giờ và cài đặt CA mới vào lần tới bạn khởi động Rei, vì vậy bạn sẽ thấy yêu cầu cấp quyền của hệ thống thêm một lần nữa.",
+      "confirmBody": "Thay đổi nơi lưu khóa nghĩa là phải tạo chứng chỉ CA mới. Resa sẽ gỡ cài đặt CA hiện tại ngay bây giờ và cài đặt CA mới vào lần tới bạn khởi động Resa, vì vậy bạn sẽ thấy yêu cầu cấp quyền của hệ thống thêm một lần nữa.",
       "confirmTitle": "Tạo lại chứng chỉ CA?",
       "descriptionMacOS": "Lưu khóa riêng tư của CA trong Secure Enclave của máy Mac này. Khóa không thể bị sao chép ra khỏi thiết bị, kể cả bởi phần mềm độc hại.",
       "descriptionWindows": "Lưu khóa riêng tư của CA trong TPM của PC này. Khóa không thể bị sao chép ra khỏi thiết bị, kể cả bởi phần mềm độc hại.",
@@ -225,13 +225,13 @@
     },
     "updates": {
       "automaticUpdates": "Tự động tải xuống bản cập nhật",
-      "description": "Khi bật, Rei sẽ tự động kiểm tra bản cập nhật",
+      "description": "Khi bật, Resa sẽ tự động kiểm tra bản cập nhật",
       "disableError": "Không thể tắt cập nhật tự động: {{error}}",
       "enableError": "Không thể bật cập nhật tự động: {{error}}"
     }
   },
   "startStopButton": {
-    "caSystemTrustUnavailableGuide": "Không tìm thấy kho chứng chỉ tin cậy của hệ thống trên thiết bị này (thường gặp trên NixOS), nên chứng chỉ CA của Rei chỉ được thêm vào cơ sở dữ liệu chứng chỉ của các trình duyệt. Các ứng dụng khác có thể hiển thị lỗi chứng chỉ.<br />Xem <guide-link>hướng dẫn này</guide-link> để biết thêm chi tiết.",
+    "caSystemTrustUnavailableGuide": "Không tìm thấy kho chứng chỉ tin cậy của hệ thống trên thiết bị này (thường gặp trên NixOS), nên chứng chỉ CA của Resa chỉ được thêm vào cơ sở dữ liệu chứng chỉ của các trình duyệt. Các ứng dụng khác có thể hiển thị lỗi chứng chỉ.<br />Xem <guide-link>hướng dẫn này</guide-link> để biết thêm chi tiết.",
     "start": "Bắt đầu",
     "startError": "Không thể khởi động proxy: {{error}}",
     "stop": "Dừng",
@@ -246,7 +246,7 @@
     "off": "Đã tắt bảo vệ",
     "starting": "Đang bật bảo vệ…",
     "stopping": "Đang tắt bảo vệ…",
-    "connecting": "Đang kết nối với Rei…",
+    "connecting": "Đang kết nối với Resa…",
     "session": "Phiên hiện tại",
     "requests": "Yêu cầu",
     "blocked": "Đã chặn",
@@ -264,15 +264,15 @@
     "add": "Thêm bộ lọc",
     "name": "Tên (không bắt buộc)",
     "noLists": "Không có bộ lọc phù hợp",
-    "saved": "Rei tự động lưu thay đổi và áp dụng trong khi bảo vệ đang bật.",
-    "about": "Giới thiệu về Rei",
+    "saved": "Resa tự động lưu thay đổi và áp dụng trong khi bảo vệ đang bật.",
+    "about": "Giới thiệu về Resa",
     "certificate": "Chứng chỉ cục bộ",
-    "ca": "Rei dùng chứng chỉ gốc cục bộ để lọc HTTPS. Khi khởi động lần đầu, Rei có thể yêu cầu bạn cấp quyền cài đặt chứng chỉ.",
+    "ca": "Resa dùng chứng chỉ gốc cục bộ để lọc HTTPS. Khi khởi động lần đầu, Resa có thể yêu cầu bạn cấp quyền cài đặt chứng chỉ.",
     "disk": "Thiết bị này lưu khóa CA trên ổ đĩa.",
     "network": "Cài đặt proxy",
     "open": "Xem hoạt động",
-    "show": "Mở Rei",
-    "quit": "Thoát Rei",
+    "show": "Mở Resa",
+    "quit": "Thoát Resa",
     "continue": "Tiếp tục",
     "ready": "Hoàn tất",
     "back": "Quay lại",
@@ -280,12 +280,12 @@
     "review": "Xem bộ lọc",
     "confirmDelete": "Xóa danh sách bộ lọc này?",
     "close": "Đóng",
-    "setup": "Thiết lập Rei",
+    "setup": "Thiết lập Resa",
     "save": "Lưu",
     "retry": "Kết nối lại",
     "guide": "Hướng dẫn",
     "newRule": "Quy tắc tùy chỉnh",
-    "setupHint": "Chọn ngôn ngữ và thời điểm Rei khởi động.",
+    "setupHint": "Chọn ngôn ngữ và thời điểm Resa khởi động.",
     "coreStopped": "Trình chặn quảng cáo lại dừng đột ngột nên tính năng bảo vệ đang tắt.",
     "commands": "Tìm lệnh",
     "rate": "Tỷ lệ chặn",

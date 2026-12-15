@@ -19,14 +19,14 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/clover1417/rei/internal/process"
-	"github.com/clover1417/rei/internal/routing"
+	"github.com/clover1417/resa/internal/process"
+	"github.com/clover1417/resa/internal/routing"
 )
 
 var ErrUnsupportedDesktopEnvironment = errors.New("system proxy configuration is currently only supported on GNOME and KDE")
 
 // RouteFunc returns the route for traffic from processPath, which is empty for
-// a process Rei couldn't identify.
+// a process Resa couldn't identify.
 type RouteFunc func(processPath string) routing.Route
 
 type Manager struct {

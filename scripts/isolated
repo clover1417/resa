@@ -1,13 +1,15 @@
 #!/bin/bash
 set -eu
-export GOPATH="$(go env GOPATH)" GOCACHE="$(go env GOCACHE)" GOMODCACHE="$(go env GOMODCACHE)"
-home=$(mktemp -d /tmp/rei-test.XXXXXXXX)
+if command -v go >/dev/null; then
+    export GOPATH="$(go env GOPATH)" GOCACHE="$(go env GOCACHE)" GOMODCACHE="$(go env GOMODCACHE)"
+fi
+home=$(mktemp -d /tmp/resa-test.XXXXXXXX)
 export HOME="$home"
 trap 'rm -rf -- "$home"' EXIT
 export XDG_RUNTIME_DIR="$HOME/runtime" XDG_DATA_HOME="$HOME/.local/share" XDG_CONFIG_HOME="$HOME/.config" XDG_CACHE_HOME="$HOME/.cache" XDG_STATE_HOME="$HOME/.local/state"
 export DBUS_SESSION_BUS_ADDRESS="unix:path=$HOME/no-bus" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$HOME/no-system-bus"
 export XDG_CURRENT_DESKTOP=KDE GSETTINGS_BACKEND=memory QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_SCALE_FACTOR=1
-unset DISPLAY WAYLAND_DISPLAY SESSION_MANAGER REI_EXEC_PATH QT_STYLE_OVERRIDE QT_QPA_PLATFORMTHEME QT_QUICK_CONTROLS_STYLE
+unset DISPLAY WAYLAND_DISPLAY SESSION_MANAGER RESA_EXEC_PATH QT_STYLE_OVERRIDE QT_QPA_PLATFORMTHEME QT_QUICK_CONTROLS_STYLE
 mkdir -m 700 "$XDG_RUNTIME_DIR" "$HOME/bin"
 for name in pkexec certutil sudo trust update-ca-trust update-ca-certificates kwriteconfig6 kreadconfig6 kwriteconfig5 kreadconfig5 gsettings xdg-open; do
     ln -s "$(realpath "$(dirname "$0")/desktop-stub")" "$HOME/bin/$name"

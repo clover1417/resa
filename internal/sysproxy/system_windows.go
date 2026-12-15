@@ -15,7 +15,7 @@ import (
 
 const (
 	internetSettings = `Software\Microsoft\Windows\CurrentVersion\Internet Settings`
-	ownerValue       = "ReiAutoConfigURL"
+	ownerValue       = "ResaAutoConfigURL"
 )
 
 var (
@@ -52,7 +52,7 @@ func setPAC(k registry.Key, url string) error {
 		return errors.New("another system proxy is already configured")
 	}
 	if err := k.SetStringValue(ownerValue, url); err != nil {
-		return fmt.Errorf("record Rei PAC: %w", err)
+		return fmt.Errorf("record Resa PAC: %w", err)
 	}
 	if err := k.SetStringValue("AutoConfigURL", url); err != nil {
 		return fmt.Errorf("set AutoConfigURL: %w", err)
@@ -84,7 +84,7 @@ func clearPAC(k registry.Key, url string) (bool, error) {
 	}
 	if current == url {
 		if err := k.DeleteValue("AutoConfigURL"); err != nil {
-			return false, fmt.Errorf("remove Rei PAC: %w", err)
+			return false, fmt.Errorf("remove Resa PAC: %w", err)
 		}
 	}
 	return current == url, k.DeleteValue(ownerValue)
@@ -116,11 +116,11 @@ func Recover(starting bool) error {
 		return clearOwned(owner)
 	}
 	if err != nil {
-		return fmt.Errorf("check Rei PAC: %w", err)
+		return fmt.Errorf("check Resa PAC: %w", err)
 	}
 	c.Close()
 	if starting {
-		return fmt.Errorf("a live Rei proxy is using %s", match[1])
+		return fmt.Errorf("a live Resa proxy is using %s", match[1])
 	}
 	return nil
 }

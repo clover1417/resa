@@ -6,12 +6,12 @@ import (
 	"encoding/json"
 	"text/template"
 
-	"github.com/clover1417/rei/internal/constants"
+	"github.com/clover1417/resa/internal/constants"
 )
 
 var (
 	// The local endpoint check comes before the exclusions so that excluding a
-	// parent domain (e.g. rei.invalid) cannot route it DIRECT, where nothing
+	// parent domain (e.g. resa.invalid) cannot route it DIRECT, where nothing
 	// answers for it. Its branch also carries no "; DIRECT" fallback: a direct
 	// connection to the endpoint can only fail, and failing fast beats a
 	// doomed dial.

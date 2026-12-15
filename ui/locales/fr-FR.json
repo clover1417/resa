@@ -21,15 +21,15 @@
     "addApp": "Ajouter une application",
     "allowlistMode": "Filtrer uniquement les applications sélectionnées",
     "blocklistMode": "Filtrer toutes les applications sauf celles sélectionnées",
-    "description": "Choisissez les applications que Rei doit filtrer.",
-    "emptyAllowlistWarning": "Aucune application n'est sélectionnée. Rei ne filtrera aucun trafic.",
+    "description": "Choisissez les applications que Resa doit filtrer.",
+    "emptyAllowlistWarning": "Aucune application n'est sélectionnée. Resa ne filtrera aucun trafic.",
     "label": "Routage des applications",
     "removeApp": "Supprimer l'application",
     "saveError": "Échec de l'enregistrement des paramètres de routage des applications : {{error}}",
     "selectError": "Échec de la sélection de l'application : {{error}}"
   },
   "autoStartSwitch": {
-    "description": "Démarrer Rei automatiquement lors de la connexion",
+    "description": "Démarrer Resa automatiquement lors de la connexion",
     "disableError": "Échec de la désactivation du démarrage automatique : {{error}}",
     "enableError": "Échec de l'activation du démarrage automatique : {{error}}",
     "label": "Démarrage automatique"
@@ -54,9 +54,9 @@
     "label": "DNS chiffré",
     "off": "Désactivé",
     "saveError": "Échec de l'enregistrement des paramètres DNS : {{error}}",
-    "statusFailing": "Le DNS chiffré ne fonctionne pas. En attendant, Rei utilise le DNS du système.",
-    "statusNoIPv4": "Cet ordinateur n'a pas de connexion IPv4, Rei utilise donc le DNS du système.",
-    "statusVPN": "Un VPN ou une autre application gère le DNS, Rei utilise donc le DNS du système.",
+    "statusFailing": "Le DNS chiffré ne fonctionne pas. En attendant, Resa utilise le DNS du système.",
+    "statusNoIPv4": "Cet ordinateur n'a pas de connexion IPv4, Resa utilise donc le DNS du système.",
+    "statusVPN": "Un VPN ou une autre application gère le DNS, Resa utilise donc le DNS du système.",
     "systemDomainsDescription": "Nécessaire uniquement si un site sur un réseau professionnel, scolaire ou local ne se charge pas. Les domaines définis par votre réseau ou votre VPN utilisent déjà le DNS du système.",
     "systemDomainsHelper": "Entrez un domaine par ligne.",
     "systemDomainsLabel": "Domaines qui utilisent le DNS du système"
@@ -122,14 +122,14 @@
       "skip": "Passer l'introduction"
     },
     "connect": {
-      "caNote": "Lors du premier démarrage, Rei peut vous demander d'installer un certificat CA racine local. Cela permet le filtrage HTTPS afin que Rei puisse bloquer les publicités et les traqueurs sur tous les sites. Tout se passe localement – <strong>aucune donnée ne quitte jamais votre appareil</strong>.<br />Consultez notre GitHub pour des détails techniques complets.",
-      "description": "Et voilà ! Appuyez sur \"Démarrer\" pour activer la protection réseau de Rei.",
+      "caNote": "Lors du premier démarrage, Resa peut vous demander d'installer un certificat CA racine local. Cela permet le filtrage HTTPS afin que Resa puisse bloquer les publicités et les traqueurs sur tous les sites. Tout se passe localement – <strong>aucune donnée ne quitte jamais votre appareil</strong>.<br />Consultez notre GitHub pour des détails techniques complets.",
+      "description": "Et voilà ! Appuyez sur \"Démarrer\" pour activer la protection réseau de Resa.",
       "donateText": "Et envisagez de faire un don sur :",
       "socialText": "Si vous le souhaitez, consultez nos réseaux sociaux :",
       "title": "Tout est prêt !"
     },
     "filterLists": {
-      "description": "Pour activer le blocage des publicités et la protection de la vie privée, Rei utilise des <strong>listes de filtres</strong>. Vous pouvez également les configurer plus tard dans l'application.",
+      "description": "Pour activer le blocage des publicités et la protection de la vie privée, Resa utilise des <strong>listes de filtres</strong>. Vous pouvez également les configurer plus tard dans l'application.",
       "recommendation": "D'après votre localisation, il vous est recommandé d'activer les listes de filtres suivantes :",
       "title": "Listes de filtres"
     },
@@ -140,7 +140,7 @@
     },
     "welcome": {
       "description": "Sélectionnez votre langue :",
-      "title": "Bienvenue dans Rei !"
+      "title": "Bienvenue dans Resa !"
     }
   },
   "pacPortInput": {
@@ -185,9 +185,9 @@
       "errorMessage": "Échec de la désinstallation de l'Autorité de certification : {{error}}",
       "reasons": {
         "malfunctioning": "Vous soupçonnez que l'installation de l'Autorité de certification ne fonctionne pas correctement. Sachez que ce problème peut se manifester par une erreur du navigateur lors de la visite de sites Web HTTPS, ou si d'autres applications ne parviennent pas à se connecter à Internet.",
-        "uninstall": "Vous souhaitez désinstaller Rei complètement."
+        "uninstall": "Vous souhaitez désinstaller Resa complètement."
       },
-      "reinstallInfo": "Si vous redémarrez Rei, une nouvelle Autorité de certification sera installée.",
+      "reinstallInfo": "Si vous redémarrez Resa, une nouvelle Autorité de certification sera installée.",
       "stopProxyTooltip": "Arrêtez le proxy pour désinstaller l'Autorité de certification",
       "successMessage": "Autorité de certification désinstallée avec succès",
       "uninstallButton": "Désinstaller l'Autorité de certification",
@@ -197,7 +197,7 @@
     "caKeyStorage": {
       "cancel": "Annuler",
       "confirm": "Régénérer",
-      "confirmBody": "Changer l'emplacement de stockage de la clé implique de créer une nouvelle Autorité de certification. Rei va désinstaller dès maintenant l'Autorité de certification actuelle, puis en installera une nouvelle à son prochain démarrage. Vous verrez donc de nouveau la demande d'autorisation du système.",
+      "confirmBody": "Changer l'emplacement de stockage de la clé implique de créer une nouvelle Autorité de certification. Resa va désinstaller dès maintenant l'Autorité de certification actuelle, puis en installera une nouvelle à son prochain démarrage. Vous verrez donc de nouveau la demande d'autorisation du système.",
       "confirmTitle": "Régénérer l'Autorité de certification ?",
       "descriptionMacOS": "Conserver la clé privée de l'Autorité de certification dans le Secure Enclave de ce Mac. Elle ne peut pas être copiée hors de l'appareil, même par un logiciel malveillant.",
       "descriptionWindows": "Conserver la clé privée de l'Autorité de certification dans le TPM de ce PC. Elle ne peut pas être copiée hors de l'appareil, même par un logiciel malveillant.",
@@ -231,7 +231,7 @@
     }
   },
   "startStopButton": {
-    "caSystemTrustUnavailableGuide": "Aucun magasin de certificats système n'a été trouvé sur cet appareil (courant sur NixOS), le certificat racine de Rei a donc été ajouté uniquement aux bases de certificats de vos navigateurs. D'autres applications peuvent afficher des erreurs de certificat.<br />Consultez <guide-link>ce guide</guide-link> pour plus de détails.",
+    "caSystemTrustUnavailableGuide": "Aucun magasin de certificats système n'a été trouvé sur cet appareil (courant sur NixOS), le certificat racine de Resa a donc été ajouté uniquement aux bases de certificats de vos navigateurs. D'autres applications peuvent afficher des erreurs de certificat.<br />Consultez <guide-link>ce guide</guide-link> pour plus de détails.",
     "start": "Démarrer",
     "startError": "Échec du démarrage du proxy : {{error}}",
     "stop": "Arrêter",

@@ -11,9 +11,9 @@ import (
 	"net"
 	"net/http"
 
-	"github.com/clover1417/rei/internal/fetchmeta"
-	"github.com/clover1417/rei/internal/i18n"
-	"github.com/clover1417/rei/internal/pagestyle"
+	"github.com/clover1417/resa/internal/fetchmeta"
+	"github.com/clover1417/resa/internal/i18n"
+	"github.com/clover1417/resa/internal/pagestyle"
 )
 
 //go:embed errorpage.html
