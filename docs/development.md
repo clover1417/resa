@@ -26,7 +26,7 @@ Install the [build dependencies](build.md#linux-dependencies), Bash, Python 3, O
 make test
 ```
 
-This builds the app, runs the Go tests, exercises the proxy against local servers, checks migration from Zen and drives the Qt interface. [scripts/isolated](../scripts/isolated) creates a temporary home and runtime directory, supplies desktop and trust-store stubs, and uses Qt's offscreen renderer. Use it for individual tests too. Your browser has enough going on already.
+This builds the app, runs the Go tests, exercises the proxy against local servers, checks Linux profile migration and drives the Qt interface. [scripts/isolated](../scripts/isolated) creates a temporary home and runtime directory, supplies desktop and trust-store stubs, and uses Qt's offscreen renderer. Use it for individual tests too. Your browser has enough going on already.
 
 ```sh
 scripts/isolated go test -count=1 ./internal/filter ./internal/proxy

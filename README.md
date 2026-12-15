@@ -5,7 +5,9 @@
   </picture>
 </h1>
 
-Rei blocks stinky ads and trackers in that use the system proxy. You can click a blocked request to see which app sent it, which filter list caught it, and the exact rule that matched.
+Rei blocks stinky ads and trackers in apps that use the system proxy. You can click a blocked request to see which app sent it, which filter list caught it, and the exact rule that matched.
+
+Rei stands for **Rei Eats Interstitials**. I'd expand the R, but GitHub has a file size limit.
 
 [Install on Linux](#linux) · [Install on Windows](#windows-x64) · [User guide](docs/usage.md) · [Writing rules](docs/external/how-to-rules.md) · [Tiếng Việt](docs/usage.vi-VN.md)
 
@@ -20,7 +22,7 @@ Rei blocks stinky ads and trackers in that use the system proxy. You can click a
 You'll need Go 1.27.3 or newer, a C++20 compiler, Make, CMake 3.24+, Ninja and Qt 6.8+. The [build guide](docs/build.md#linux-dependencies) has the Qt modules and an Arch Linux install command.
 
 ```sh
-git clone --branch qt-ui https://github.com/clover1417/zen-qt.git rei
+git clone https://github.com/clover1417/rei.git
 cd rei
 make install
 "$HOME/.local/bin/rei"
@@ -35,7 +37,7 @@ If you have a packaged build, extract the whole folder and run **rei.exe**. Keep
 Building from this repository? Open a Qt 6 x64 developer prompt with [the build tools](docs/build.md#windows-toolchain) on `PATH`. GitHub's **Download ZIP** contains source code.
 
 ```bat
-git clone --branch qt-ui https://github.com/clover1417/zen-qt.git rei
+git clone https://github.com/clover1417/rei.git
 cd rei
 scripts\build-windows.cmd
 build\windows\app\rei.exe
@@ -67,6 +69,6 @@ Tiếng Việt: [Hướng dẫn sử dụng](docs/usage.vi-VN.md) · [Cú pháp 
 
 The [development guide](docs/development.md) follows a request from the desktop proxy to the rule you see in Activity. It also covers isolated tests, screenshots and memory measurements.
 
-Rei is a fork of [Zen Desktop](https://github.com/irbis-sh/zen-desktop). The GitHub repository still uses the name `zen-qt`. The installed programs are `rei` and `rei-core`.
+Thanks to Zen Desktop for the inspiration.
 
 [MIT license](LICENSE) · [Third-party notices](COPYING.md)
