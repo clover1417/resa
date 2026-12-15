@@ -267,3 +267,43 @@ func TestPatternlessRemoveParamParsedAfterCompact(t *testing.T) {
 		t.Errorf("applied rules = %q, want %q", got, want)
 	}
 }
+
+func TestRemovalIndexParity(t *testing.T) {
+	t.Parallel()
+	rules := []string{
+		"$removeparam=/^id=/", "$removeparam=/^Key=/i", "$removeparam=/^tag=|foo/", "$removeparam=/^=/", "$removeparam=/^t.*=/",
+		"$removeparam=~/^keep=/,domain=invert.example", "$removeparam=foo,removeparam=x",
+		"@@$removeparam=foo,domain=except.example", "$removeparam=skip,removeheader=request:X-Track",
+	}
+	nr := New()
+	for _, r := range rules {
+		if _, err := nr.ParseRule(r, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run := func(link string) ([]string, string) {
+		req := newTestRequest(t, link, http.Header{"X-Track": {"true"}})
+		applied, _, redirect := nr.ModifyReq(req)
+		names := []string{req.Header.Get("X-Track")}
+		for _, v := range applied {
+			names = append(names, v.RawRule)
+		}
+		return names, redirect
+	}
+	links := []string{"https://example.org/?foo=1&tag=1&test=one&test=two&keep=a", "https://example.org/?%69d=&key=1&%E2%84%AAey=2&=1", "https://invert.example/?id=3&keep=x&a=1", "https://except.example/?x=y&z=foo", "https://example.org/"}
+	type pair struct {
+		names []string
+		url   string
+	}
+	before := make([]pair, len(links))
+	for i, u := range links {
+		before[i].names, before[i].url = run(u)
+	}
+	nr.Compact()
+	for i, u := range links {
+		names, url := run(u)
+		if url != before[i].url || !slices.Equal(names, before[i].names) {
+			t.Errorf("%s: %v %s, want %v", u, names, url, before[i])
+		}
+	}
+}

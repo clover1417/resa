@@ -7,6 +7,7 @@ base=3dc48f3964515989f490c38bf9bb948fe1c6d8cf
 git archive "$base" go.mod go.sum internal | tar -xC "$work"
 testfile=internal/networkrules/differential_test.go
 module=$(awk '/^module /{print $2}' "$work/go.mod")
+cp internal/networkrules/{clock_*,metrics}_test.go "$work/internal/networkrules/"
 sed "s|github.com/clover1417/rei|$module|" "$testfile" > "$work/$testfile"
 for rev in before after; do
     dir=$PWD

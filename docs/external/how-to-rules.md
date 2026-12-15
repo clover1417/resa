@@ -1,65 +1,62 @@
 ## Write one rule per line
 
-Open **Rules** with **Ctrl+4**. Rei saves edits automatically. Reload the page after a change, then open **Activity** and search for the hostname. A match from this editor appears under **My rules**.
+Open **Rules** with **Ctrl+4**. Changes save automatically. Reload the page and look in **Activity** under **My rules**.
 
-## Block a request
+## Same player, two sites
 
-Suppose `news.example.org` loads this script:
+I clicked **Allow domain** to get the player working. That gave every site permission to load everything from the host. I only needed one script for the lesson.
 
-```text
-https://ads.example.org/banner.js
-```
+![Watch the exception change, then compare the shop and lesson requests in Activity](../rule-demo.gif)
 
-To block requests to the ad host and its subdomains, add:
+Keep the first line. Replace the broad `@@||localhost^` exception with the second line:
 
 ```text
-||ads.example.org^
+||localhost/player.js$script
+@@||localhost/player.js$script,domain=lesson.example
 ```
 
-The leading `||` starts the match at a domain boundary. The `^` matches a separator or the end of the address. That keeps `ads.example.org.uk` out of the match.
+The first rule blocks the script. The second starts with `@@` and makes an exception for the referring site. In the recording the shop gets **403** and the lesson gets **200**. The `?from=` labels help you tell the requests apart. Rei uses the referrer to decide.
 
-To block only the script, replace that line with:
-
-```text
-||ads.example.org/banner.js$script
-```
-
-Opening the URL yourself is a different test. Rei lets you follow a link unless a blocking rule explicitly covers that navigation. To block a page you open directly, use `$document`:
-
-```text
-||example.org^$document
-```
-
-## Allow an embed on one site
-
-A filter subscription blocks a player you want on `news.example.org`. If the player loads in an iframe, try:
+For your own player, use the host and path from **Activity**. Check **Referer** in the details. If the blocked resource is the frame itself, use `subdocument`:
 
 ```text
 @@||media.example.org^$subdocument,domain=news.example.org
 ```
 
-`@@` makes an exception. `subdocument` limits it to embedded documents. `domain=` identifies the site loading the frame. The player may fetch video, scripts or images separately. Check those requests in **Activity** if the frame opens but playback fails.
+If the frame opens but playback fails, look for the next blocked script or video request.
 
-The **Allow domain** button adds the broader `@@||media.example.org^`. Remove that line before testing a narrower rule, or the broad exception will still be in effect.
+## Block a host or a page
 
-## Hide an element that already loaded
+```text
+||ads.example.org^
+```
+
+`||` starts at a domain boundary. The final `^` matches a separator or the end of the URL. This covers `cdn.ads.example.org` and leaves `ads.example.org.uk` alone.
+
+Typing an address into the browser tests a different case. To block a page you open directly, use `$document`:
+
+```text
+||example.org^$document
+```
+
+## The content loaded, then disappeared
 
 ```text
 example.org##.ad-banner
 ```
 
-This hides elements with the CSS class `ad-banner` on that site. It doesn't prevent the browser from requesting their contents.
+This hides elements with the CSS class `ad-banner`. The browser can still fetch their contents.
 
-To check whether a generic hiding rule removed useful content, add `@@||example.org^$generichide` and reload. Site-specific hiding rules still apply. To test with both kinds of element hiding disabled, use `@@||example.org^$elemhide` instead. Neither exception allows blocked requests. Remove the test line when you're done.
+Try `@@||example.org^$generichide` to disable generic hiding rules on that site. Replace it with `@@||example.org^$elemhide` to disable site-specific hiding as well. Both leave network filtering in place. Remove the test line afterward.
 
-## Keep track of changes
+## Leave a note
 
-Start a line with `!` to turn it into a comment. That also lets you disable a rule without losing it.
+A leading `!` comments out a line. Future me rarely remembers which video broke.
 
 ```text
-! The player moved to the same host as the ads.
+! The lecture player moved here too. Only block the ads folder.
 ! ||media.example.org^
 ||media.example.org/ads/
 ```
 
-Rei implements a subset of the syntax in the [AdGuard filter manual](https://adguard.com/kb/general/ad-filtering/create-own-filters/) and the [Adblock Plus cheat sheet](https://adblockplus.org/filter-cheatsheet).
+Rei supports part of the syntax in the [AdGuard filter manual](https://adguard.com/kb/general/ad-filtering/create-own-filters/) and the [Adblock Plus cheat sheet](https://adblockplus.org/filter-cheatsheet).

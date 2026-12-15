@@ -25,6 +25,7 @@ type literalKind struct {
 }
 
 type literalIndex struct {
+	native   frozenLiterals
 	text     strings.Builder
 	kinds    []literalKind
 	ids      map[literalKind]uint16
@@ -35,7 +36,7 @@ type literalIndex struct {
 }
 
 func (l *literalIndex) add(pattern string, r rule.Rule) bool {
-	if l.starts != nil || len(pattern) < 4 || len(r.RawRule) > math.MaxUint16 ||
+	if l.native.ready() || l.starts != nil || len(pattern) < 4 || len(r.RawRule) > math.MaxUint16 ||
 		uint64(l.text.Len())+uint64(len(r.RawRule)) > math.MaxUint32 {
 		return false
 	}
@@ -87,10 +88,14 @@ func (l *literalIndex) key(e literal) string {
 func bucket(s string) int { return int(s[0])<<8 | int(s[1]) }
 
 func (l *literalIndex) compact() {
-	if len(l.entries) == 0 || l.starts != nil {
+	if len(l.entries) == 0 || l.starts != nil || l.native.ready() {
 		return
 	}
 	l.ids = nil
+	if l.native.build(l) {
+		l.heads = nil
+		return
+	}
 	l.prefixes = make([]uint64, 1<<14)
 	for prefix := range l.heads {
 		h := prefix * 2654435761 >> 12
@@ -117,6 +122,17 @@ func (l *literalIndex) compact() {
 // are on its parent chain, since strings with a common prefix are adjacent.
 func (l *literalIndex) match(url string, keep func(*rule.Rule) bool, out []*rule.Rule) []*rule.Rule {
 	if len(l.entries) == 0 {
+		return out
+	}
+	if l.native.ready() {
+		for _, i := range l.native.matches(l, url) {
+			e := l.entries[i]
+			r := l.kinds[e.kind].prototype
+			r.RawRule = l.raw(e)
+			if keep(&r) {
+				out = append(out, &r)
+			}
+		}
 		return out
 	}
 	var seen []uint32
@@ -171,6 +187,7 @@ func (l *literalIndex) match(url string, keep func(*rule.Rule) bool, out []*rule
 type primaryStore struct {
 	*ruleStore[*rule.Rule]
 	literals literalIndex
+	params   paramIndex
 }
 
 func (s *primaryStore) Match(url string, keep func(*rule.Rule) bool) []*rule.Rule {
@@ -182,6 +199,7 @@ func (s *primaryStore) Match(url string, keep func(*rule.Rule) bool) []*rule.Rul
 func (s *primaryStore) Compact() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.params.build(s.generic)
 	s.literals.compact()
 	s.compactLocked()
 }

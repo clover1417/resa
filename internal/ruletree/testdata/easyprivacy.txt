@@ -11569,7 +11569,6 @@ omni.soundestlink.com
 ||statsapi.screen9.com^
 ||statscollector-1.agora.io^
 ||statscollector.sd-rtn.com^
-||statsig.anthropic.com^
 ||statsjs.klevu.com^
 ||statt-collect.herokuapp.com^
 ||stg-data-collector.playbuzz.com^
@@ -13285,7 +13284,6 @@ omni.soundestlink.com
 ||hitserver.ibope.com.br^
 ||housecrm.com.br/track/
 ||jsuol.com/rm/clicklogger_
-||leadster.com.br/api/chatbot/events
 ||linximpulse.net/impulse/
 ||lurker.olx.com.br^
 ||melhorplano.net/scripts/tracker/
@@ -13901,7 +13899,6 @@ omni.soundestlink.com
 ||clarice.streema.com^
 ||classdojo.com/logs/
 ||classistatic.com^*/js/lib/prebid-7.5.0.min.js
-||claude.ai/sentry^
 ||click.aliexpress.com^
 ||click.nudevista.com^
 ||clickindia.com/cimem/ad-post-ajax.php?FormName=browsingHistory
@@ -13974,7 +13971,6 @@ omni.soundestlink.com
 ||contentpass.net/error-tunnel
 ||contentpass.net/stats
 ||cookpad.com/*/activity_logs
-||copilot-telemetry.githubusercontent.com^
 ||count.all.biz^
 ||count.darkreader.app^
 ||count.rin.ru^
@@ -14151,7 +14147,6 @@ omni.soundestlink.com
 ||events.api.godaddy.com^
 ||events.baselime.io^
 ||events.bsky.app^
-||events.character.ai^
 ||events.clips4sale.com^
 ||events.framer.com^
 ||events.mercadolibre.com^
@@ -14361,7 +14356,6 @@ omni.soundestlink.com
 ||hqq.tv/cdn-cgi/trace
 ||html5games.com/event/
 ||htrace.wetvinfo.com^
-||huggingface.co/js/script.js
 ||hulkshare.com/ajax/tracker.php
 ||hulu.com/metricsconfig
 ||hypebeast.com/firebase-messaging-sw.js
@@ -14450,7 +14444,6 @@ omni.soundestlink.com
 ||jockey.com/scripts/omt-base.js
 ||joggo.run/api/events
 ||js.monitor.azure.com/scripts/c/ms.shared.analytics.
-||julius.ai/monitoring
 ||jumbo.zomato.com^
 ||juno.com/start/javascript.do?message=
 ||justanswer.com/jatag/
@@ -14758,12 +14751,10 @@ omni.soundestlink.com
 ||pendo.scopus.com/data/ptm.gif
 ||perf.mouser.com^
 ||performance-logger.minted.com^
-||perplexity.ai/rest/event/analytics
 ||perr.hola.org^
 ||pf.newegg.com^
 ||pftk.temu.com^
 ||phonearena.com/_track.php
-||pi.ai/proxy/api/event
 ||pie.org/g/collect?
 ||pie.org/v1/experiments/view
 ||pikbest.com/?m=Stats&
@@ -14826,7 +14817,6 @@ omni.soundestlink.com
 ||progressive.com/Log/
 ||promos.investing.com/*/digibox.gif?
 ||proporn.com/ajax/log/
-||proxima.midjourney.com^
 ||publicwww.com/mtm/mtm.js
 ||pulpulyy.club/cdn-cgi/trace
 ||pulsar.ebay.com^
@@ -15262,8 +15252,6 @@ omni.soundestlink.com
 ||torbobit.net/js/analytics/
 ||totalcsgo.com/ctrack/
 ||totaljobs.com/analytics/
-||totaljobs.com/chatbot/webhook/analytics
-||totaljobs.com/chatbot/webhook/logger
 ||touch.myntra.com^
 ||toyota.com/analytics/
 ||tpcs.payu.in/pixelwithcookie.gif
@@ -15545,7 +15533,6 @@ omni.soundestlink.com
 ||youtubekids.com/ptracking?
 ||youtubekids.com/youtubei/v1/log_event?
 ||ypmate.com/api/metrics
-||yupp.ai/api/log-event
 ||z.cdp-dev.cnn.com^
 ||z737.thestar.com^
 ||za.qeeq.com^
@@ -16012,7 +15999,6 @@ bitdefender.com##body[style="opacity: 0;"]:style(opacity: 1 !important;)
 ||umylynsr9b.quira.sh^
 ||ut19suycy9vt.nowyformat.nofluffjobs.com^
 ||vyz3nn85ed0e.controlconceptsusa.com^
-||vzal21mooz.hyperwrite.ai^
 ||w38ju82bano4.cv.gerardbosch.xyz^
 ||wayyaj8t094u.www.kodalia.com^
 ||wiar9wff0ma9.ping.t3.gg^
@@ -47998,7 +47984,6 @@ bitdefender.com##body[style="opacity: 0;"]:style(opacity: 1 !important;)
 ||app.stagingsimpl.com^
 ||app.streaktrivia.com^
 ||app.stressbuoy.com^
-||app.studios.brain.ai^
 ||app.subs.tv^
 ||app.sunstone.in^
 ||app.sweeps.fyi^
@@ -49089,7 +49074,6 @@ bitdefender.com##body[style="opacity: 0;"]:style(opacity: 1 !important;)
 ||get.bambinoapp.com^
 ||get.basicprint.co^
 ||get.betheshyft.com^
-||get.biblechat.ai^
 ||get.bigideas.club^
 ||get.bizly.co^
 ||get.buzzwallet.io^
@@ -49118,7 +49102,6 @@ bitdefender.com##body[style="opacity: 0;"]:style(opacity: 1 !important;)
 ||get.hugoapp.com^
 ||get.ingomoney.com^
 ||get.instalocum.com^
-||get.jan.ai^
 ||get.jaranda.kr^
 ||get.kabbee.com^
 ||get.layer.com^
@@ -49577,7 +49560,6 @@ bitdefender.com##body[style="opacity: 0;"]:style(opacity: 1 !important;)
 ||igorsgtest.branch.rocks^
 ||ilinks.petalcard.com^
 ||ilpostoplus.openapp.link^
-||imagica.brain.ai^
 ||imap.happ.social^
 ||in.invitd.us^
 ||in.upipr.co^
@@ -50649,7 +50631,6 @@ bitdefender.com##body[style="opacity: 0;"]:style(opacity: 1 !important;)
 ||m.bigroad.com^
 ||m.bitmo.com^
 ||m.bookis.com^
-||m.brain.ai^
 ||m.d11.io^
 ||m.dagym-manager.com^
 ||m.dq.ca^
@@ -53057,7 +53038,6 @@ bitdefender.com##body[style="opacity: 0;"]:style(opacity: 1 !important;)
 ||visumo.jp/Content/js/tracking.js
 ||withnews.jp/assets/js/bcon.js
 ||wowow.co.jp/API/new_prg/get_tracking_url.php
-||wrtn.ai/proxy/client/metrics
 ||x.allabout.co.jp^
 ||yahoo.co.jp/b?p=
 ||yahoo.co.jp/p?

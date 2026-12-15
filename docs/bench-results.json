@@ -1,0 +1,195 @@
+{
+  "baseline": "eee396644cc171b5f1c747a767ebd2b253a57db4",
+  "lists": {
+    "files": 12,
+    "sha256": "cffc1faadd34d7a5504b0c3e3610bd451055adab413e234f127f1a2fa689cec3"
+  },
+  "decision_sha256": "8b03d67eca451d02fdd350630cb59fa5d4c4d76b5b20a7043b932b3c7c6adfbb",
+  "runs": {
+    "original": [
+      {
+        "blocks": 35978,
+        "cpu_seconds": 13.617434,
+        "end_mib": 285.05078125,
+        "input_sha256": "4d5030c91bedc33ec6d356b664a67bcab70d0b75f26ea3a3cfcedb15dc2ef137",
+        "load_ms": 1505.380944,
+        "loaded_mib": 155.8515625,
+        "mean_us": 131.85904181,
+        "p50_us": 119.713,
+        "p95_us": 196.057,
+        "p99_us": 241.8,
+        "peak_mib": 313.5546875,
+        "redirects": 7500,
+        "requests": 100000
+      },
+      {
+        "blocks": 35978,
+        "cpu_seconds": 13.634476000000001,
+        "end_mib": 285.5234375,
+        "input_sha256": "4d5030c91bedc33ec6d356b664a67bcab70d0b75f26ea3a3cfcedb15dc2ef137",
+        "load_ms": 1454.616406,
+        "loaded_mib": 154.3046875,
+        "mean_us": 131.88478511,
+        "p50_us": 119.189,
+        "p95_us": 197.937,
+        "p99_us": 245.427,
+        "peak_mib": 331.65625,
+        "redirects": 7500,
+        "requests": 100000
+      },
+      {
+        "blocks": 35978,
+        "cpu_seconds": 13.771199,
+        "end_mib": 285.75390625,
+        "input_sha256": "4d5030c91bedc33ec6d356b664a67bcab70d0b75f26ea3a3cfcedb15dc2ef137",
+        "load_ms": 1421.940556,
+        "loaded_mib": 155.296875,
+        "mean_us": 133.42491764,
+        "p50_us": 120.079,
+        "p95_us": 205.658,
+        "p99_us": 259.059,
+        "peak_mib": 285.75390625,
+        "redirects": 7500,
+        "requests": 100000
+      }
+    ],
+    "go": [
+      {
+        "blocks": 35978,
+        "cpu_seconds": 5.703387000000001,
+        "end_mib": 251.93359375,
+        "input_sha256": "4d5030c91bedc33ec6d356b664a67bcab70d0b75f26ea3a3cfcedb15dc2ef137",
+        "load_ms": 1459.790047,
+        "loaded_mib": 155.265625,
+        "mean_us": 53.13210503,
+        "p50_us": 47.43,
+        "p95_us": 95.51,
+        "p99_us": 119.016,
+        "peak_mib": 297.484375,
+        "redirects": 7500,
+        "requests": 100000
+      },
+      {
+        "blocks": 35978,
+        "cpu_seconds": 5.653712,
+        "end_mib": 287.01953125,
+        "input_sha256": "4d5030c91bedc33ec6d356b664a67bcab70d0b75f26ea3a3cfcedb15dc2ef137",
+        "load_ms": 1504.541693,
+        "loaded_mib": 155.85546875,
+        "mean_us": 53.11233819,
+        "p50_us": 47.493,
+        "p95_us": 95.273,
+        "p99_us": 118.216,
+        "peak_mib": 311.3671875,
+        "redirects": 7500,
+        "requests": 100000
+      },
+      {
+        "blocks": 35978,
+        "cpu_seconds": 5.671848000000001,
+        "end_mib": 286.69921875,
+        "input_sha256": "4d5030c91bedc33ec6d356b664a67bcab70d0b75f26ea3a3cfcedb15dc2ef137",
+        "load_ms": 1428.205989,
+        "loaded_mib": 156.1015625,
+        "mean_us": 53.1946507,
+        "p50_us": 47.657,
+        "p95_us": 96.074,
+        "p99_us": 118.411,
+        "peak_mib": 286.69921875,
+        "redirects": 7500,
+        "requests": 100000
+      }
+    ],
+    "rust": [
+      {
+        "blocks": 35978,
+        "cpu_seconds": 4.529242,
+        "end_mib": 287.9921875,
+        "input_sha256": "4d5030c91bedc33ec6d356b664a67bcab70d0b75f26ea3a3cfcedb15dc2ef137",
+        "load_ms": 1366.655878,
+        "loaded_mib": 156.90234375,
+        "mean_us": 41.673143960000004,
+        "p50_us": 38.199,
+        "p95_us": 68.404,
+        "p99_us": 85.344,
+        "peak_mib": 288.58203125,
+        "redirects": 7500,
+        "requests": 100000
+      },
+      {
+        "blocks": 35978,
+        "cpu_seconds": 4.446392,
+        "end_mib": 291.1640625,
+        "input_sha256": "4d5030c91bedc33ec6d356b664a67bcab70d0b75f26ea3a3cfcedb15dc2ef137",
+        "load_ms": 1313.923799,
+        "loaded_mib": 156.3046875,
+        "mean_us": 40.91961581,
+        "p50_us": 37.66,
+        "p95_us": 66.77,
+        "p99_us": 82.094,
+        "peak_mib": 291.1640625,
+        "redirects": 7500,
+        "requests": 100000
+      },
+      {
+        "blocks": 35978,
+        "cpu_seconds": 4.525659,
+        "end_mib": 254.6171875,
+        "input_sha256": "4d5030c91bedc33ec6d356b664a67bcab70d0b75f26ea3a3cfcedb15dc2ef137",
+        "load_ms": 1349.19783,
+        "loaded_mib": 158.77734375,
+        "mean_us": 41.24560364,
+        "p50_us": 37.889,
+        "p95_us": 67.554,
+        "p99_us": 83.98,
+        "peak_mib": 327.9453125,
+        "redirects": 7500,
+        "requests": 100000
+      }
+    ]
+  },
+  "medians": {
+    "original": {
+      "load_ms": 1454.616,
+      "cpu_seconds": 13.634,
+      "loaded_mib": 155.297,
+      "end_mib": 285.523,
+      "peak_mib": 313.555,
+      "mean_us": 131.885,
+      "p50_us": 119.713,
+      "p95_us": 197.937,
+      "p99_us": 245.427
+    },
+    "go": {
+      "load_ms": 1459.79,
+      "cpu_seconds": 5.672,
+      "loaded_mib": 155.855,
+      "end_mib": 286.699,
+      "peak_mib": 297.484,
+      "mean_us": 53.132,
+      "p50_us": 47.493,
+      "p95_us": 95.51,
+      "p99_us": 118.411
+    },
+    "rust": {
+      "load_ms": 1349.198,
+      "cpu_seconds": 4.526,
+      "loaded_mib": 156.902,
+      "end_mib": 287.992,
+      "peak_mib": 291.164,
+      "mean_us": 41.246,
+      "p50_us": 37.889,
+      "p95_us": 67.554,
+      "p99_us": 83.98
+    }
+  },
+  "cpus": [
+    4,
+    5,
+    6,
+    7
+  ],
+  "gomaxprocs": 4,
+  "go": "go version go1.27.5-X:nodwarf5 linux/amd64",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

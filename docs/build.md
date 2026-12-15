@@ -17,11 +17,20 @@ KDE Plasma needs `kwriteconfig6` and `kreadconfig6` from `kconfig`, or the versi
 ## Linux installation
 
 ```sh
-git clone --branch qt-ui https://github.com/clover1417/zen-qt.git rei
+git clone https://github.com/clover1417/rei.git
 cd rei
 make install
 "$HOME/.local/bin/rei"
 ```
+
+The default build uses the indexed Go matcher. To use the [Rust matcher](performance.md) on Linux, install a current stable Rust toolchain with Cargo, keep a C compiler on your path and check that `go env CGO_ENABLED` prints `1`. Use these commands in place of the default build and install:
+
+```sh
+make ENGINE=rust test
+make ENGINE=rust install
+```
+
+Cargo builds a static library. Users of the installed program don't need Cargo. Repeat `ENGINE=rust` when updating, or the next build will use Go. Windows uses Go.
 
 For a different location, pass an absolute path, for example `make install PREFIX="$HOME/apps/rei"`. The launcher records the path at install time. To build without installing, run `make`. The two executables will be in `build/bin`.
 
@@ -58,9 +67,9 @@ Rei asks the desktop to use a proxy auto-configuration (PAC) script. The script 
 
 On Windows, an existing manual proxy or proxy script can prevent startup. Check **Settings > Network & internet > Proxy** before changing anything. If you need that proxy for work, keep it in place.
 
-## Coming from Zen on Linux
+## Importing an older Linux profile
 
-Quit Zen before starting Rei. If Rei has no `config.json` yet, it copies Zen's settings, local CA files and filter cache. It reuses the installed certificate and remembers the name needed to remove it. An existing Zen login launcher for `zen` or `zen-qt` is replaced with the Rei launcher. Later edits to either profile stay separate.
+Quit the previous app before starting Rei. If Rei finds a compatible profile and has no `config.json` of its own, it copies the settings, local CA files and filter cache. It reuses the installed certificate and remembers its name for removal. If the old app was set to start at login, Rei replaces its launcher. Later edits to either profile stay separate.
 
 ## Where files live
 

@@ -488,7 +488,6 @@ https://a.slack-edge.com/1023c55/marketing/img/homepage/revamped-24/value-props/
 https://a.slack-edge.com/1023c55/marketing/img/homepage/revamped-24/value-props/hp-vp-2.en-GB@2x.jpg
 https://a.slack-edge.com/1023c55/marketing/img/homepage/revamped-24/value-props/hp-vp-2.en-GB@2x.webm
 https://a.slack-edge.com/1023c55/marketing/img/homepage/revamped-24/value-props/hp-vp-3.en-GB@2x.jpg
-https://a.slack-edge.com/240ccce/marketing/img/homepage/revamped-24/customer-videos/preview-clips/openai.webm
 https://a.slack-edge.com/240ccce/marketing/img/homepage/revamped-24/customer-videos/preview-clips/spotify.webm
 https://a.slack-edge.com/38f0e7c/marketing/img/nav/logo.svg
 https://a.slack-edge.com/38f0e7c/marketing/img/nav/slack-salesforce-logo-nav-black@2x.png
@@ -501,14 +500,11 @@ https://a.slack-edge.com/4f562c4/marketing/img/homepage/revamped-24/customer-vid
 https://a.slack-edge.com/4f562c4/marketing/img/homepage/revamped-24/customer-videos/preview-clips/ezcater@2x.mp4
 https://a.slack-edge.com/4f562c4/marketing/img/homepage/revamped-24/headline/hp-headline@2x.jpg
 https://a.slack-edge.com/4f562c4/marketing/img/homepage/revamped-24/headline/hp-headline@2x.mp4
-https://a.slack-edge.com/54df558/marketing/img/homepage/revamped-24/customer-videos/preview-posters/openai-poster@2x.jpg
 https://a.slack-edge.com/54df558/marketing/img/homepage/revamped-24/customer-videos/preview-posters/spotify-poster@2x.jpg
 https://a.slack-edge.com/54df558/marketing/img/homepage/revamped-24/value-props/hp-vp-3.en-GB@2x.webm
 https://a.slack-edge.com/7614123/marketing/img/features/enterprise-search/featured-enterprise-search-promo.jpg
-https://a.slack-edge.com/7d8fca7/marketing/img/nav/ai-sparkles.svg
 https://a.slack-edge.com/84f9021/marketing/img/homepage/true-prospects/hero-revamp/logos/logo-gm-small@2x.png
 https://a.slack-edge.com/84f9021/marketing/img/homepage/true-prospects/hero-revamp/logos/logo-ibm-small@2x.png
-https://a.slack-edge.com/84f9021/marketing/img/homepage/true-prospects/hero-revamp/logos/logo-openai-small@2x.png
 https://a.slack-edge.com/84f9021/marketing/img/homepage/true-prospects/hero-revamp/logos/logo-paramount-small@2x.png
 https://a.slack-edge.com/84f9021/marketing/img/homepage/true-prospects/hero-revamp/logos/logo-stripe-small@2x.png
 https://a.slack-edge.com/91c9006/marketing/img/pricing/security-illustration-mobile@2x.png
@@ -2524,7 +2520,6 @@ https://assets.msn.com/bundles/v1/finance/latest/cardTypeToCardInterfaceMapForUm
 https://assets.msn.com/bundles/v1/finance/latest/category.0fc1372eb816a406dbdf.js
 https://assets.msn.com/bundles/v1/finance/latest/channel-store.aca63b19bb2c6da32adc.js
 https://assets.msn.com/bundles/v1/finance/latest/clarity.f3162dcb96e49d6f45b4.js
-https://assets.msn.com/bundles/v1/finance/latest/codex-bing-chat.8c7a49daecc4b9600122.js
 https://assets.msn.com/bundles/v1/finance/latest/common-auto-suggest.fa097b81778255186ace.js
 https://assets.msn.com/bundles/v1/finance/latest/common-header-wc.7eee6019cbc299675fdb.js
 https://assets.msn.com/bundles/v1/finance/latest/common.8387f2afafbd4688aaaf.js
@@ -2602,7 +2597,6 @@ https://assets.msn.com/bundles/v1/finance/latest/financeChartPage.1a200610c0eb95
 https://assets.msn.com/bundles/v1/finance/latest/financeCombinationCard.f00867f3d776fd8dae74.js
 https://assets.msn.com/bundles/v1/finance/latest/financeCompanyProfileCard.88c7e8bb7836c453a052.js
 https://assets.msn.com/bundles/v1/finance/latest/financeComparePage.b0a1ed0fda87166b6253.js
-https://assets.msn.com/bundles/v1/finance/latest/financeCopilotWatchlistPerformanceCard.5410dc338fc80d7402b8.js
 https://assets.msn.com/bundles/v1/finance/latest/financeCrashCourseFeed.98237a1dcdb39e9d5f95.js
 https://assets.msn.com/bundles/v1/finance/latest/financeCrashCourseViewer.1fa07799d80bccd7ef69.js
 https://assets.msn.com/bundles/v1/finance/latest/financeCryptoLearnCard.2ec7ada14c9965ee41a6.js
@@ -2738,7 +2732,6 @@ https://assets.msn.com/bundles/v1/finance/latest/layout-preference-data-connecto
 https://assets.msn.com/bundles/v1/finance/latest/learn-more-button.e56a842ac31a8d30174c.js
 https://assets.msn.com/bundles/v1/finance/latest/libs_ad-service_dist_NativeAdService_js-libs_ad-service_dist_utils_NativeAdSignalUtils_js-lib-6367c2.b791b2851be72c1cfe31.js
 https://assets.msn.com/bundles/v1/finance/latest/libs_ad-service_dist_SamPageDedupeManager_js-libs_ad-service_dist_VideoPropsMapper_js-libs_ad-aa7063.2146469a4736cdc7228f.js
-https://assets.msn.com/bundles/v1/finance/latest/libs_copilot-bridge_dist_index_js.5056ced930dbe97bfb42.js
 https://assets.msn.com/bundles/v1/finance/latest/libs_edgechromium-util_dist_index_js.72e79f4df4f2020dea70.js
 https://assets.msn.com/bundles/v1/finance/latest/libs_feed-layout-common_dist_index_js.02033531d33a8833b220.js
 https://assets.msn.com/bundles/v1/finance/latest/libs_feed-layout-common_dist_index_js.568f474280ecf395d7e9.js
@@ -2836,7 +2829,6 @@ https://assets.msn.com/bundles/v1/finance/latest/mock/config/watchlist.js
 https://assets.msn.com/bundles/v1/finance/latest/mock/dom.js
 https://assets.msn.com/bundles/v1/finance/latest/mock/request/l1.js
 https://assets.msn.com/bundles/v1/finance/latest/mock/request/watchlist.js
-https://assets.msn.com/bundles/v1/finance/latest/money-copilot-wc.8014ee72bc2a21f9a88c.js
 https://assets.msn.com/bundles/v1/finance/latest/money-info-market-summary.56ac437d70a46cbec6ef.js
 https://assets.msn.com/bundles/v1/finance/latest/money-info-market-summary.d4721d4ed8343c363ed6.js
 https://assets.msn.com/bundles/v1/finance/latest/money-info-price-spotlight-v2.550e991d8a2f0baeffe0.js
@@ -2977,7 +2969,6 @@ https://assets.msn.com/bundles/v1/homePage/latest/casual-games-carousel-card.abf
 https://assets.msn.com/bundles/v1/homePage/latest/channel-filter-card.20338eed0037987069ed.js
 https://assets.msn.com/bundles/v1/homePage/latest/channel-store.b9ac52d572c60831fecc.js
 https://assets.msn.com/bundles/v1/homePage/latest/clarity.9e97ae69e5403a1f0bd2.js
-https://assets.msn.com/bundles/v1/homePage/latest/codex-bing-chat.3486e29d98f1721df211.js
 https://assets.msn.com/bundles/v1/homePage/latest/cold-start-gif.4b1a5baf61ee4ed4fb4b.js
 https://assets.msn.com/bundles/v1/homePage/latest/cold-start-wc.e1a90ae23f0b179c72a0.js
 https://assets.msn.com/bundles/v1/homePage/latest/common-auto-suggest.ede13bbdbdd2f4a047eb.js
@@ -3004,7 +2995,6 @@ https://assets.msn.com/bundles/v1/homePage/latest/cs-core-desktop_responsive-sd-
 https://assets.msn.com/bundles/v1/homePage/latest/daily-brief-card.d7fcc381c1271a5d3f0f.js
 https://assets.msn.com/bundles/v1/homePage/latest/daily-moments-card.c8acb7ed763bc2a5b73b.js
 https://assets.msn.com/bundles/v1/homePage/latest/daily-wonder-card.7628a479afa2132805d0.js
-https://assets.msn.com/bundles/v1/homePage/latest/daily-wonder-copilot-card.65f94575a67483a1366a.js
 https://assets.msn.com/bundles/v1/homePage/latest/dense-card.306c4e7cf85f95aa18eb.js
 https://assets.msn.com/bundles/v1/homePage/latest/dev-tools.f2e47d3961d7cde87de6.js
 https://assets.msn.com/bundles/v1/homePage/latest/diagnostic-web-vitals.1add1918e5d7c37c02fa.js
@@ -3035,7 +3025,6 @@ https://assets.msn.com/bundles/v1/homePage/latest/experiences_shopping-carousel-
 https://assets.msn.com/bundles/v1/homePage/latest/experiences_shopping-entry-base-experience_dist_ShoppingEntryBaseExperience_js.8ba0f4bf459ec427e85c.js
 https://assets.msn.com/bundles/v1/homePage/latest/experiences_shopping-entry-base-experience_dist_utils_formatter_utils_js-libs_channel-page-ut-354b45.3f9f0f0323624dbeb9a8.js
 https://assets.msn.com/bundles/v1/homePage/latest/experiences_social-support-result_dist_utils_Integration_js-libs_card-action-service_dist_Car-f5d105.f1c30a9516f82e050463.js
-https://assets.msn.com/bundles/v1/homePage/latest/experiences_spotlight-card-wc_dist_ContentTemplates_CopilotCard_CopilotCard_template_js-exper-6860ac.c977ba8cf82e047a8f1e.js
 https://assets.msn.com/bundles/v1/homePage/latest/experiences_spotlight-card-wc_dist_ContentTemplates_DailyQuiz_DailyQuizCard_template_js-exper-6cef55.32fbcc81fe1adfa468a5.js
 https://assets.msn.com/bundles/v1/homePage/latest/experiences_spotlight-card-wc_dist_ContentTemplates_FollowedPublishers_FollowedPublishersCard-8287fc.0734c75ef720f7e0b0be.js
 https://assets.msn.com/bundles/v1/homePage/latest/experiences_spotlight-card-wc_dist_ContentTemplates_FollowedPublishers_FollowedPublishersCard-d37527.2d8a69d8eb463412b4ad.js
@@ -3375,7 +3364,6 @@ https://assets.msn.com/bundles/v1/homePage/latest/welcome-greeting-wc.cf4993a187
 https://assets.msn.com/bundles/v1/homePage/latest/welcomeGreetingLight.1a121d0cbe8bfe17f7ce.js
 https://assets.msn.com/bundles/v1/homePage/latest/widgets-region.5fce4ac850c96abe31b1.js
 https://assets.msn.com/bundles/v1/sports/latest/card-action-wc.07e0151a110be2e18f19.js
-https://assets.msn.com/bundles/v1/sports/latest/codex-bing-chat.2d547266b5aef713f457.js
 https://assets.msn.com/bundles/v1/sports/latest/common.638292fd1edc7ec084f8.js
 https://assets.msn.com/bundles/v1/sports/latest/components_icon_dist_icons_GlyphInline_js-components_icon_dist_index_js.bc265fd9e62b62de38d5.js
 https://assets.msn.com/bundles/v1/sports/latest/content-flex-info-pane.1f270cc50de21470d63d.js
@@ -3438,7 +3426,6 @@ https://assets.msn.com/bundles/v1/views/latest/TTVRHelperLiteLogger.8517458bb747
 https://assets.msn.com/bundles/v1/views/latest/above-river-block.aa127a8acd59c0808d88.js
 https://assets.msn.com/bundles/v1/views/latest/action-tray.f4dd598e829accc061c3.js
 https://assets.msn.com/bundles/v1/views/latest/card-actions-wc.3bc18c832a28b71a0ddd.js
-https://assets.msn.com/bundles/v1/views/latest/codex-bing-chat.49c0003a5e94c78c604d.js
 https://assets.msn.com/bundles/v1/views/latest/common-cscore.958779e9b190e7593e52.js
 https://assets.msn.com/bundles/v1/views/latest/common-feed-libs.f4e25d3e14f861b8744b.js
 https://assets.msn.com/bundles/v1/views/latest/common-header-wc.9d462809aa4d1b9dcd86.js
@@ -3751,7 +3738,6 @@ https://assets.msn.com/periconfigs/feature-configs/entrypoint/default/config.jso
 https://assets.msn.com/periconfigs/feature-configs/entrypoint/default/index.json/7620ef71c701c46491f0f03ac5ca4087.json
 https://assets.msn.com/periconfigs/feature-configs/shared/msn-ns/cardactionwc/tellusmore/index.json/75a7aba48a0306dcdff3e31bdafc40a1.json
 https://assets.msn.com/periconfigs/feature-configs/shared/msn-ns/channelstore/default/index.json/faf9b69c1488df5943541c1838002bda.json
-https://assets.msn.com/periconfigs/feature-configs/shared/msn-ns/codexbingchat/default/index.json/5e501ac42cdd8b919181a6221d652728.json
 https://assets.msn.com/periconfigs/feature-configs/shared/msn-ns/commonautosuggest/default/index.json/c8c659623c4f4f86841dbfcc0b94217c.json
 https://assets.msn.com/periconfigs/feature-configs/shared/msn-ns/commonheader/default/config.json/37f80091ec0cb5b59037ecc4db8050cf.json
 https://assets.msn.com/periconfigs/feature-configs/shared/msn-ns/commonheader/default/config_desktop.json/e248e26f9810a2ccb853f8f9b3deab5c.json
@@ -3875,7 +3861,6 @@ https://assets.msn.com/periconfigs/feature-configs/weathertrivialhoster/trends/i
 https://assets.msn.com/periconfigs/feature-manifests/weather/20250925.452.json
 https://assets.msn.com/periconfigs/loc-configs/cardactionwc/default/index.json/173e77241c2270d6ef383f7c75f92342.json
 https://assets.msn.com/periconfigs/loc-configs/channelstore/default/index.json/2c5b593b541c2a48d9576204e16f2cf0.json
-https://assets.msn.com/periconfigs/loc-configs/codexbingchat/default/index.json/8240e0badd5f65ea89c7addee00f16b1.json
 https://assets.msn.com/periconfigs/loc-configs/commonautosuggest/default/index.json/2d7e28c7a10656d00c35f9202dee9faf.json
 https://assets.msn.com/periconfigs/loc-configs/commonheader/default/config_en.json/b2c904e89747baf40374129a7b068ab8.json
 https://assets.msn.com/periconfigs/loc-configs/commonheader/default/index.json/3c2c5b300c159d6babbf61d5beb97635.json
@@ -4646,7 +4631,6 @@ https://assets.msn.com/staticsb/statics/latest/adboxes/ubo/prebid-article-ad-ad-
 https://assets.msn.com/staticsb/statics/latest/adboxes/ubo/wp-content/plugins/wp-banners/js/wp-banners.js
 https://assets.msn.com/staticsb/statics/latest/auth/msal-browser-2.18.0.min.js
 https://assets.msn.com/staticsb/statics/latest/brand/new-msn-logo-color-black.svg
-https://assets.msn.com/staticsb/statics/latest/common/icons/copilot_color.svg
 https://assets.msn.com/staticsb/statics/latest/finance/icon/light/ArrowDown.svg
 https://assets.msn.com/staticsb/statics/latest/finance/icon/light/ArrowRight.svg
 https://assets.msn.com/staticsb/statics/latest/finance/icon/light/DueNegative.svg
@@ -5364,10 +5348,6 @@ https://bender.cnetstatic.com/api/neutron/seamless/zdnet/best-early-amazon-octob
 https://bender.cnetstatic.com/api/neutron/seamless/zdnet/best-early-amazon-october-prime-day-phone-deals/web?contentId=54b68f8e3&componentName=f7890beaae47576ca3&componentDisplayName=3af9f067a28&componentType=b1f01b0d89a44662ab9&limit=e86745c8&apiKey=b3e0637871ee9f6868
 https://bender.cnetstatic.com/api/neutron/seamless/zdnet/best-early-walmart-deals-october-prime-day/web?contentId=2b4487599d6af18&componentName=adcfe&componentDisplayName=1f727b3bcb9481d0&componentType=5ca07e1d8783406f40&limit=7bf63&apiKey=fac8cc36d1f6
 https://bender.cnetstatic.com/api/neutron/seamless/zdnet/best-early-walmart-deals-october-prime-day/web?contentId=4a5c4d7e2597&componentName=a243ffe428b15eed10c4&componentDisplayName=1fcdd864ff50ed0183&componentType=b25ec7f39a9db0504ec&limit=561a61&apiKey=f312a5fb5020194
-https://bender.cnetstatic.com/api/neutron/seamless/zdnet/chatgpt-just-got-several-work-friendly-updates-what-it-can-do-now/web?contentId=47060156301cc6&componentName=956d24c69ea9a&componentDisplayName=6b66c12042ec7dbe&componentType=055df&limit=716a22b&apiKey=7fa0148bedddaf0
-https://bender.cnetstatic.com/api/neutron/seamless/zdnet/chatgpt-just-got-several-work-friendly-updates-what-it-can-do-now/web?contentId=961fc04ed6af69b94&componentName=4396005e&componentDisplayName=28a6804f7025&componentType=e248e18729&limit=bb91e83632&apiKey=87a8a275e2db4c
-https://bender.cnetstatic.com/api/neutron/seamless/zdnet/chatgpt-pulse-works-overnight-to-produce-personalized-morning-updates-for-you-how-it-works/web?contentId=2bec5e3cf0&componentName=28d837b4f4048eb9bf&componentDisplayName=4a6073&componentType=aba4b21c2aeca&limit=79d30e15f&apiKey=796699fb
-https://bender.cnetstatic.com/api/neutron/seamless/zdnet/chatgpt-pulse-works-overnight-to-produce-personalized-morning-updates-for-you-how-it-works/web?contentId=5aa2ae&componentName=de0a5a371a6&componentDisplayName=340fd8fff66e&componentType=d02857&limit=dad4e3c3258105134a89&apiKey=2bc48fd7ebabd10f
 https://bender.cnetstatic.com/api/neutron/seamless/zdnet/employees-learn-nothing-from-phishing-security-training-and-this-is-why/web?contentId=5d14b&componentName=5a274dcc&componentDisplayName=5254f61ee6e64f18&componentType=e1005cc&limit=b9331212&apiKey=6f7cb897fd0f5826946
 https://bender.cnetstatic.com/api/neutron/seamless/zdnet/employees-learn-nothing-from-phishing-security-training-and-this-is-why/web?contentId=5da960c&componentName=5c4d11ccaf40708bcf&componentDisplayName=80e6b4f5e5c34&componentType=634be4f629dfd0&limit=9fdb0f36238c389f23c8&apiKey=82eedef9ab1adbe8
 https://bender.cnetstatic.com/api/neutron/seamless/zdnet/ive-reviewed-every-iphone-17-model-and-my-advice-is-something-different-this-year/web?contentId=0af64ed3499d&componentName=c8926dc35&componentDisplayName=a70bc4a026307&componentType=cecea4e98b0&limit=0148453&apiKey=51bda4f269de1b3
@@ -5376,8 +5356,6 @@ https://bender.cnetstatic.com/api/neutron/seamless/zdnet/marshalls-latest-soundb
 https://bender.cnetstatic.com/api/neutron/seamless/zdnet/marshalls-latest-soundbars-bring-serious-competition-to-bose-and-sonos-and-i-heard-them-live/web?contentId=488e96df0cabeb60cd19&componentName=0421342c5a17&componentDisplayName=27de62&componentType=0d6c01&limit=07112&apiKey=c1c46467
 https://bender.cnetstatic.com/api/neutron/seamless/zdnet/my-favorite-backyard-spotlight-camera-just-hit-its-lowest-price-ever-on-amazon/web?contentId=25960b&componentName=ecfdcbd24275ddd7f&componentDisplayName=bbc073acf&componentType=be88aaa18701b01d09f&limit=7ead2e2db3cf3ea&apiKey=a695ccca8a8d0c6eb2b
 https://bender.cnetstatic.com/api/neutron/seamless/zdnet/my-favorite-backyard-spotlight-camera-just-hit-its-lowest-price-ever-on-amazon/web?contentId=64be5f3&componentName=a36663a9970ad237&componentDisplayName=6158676233&componentType=eb10c450e4adc8f&limit=2270585&apiKey=8f37ea8a
-https://bender.cnetstatic.com/api/neutron/seamless/zdnet/only-11-of-business-leaders-see-ai-leading-to-major-job-cuts-for-now/web?contentId=6b35f6e2614&componentName=d0761c71ef39f8068&componentDisplayName=2583c1a0fa3cbf59f514&componentType=fe40c48c928ed9fd38&limit=1938afa12e56&apiKey=a71ee86bef
-https://bender.cnetstatic.com/api/neutron/seamless/zdnet/only-11-of-business-leaders-see-ai-leading-to-major-job-cuts-for-now/web?contentId=ebb9e64b6e3130&componentName=2df572a82a71088ca6&componentDisplayName=6727d11f1a0&componentType=ae7d88debb0&limit=1943100ea&apiKey=acdd62644f6caa2700f
 https://bender.cnetstatic.com/api/neutron/seamless/zdnet/save-400-on-the-34-inch-ultragear-oled-gaming-monitor-at-lg/web?contentId=311b781c1897a6260fa&componentName=97672&componentDisplayName=49033b&componentType=f159e8a84b4eef2a2&limit=2248540fb9f9a163b05c&apiKey=7f21b5e632749b8ab
 https://bender.cnetstatic.com/api/neutron/seamless/zdnet/save-400-on-the-34-inch-ultragear-oled-gaming-monitor-at-lg/web?contentId=d1436c10&componentName=c0be12c28d&componentDisplayName=8bc58fc32b85&componentType=8df50bee9&limit=8bdf7816d69565c5e11&apiKey=26b3d19d70875b1
 https://bender.cnetstatic.com/api/neutron/seamless/zdnet/these-xr-glasses-with-a-200-inch-screen-effectively-replaced-my-triple-monitor-setup/web?contentId=3aa1149d4561269&componentName=181bd8c9f2c7aa&componentDisplayName=8c3e1dc24842f6ce4a39&componentType=8f708e0020fa&limit=0a777d6d&apiKey=f9901dbbcc9952
@@ -5449,7 +5427,6 @@ https://blog.nseldeib.com/api/v1/archive?sort=d25406ff&search=ea0f9a5b0b7711f&of
 https://blog.nseldeib.com/api/v1/firehose/batch
 https://blog.nseldeib.com/api/v1/post/174057767/facepile
 https://blog.nseldeib.com/api/v1/posts/174057767/seen
-https://blog.nseldeib.com/p/pairing-with-claude-code-to-rebuild
 https://blogs-images.forbes.com/tomaspray/files/2014/10/Tom-Aspray_avatar_1412604997.jpg
 https://bolt-gcdn.sc-cdn.net/3/DAE8zrHgZxYMZIiWeP0Ea.1034.IRZXSOY?mo=0cd99&uc=826bf730c246467
 https://bolt-gcdn.sc-cdn.net/3/V8yenOoQM4saZHak5AmM3.1034.IRZXSOY?mo=55569&uc=28c6152
@@ -6697,8 +6674,6 @@ https://cdn-client.medium.com/lite/static/js/instrumentation.47ae8b31.chunk.js
 https://cdn-client.medium.com/lite/static/js/main.2906e1f7.js
 https://cdn-client.medium.com/lite/static/js/manifest.9196f20f.js
 https://cdn-client.medium.com/lite/static/js/reporting.851fdaca.chunk.js
-https://cdn-ext.spiny.ai/lib/pa/prod/thearenagroup/parade/default/pandora.min.js
-https://cdn-ext.spiny.ai/spec/jwp/pandora-jwp.js
 https://cdn-fallback.petametrics.com/999gba4qphtjrmpe-nbc.js?ts=944e30
 https://cdn-magiclinks.trackonomics.net/client/static/v2/arena_0b263_parade.js
 https://cdn-public.sociabble.com/blob/js/leadgen/track.min.js?v=837c5
@@ -6794,7 +6769,6 @@ https://cdn.britannica.com/mendel-resources/3-161/dist/mendel-css.css?v=80f27f4
 https://cdn.britannica.com/mendel-resources/3-161/dist/topic-page.css?v=ea5233
 https://cdn.britannica.com/mendel-resources/3-161/dist/topic-page.js?v=991f04f5557ed687
 https://cdn.britannica.com/mendel-resources/3-161/dist/vendor-bundle.css?v=be46f3
-https://cdn.britannica.com/mendel-resources/3-161/images/chatbot/robot-logo.png?v=48cf4
 https://cdn.britannica.com/mendel-resources/3-161/js/libs/jquery-3.5.0.min.js?v=9bdac
 https://cdn.britannica.com/mendel/eb-logo/MendelNewThistleLogo.png
 https://cdn.bullwhip.cloud/sonar/vox-verge.umd.js
@@ -8258,12 +8232,10 @@ https://dam.freshworks.com/m/201271b18ba1bfc1/original/headerLogoDark.webp
 https://dam.freshworks.com/m/21d95a006ae93334/original/PhonePe.webp
 https://dam.freshworks.com/m/2a94f9663c899684/original/Freshdesk-Signup-LandingPage.webp
 https://dam.freshworks.com/m/30e74002a28c3597/original/Tata-digital.webp
-https://dam.freshworks.com/m/3f4f0cf65ec45bed/original/AI-Agent_X2-50.webm
 https://dam.freshworks.com/m/49b66720b12c9016/original/Stitch-fix.webp
 https://dam.freshworks.com/m/4c04e4f7f92f6a65/original/Trainline.webp
 https://dam.freshworks.com/m/51abbb5fda3c7b1c/original/TotalExpert.webp
 https://dam.freshworks.com/m/5959f4b00f6c997b/original/Blue-nile_2x.webp
-https://dam.freshworks.com/m/5985bfde388a455d/original/Resolution-AI-Assist_Omni_X2-50.webm
 https://dam.freshworks.com/m/5c30662cfc82a5f3/original/Multichoice.webp
 https://dam.freshworks.com/m/65934d5b088a71e4/original/Pepsico-Trustbar-logo.webp
 https://dam.freshworks.com/m/678dcfe0f3352df6/original/S-P-GLobal-Trustbar-logo.webp
@@ -8360,8 +8332,6 @@ https://ds6yc8t7pnx74.cloudfront.net/content/dam/developer-portal/global-search/
 https://ds6yc8t7pnx74.cloudfront.net/content/dam/developer-portal/global-search/icons/search-16x16.png
 https://ds6yc8t7pnx74.cloudfront.net/content/dam/developer-portal/global-search/icons/search.svg
 https://ds6yc8t7pnx74.cloudfront.net/content/dam/fire-tv/FireTV_RGB_DARKSQUIDINK%201.png
-https://ds6yc8t7pnx74.cloudfront.net/content/dam/llm-banyan/Hero_banner_2_720x510.png/_jcr_content/renditions/cq5dam.web.1280.1280.webp
-https://ds6yc8t7pnx74.cloudfront.net/content/dam/llm-banyan/Hero_banner_3200x800%20%281%29.png/_jcr_content/renditions/cq5dam.web.1280.1280.webp
 https://ds6yc8t7pnx74.cloudfront.net/content/dam/miscellaneous-/ab.png/_jcr_content/renditions/cq5dam.web.1280.1280.webp
 https://ds6yc8t7pnx74.cloudfront.net/content/dam/miscellaneous-/bp_logo.png/_jcr_content/renditions/cq5dam.web.1280.1280.webp
 https://ds6yc8t7pnx74.cloudfront.net/content/dam/shared/social/linkedin.png
@@ -10419,10 +10389,6 @@ https://github.githubassets.com/assets/code-1_desktop-7ab52aea3358.mp4
 https://github.githubassets.com/assets/code-9c9b8dc61e74.css
 https://github.githubassets.com/assets/code-menu-f0fbee92a5e1.js
 https://github.githubassets.com/assets/codespaces-d537a7dd382d.js
-https://github.githubassets.com/assets/copilot-4bcfa0360ec4.glb
-https://github.githubassets.com/assets/copilot-5751dc22c3aa.glb
-https://github.githubassets.com/assets/copilot-coding-agent-status-480a8dc0fa7c.js
-https://github.githubassets.com/assets/copilot-coding-agent-status.18a276928d4b7c45824e.module.css
 https://github.githubassets.com/assets/dark-d17b946fc2c5.css
 https://github.githubassets.com/assets/dark_high_contrast-1b924088c83a.css
 https://github.githubassets.com/assets/duck-317528961eb9.glb
@@ -10479,7 +10445,6 @@ https://github.githubassets.com/assets/packages_code-view-shared_components_file
 https://github.githubassets.com/assets/packages_code-view-shared_hooks_use-canonical-object_ts-packages_code-view-shared_hooks_use-f-37800a-180056e94977.js
 https://github.githubassets.com/assets/packages_commit-attribution_index_ts-packages_commit-checks-status_index_ts-packages_current--18e2dc-b3046fcc482e.js
 https://github.githubassets.com/assets/packages_cookie-consent_cookie-consent_ts-8771031ae173.js
-https://github.githubassets.com/assets/packages_copilot-coding-agent-status_entry_ts-packages_fetch-headers_fetch-headers_ts-package-442e79-2bb344b9ef94.js
 https://github.githubassets.com/assets/packages_document-metadata_document-metadata_ts-packages_failbot_failbot_ts-b8e9eefcce78.js
 https://github.githubassets.com/assets/packages_fetch-headers_fetch-headers_ts-packages_history_history_ts-packages_promise-with-res-c5198c-ef8c20fb4804.js
 https://github.githubassets.com/assets/packages_hydro-analytics_hydro-analytics_ts-packages_keyboard-shortcuts-dialog_entry_ts-packa-6a3e4f-53d683b99cbf.js
@@ -10765,7 +10730,6 @@ https://greekreporter.com/cdn-cgi/challenge-platform/h/b/jsd/r/0.959964483632630
 https://greekreporter.com/cdn-cgi/challenge-platform/h/b/scripts/jsd/5783333ceb22/main.js?
 https://greekreporter.com/cdn-cgi/challenge-platform/scripts/jsd/main.js
 https://greekreporter.com/favicon.ico
-https://greekreporter.com/wp-content/cache/min/1/wp-content/plugins/ad-inserter-pro/includes/aos/ai-aos.css?ver=b8a34dd1731cd5648fa
 https://greekreporter.com/wp-content/cache/min/1/wp-content/plugins/ad-inserter-pro/includes/aos/aos.js?ver=452d8f4ed5274
 https://greekreporter.com/wp-content/cache/min/1/wp-content/plugins/auth0/assets/css/main.css?ver=5ac62e2f09bf
 https://greekreporter.com/wp-content/cache/min/1/wp-content/plugins/seo-automated-link-building/js/seo-automated-link-building.js?ver=22350bb5aea2
@@ -13370,7 +13334,6 @@ https://images.ctfassets.net/8aevphvgewt8/g1XhuDG7foMyNWIEIpGJj/b40a790b854d0803
 https://images.ctfassets.net/ii9ehdcj88bc/3DKg8Ii9903IQALB4Metk9/b09e336116590f2b6e1296bad5ec0d4d/edX_homepage_python-icon_150x150.svg
 https://images.ctfassets.net/ii9ehdcj88bc/4DAdpwC3BTRpIqfF5d2on5/35d88eece39795c244331a35e29f6101/edX_homepage_supply-chain-icon_150x150.svg
 https://images.ctfassets.net/ii9ehdcj88bc/4wOxsTLdUIWLsB5kBmVGJL/51d5951a5a8ef0a4665bb144f5cc7874/edX_homepage_probability-icon_150x150.svg
-https://images.ctfassets.net/ii9ehdcj88bc/5WjOo3bI5UVlm4Nwf6uZug/86b1d5b9c2ee1abd51463820be7814a0/edX_homepage_machine-learning-icon_150x150.svg
 https://images.ctfassets.net/ii9ehdcj88bc/5k2afGMM2RIxeE0bXtgyuH/b157c675b3c3873109d371eaa2d2efdf/edX_homepage_writing-icon_150x150.svg
 https://images.ctfassets.net/ii9ehdcj88bc/6AzB0EJO6vfCbMhgGYINwS/f69d5ebfe14013a54976075688e89643/edX_homepage_ai-icon_150x150.svg
 https://images.ctfassets.net/ii9ehdcj88bc/6mVtFXWz86uOQn6BD4en03/8bccdb6379323b41d35971bde68c1b6d/edX_homepage_comp-sci-icon_150x150.svg
@@ -15443,7 +15406,6 @@ https://m.media-amazon.com/images/G/01/sp-marketing-toolkit/guides/design/iconog
 https://m.media-amazon.com/images/G/01/sp-marketing-toolkit/guides/design/iconography/icon-outlined/customize_outline.svg
 https://m.media-amazon.com/images/G/01/sp-marketing-toolkit/guides/design/iconography/icon-outlined/growth_chart_outline.svg
 https://m.media-amazon.com/images/G/01/sp-marketing-toolkit/guides/design/iconography/icon-outlined/renewed_outline.svg
-https://m.media-amazon.com/images/G/01/sp-marketing-toolkit/guides/design/iconography/utility/gen-ai-squid.svg
 https://m.media-amazon.com/images/G/01/sp-marketing-toolkit/guides/design/iconography/utility/social_facebook-white.svg
 https://m.media-amazon.com/images/G/01/sp-marketing-toolkit/guides/design/iconography/utility/social_instagram-white._CB572896591_.svg
 https://m.media-amazon.com/images/G/01/sp-marketing-toolkit/guides/design/iconography/utility/social_linkedin-white.svg
@@ -19035,7 +18997,6 @@ https://platform.linkedin.com/litms/utag/jobs-guest-frontend/utag.js?cb=a30c3670
 https://platform.theverge.com/wp-content/uploads/sites/2/2025/07/STKS517_AGE_VERIFICATION_D.jpg?quality=3efca7d2f2&strip=cee4ba8a6222&crop=f94b3ae1f667&w=e28f6e6
 https://platform.theverge.com/wp-content/uploads/sites/2/2025/08/xboxallyxlede.jpg?quality=9ff93a6842e4e&strip=f32325d&crop=0ea25&w=d4b
 https://platform.theverge.com/wp-content/uploads/sites/2/2025/09/257973_AI_generated_RnB_artist_CVirginia.jpg?quality=0a6f863fd066a&strip=37eb6000&crop=2c5fab850b788&w=11b085e
-https://platform.theverge.com/wp-content/uploads/sites/2/2025/09/ChatGPT_Pulse.jpg?quality=26e&strip=3f3&crop=9573eb&w=537b9a613
 https://platform.theverge.com/wp-content/uploads/sites/2/2025/09/VRG_VST_0926_Site.jpg?quality=8e12ab34454a010&strip=bfa6&crop=88e2afeb0&w=0932dac
 https://platform.theverge.com/wp-content/uploads/sites/2/2025/09/possessors-gameplay-and-release-date-trailer-1.jpg?quality=236836c0b7&strip=7b00788eb0ca&crop=8d89
 https://platform.theverge.com/wp-content/uploads/sites/2/chorus/uploads/chorus_asset/file/25014857/1239811957.jpg?quality=0109958ddc9&strip=52a&crop=0d5c67381b&w=efe42e50f4b
@@ -19338,7 +19299,6 @@ https://preview.redd.it/started-my-fitness-watch-before-a-workout-then-had-to-do
 https://preview.redd.it/sweet-spot-between-temperature-extremes-v0-laol8swrkirf1.jpeg?width=3b835dc6&crop=02e1a15f47&auto=7c6683c405&s=0f1935d78b4634
 https://preview.redd.it/t7lsd70huhrf1.jpeg?width=60ec2bd21d7cbaa&crop=9ab393fd5a1a4bd&auto=834ff4720a5&s=6be0a4717d9d
 https://preview.redd.it/t7lsd70huhrf1.jpeg?width=a7e326df8f0b7f&crop=c01b7867ee5&auto=7b945c891a3aa99&s=164461162
-https://preview.redd.it/the-original-ai-assistant-v0-1turz4jfcirf1.gif?format=c3af10ca7ccd&s=3367d0ce9b5b
 https://preview.redd.it/the-school-paper-part-3-gator-days-v0-q7uen9bsejrf1.png?width=f00321fa30ae3b&crop=addb8d33811e12ece4b5&auto=cea2b66ff3bb84e7c&s=ee1079978172d
 https://preview.redd.it/the-slovak-constitution-has-been-changed-to-enforce-only-2-v0-n7mr6j5tzhrf1.jpeg?width=a81&crop=dde5cffa412e3&auto=1dd&s=ba1
 https://preview.redd.it/this-man-beats-the-system-v0-amath9yzlgrf1.png?width=1626d8dcf4a5de&crop=9f4b1b4df315ba6&auto=32ffe795a9&s=aab29ae205d38
@@ -20201,7 +20161,6 @@ https://regmedia.co.uk/2017/05/01/shutterstock_intel_sign.jpg?x=0af151892&y=6f49
 https://regmedia.co.uk/2017/05/18/copper_wire_shutterstock.jpg?x=190de9fd40c5a56&y=372&crop=918f5b4
 https://regmedia.co.uk/2017/09/07/shutterstock_cat_bye.jpg?x=bd903faade2&y=1d4fbb45&crop=168dcf
 https://regmedia.co.uk/2018/09/28/shutterstock_magnifying.jpg?x=d2d0cd38c2383f&y=fe678ba81&crop=76774b3
-https://regmedia.co.uk/2020/11/20/ai.jpg?x=55ee&y=d0347988d6a848&crop=9b8f273a3f02029
 https://regmedia.co.uk/2021/01/28/shutterstock_data.jpg?x=d8151ab4c&y=d97440&crop=9002208fdd8
 https://regmedia.co.uk/2021/02/03/aws_datacenter_racks.jpg?x=1fe6cb12&y=db0&crop=66db57acad6
 https://regmedia.co.uk/2021/03/24/shutterstock_132864794.jpg?x=fe6df1dc2&y=74122a127557&crop=1472091f7ddae
@@ -21026,7 +20985,6 @@ https://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/tik
 https://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/tiktok/webapp/main/rspack-bundle/webapp-desktop/static/js/async/search-card-desc.7920c16a.js
 https://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/tiktok/webapp/main/rspack-bundle/webapp-desktop/static/js/async/search-live-item.8365eebf.js
 https://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/tiktok/webapp/main/rspack-bundle/webapp-desktop/static/js/async/search-live-item.9135e6d3.js
-https://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/tiktok/webapp/main/rspack-bundle/webapp-desktop/static/js/async/sibyl-ai-core.975aeede.js
 https://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/tiktok/webapp/main/rspack-bundle/webapp-desktop/static/js/async/side-nav-island.607d1c64.js
 https://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/tiktok/webapp/main/rspack-bundle/webapp-desktop/static/js/async/side-nav-island.fececf4e.js
 https://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/tiktok/webapp/main/rspack-bundle/webapp-desktop/static/js/async/stories-player.6f651f0f.js
@@ -24609,7 +24567,6 @@ https://tidal.com/workbox-3aa584b4.js
 https://tiktok.com/
 https://time.co/
 https://time.com/
-https://time.com/7315960/ai-healthcare-murali-doraiswamy-marc-benioff-essay/?_rsc=1dfb6ac795be2467
 https://time.com/7316175/natural-food-dyes-health-fda/
 https://time.com/7316175/natural-food-dyes-health-fda/?_rsc=1451ae8af338a9
 https://time.com/7317709/pam-bondi-free-speech-charlie-kirk/
@@ -24644,14 +24601,6 @@ https://time.com/author/rebecca-schneid/?_rsc=ae54da59dd7b5d2904
 https://time.com/author/seth-berkley/?_rsc=4698a08ac1a01a215d
 https://time.com/author/simmone-shah/?_rsc=4c42f
 https://time.com/author/stephanie-zacharek/?_rsc=498ee2f
-https://time.com/collections/time100-ai-2025/?_rsc=57e9f3c92cc178b7c
-https://time.com/collections/time100-ai-2025/?_rsc=6fe1c3ce8bece04dbc
-https://time.com/collections/time100-ai-2025/?_rsc=9f13f6c
-https://time.com/collections/time100-ai-2025/?_rsc=a8a8d387e
-https://time.com/collections/time100-ai-2025/?_rsc=b82b923
-https://time.com/collections/time100-ai-2025/?_rsc=c4c9fd7866ea70
-https://time.com/collections/time100-ai-2025/?_rsc=c7e208b9d
-https://time.com/collections/time100-ai-2025/?_rsc=ed0752
 https://time.com/favicon/android-chrome-192x192.png
 https://time.com/favicon/favicon-32x32.png
 https://time.com/redesign/_next/image/?url=1607194ed4dc5068858&w=8622e2d50154faff35e&q=44d108a5060c2974e2c
@@ -25351,7 +25300,6 @@ https://videos-cloudfront-usp.jwpsrv.com/68d7a591_f5115dd4d0cb4c6872ffa66c6cc7e8
 https://videos-cloudfront-usp.jwpsrv.com/68d7a7da_0a4743d39b0cbd2f607fd67d4ecb3f74fcc4929a/sites/DKevu5bv/media/vskDuKwt/versions/Zog7qjQl/manifest.ism/manifest-audio_0_QXKUvnWV_4YWWstRD=112004-video_0_QXKUvnWV_QBJe11RG=333470-1.ts
 https://videos-cloudfront-usp.jwpsrv.com/68d7a7da_0a4743d39b0cbd2f607fd67d4ecb3f74fcc4929a/sites/DKevu5bv/media/vskDuKwt/versions/Zog7qjQl/manifest.ism/manifest-audio_0_QXKUvnWV_4YWWstRD=112004-video_0_QXKUvnWV_QBJe11RG=333470.m3u8
 https://videos-cloudfront-usp.jwpsrv.com/68d7a7da_0a4743d39b0cbd2f607fd67d4ecb3f74fcc4929a/sites/DKevu5bv/media/vskDuKwt/versions/Zog7qjQl/manifest.ism/manifest-audio_0_QXKUvnWV_4YWWstRD=112004-video_0_QXKUvnWV_QBJe11RG=502023.m3u8
-https://videos.ctfassets.net/8aevphvgewt8/490cvTcPE95XqUKGA4C2Kn/427a8803b029857c58167cce0e855191/github-copilot-agent-mode.mp4
 https://view.ceros.com/CerosIcons-Regular-2023-01-26.woff
 https://view.ceros.com/Source-Sans-3-v15-nwpStKy2OAdR1K-IwhWudF-R3w8aZejf5Hc.woff2
 https://view.ceros.com/ceros-fonts-2023-01-26.css
@@ -26793,7 +26741,6 @@ https://www.cnet.com/a/img/resize/a73a78e51022dab0aecc7d9294b4af7a36276941/hub/2
 https://www.cnet.com/a/img/resize/a8d4121bc26f8793c2275664b94a3f170c7e8753/hub/2025/03/26/c70b0a32-884a-4379-b77b-de75776952ba/nyt-word-games-connections-2798.jpg?auto=dc2669aac9c37e7&fit=bf05ae86&height=cfb7895a5465&width=795f2acb31ee43814
 https://www.cnet.com/a/img/resize/a99adf10496fbd30afcbebf3126c3c83471a7297/hub/2024/09/16/63196e01-a964-4206-8c3d-0cd3335b360d/apple-airpods-4-7.jpg?auto=9333065abedfd&width=8f2c3
 https://www.cnet.com/a/img/resize/abeb7859b39335eadfc90a94144a0003f8c00671/hub/2022/10/27/d868b4ec-7e30-44b0-9e49-7742ad918a53/pamela-vachon-headshot-1.jpg?auto=260ebb7fcc51243&fit=560957774593&height=f94e2fdc4f5578e125&width=6147ad747b942
-https://www.cnet.com/a/img/resize/ae1f4a3001f95faa7b70db9d92bed361846c8a0a/hub/2025/03/11/214e4f31-8617-4472-b7a1-54f80a9d44de/ai-fraud-fighters-cover-story-animation-compressed.gif?fit=3362ec7c81934772&frame=0be283&height=3a4034d1b1ae174f601e&width=7cb60b22b7b
 https://www.cnet.com/a/img/resize/af8eb09fbbe3b311cab2bf493f90af873c5bac67/hub/2021/10/26/e7708564-c5a8-47d0-8c26-56eb5c092af7/attila-tomaschek.png?auto=39fd0&fit=500e9d2&height=73ccc6c1d955641&width=499fe41d1906271d3d79
 https://www.cnet.com/a/img/resize/af8eb09fbbe3b311cab2bf493f90af873c5bac67/hub/2021/10/26/e7708564-c5a8-47d0-8c26-56eb5c092af7/attila-tomaschek.png?auto=c6c51&fit=c175ce0a886b84ca&height=d98e2e&width=f90c0e09b0d6b30544e
 https://www.cnet.com/a/img/resize/b04a4601090df6badc1ddd726f50356b06aff0cc/hub/2025/09/15/cf65e432-5c70-4a0b-a8ff-6eda1651a424/airpods-pro-3-new-tips.jpg?auto=9ef50c1&width=77ad714
@@ -27037,7 +26984,6 @@ https://www.cnet.com/personal-finance/assets/uploads/2023/03/chase.jpg?width=f22
 https://www.cnet.com/personal-finance/banking/chase/
 https://www.cnet.com/personal-finance/banking/reviews/chase/
 https://www.cnet.com/service-worker.js
-https://www.cnet.com/tech/computing/this-dedicated-ai-laptop-from-humain-and-qualcomm-is-like-no-pc-ive-ever-seen-before/
 https://www.cnet.com/tech/gaming/todays-nyt-connections-hints-answers-and-help-for-sept-27-839/
 https://www.cnet.com/tech/gaming/todays-nyt-strands-hints-answers-and-help-for-sept-27-573/
 https://www.cnet.com/tech/gaming/todays-wordle-hints-answer-and-help-for-sept-27-1561/
@@ -27052,7 +26998,6 @@ https://www.cnet.com/tech/services-and-software/hostinger-review/
 https://www.cnet.com/tech/services-and-software/nordvpn-review/
 https://www.cnet.com/tech/services-and-software/pia-vpn-review/
 https://www.cnet.com/tech/services-and-software/protonvpn-review/
-https://www.cnet.com/tech/services-and-software/report-apple-has-developed-an-internal-chatgpt-like-tool-for-testing-siri-features/
 https://www.cnet.com/tech/services-and-software/surfshark-vpn-review/
 https://www.cnet.com/tech/todays-nyt-connections-hints-answers-and-help-for-sept-27-839/
 https://www.cnet.com/tech/todays-nyt-strands-hints-answers-and-help-for-sept-27-573/
@@ -29547,12 +29492,6 @@ https://www.mozilla.org/media/css/m24-root.ce7ca58ed23b.css
 https://www.mozilla.org/media/css/protocol-mozilla.681c9295a062.css
 https://www.mozilla.org/media/img/favicons/mozilla/favicon-196x196.e143075360ea.png
 https://www.mozilla.org/media/img/favicons/mozilla/favicon.d0be64e474b1.ico
-https://www.mozilla.org/media/img/home/2024/ai-gallery/builders-desktop-664.be5a1d87c1f7.jpg
-https://www.mozilla.org/media/img/home/2024/ai-gallery/lumigator-desktop-664.36f7a1afb36d.jpg
-https://www.mozilla.org/media/img/home/2024/ai-gallery/solo-ai-desktop-664.81798f22bd69.jpg
-https://www.mozilla.org/media/img/home/2024/ai-gallery/trustworthy-desktop-1360.50f2d4a89b6a.jpg
-https://www.mozilla.org/media/img/home/2024/ai-gallery/ventures-desktop-1360.2dcfd80e7b62.jpg
-https://www.mozilla.org/media/img/home/2024/ai-gallery/voice-desktop-664.0114fd1660f1.jpg
 https://www.mozilla.org/media/img/home/2024/donate-1450.87d1ed669993.jpg
 https://www.mozilla.org/media/img/home/2024/issues/irl-1450.cb1173316368.jpg
 https://www.mozilla.org/media/img/home/2024/issues/pni-1450.555dc9cc3c2b.jpg
@@ -30510,7 +30449,6 @@ https://www.semrush.com/__static__/webpack/skip_to_content.5269d7bd.js
 https://www.semrush.com/__static__/webpack/speedcurve_lux.5ef83b7e.js
 https://www.semrush.com/jsi18n/
 https://www.semrush.com/static/images/advertising.8937bb4f8a253ba46482.svg
-https://www.semrush.com/static/images/ai.74d305206de22800f6f3.svg
 https://www.semrush.com/static/images/arrow.12607b55654b2945c45c.svg
 https://www.semrush.com/static/images/content.c5b9c681f6a1191a6f6d.svg
 https://www.semrush.com/static/images/enterprise-bg.c8d503b8b3fda8cd66ac.webp
@@ -30758,11 +30696,7 @@ https://www.tomshardware.com/media/shared/img/flags/nosize/AU.svg
 https://www.tomshardware.com/media/shared/img/flags/nosize/CA.svg
 https://www.tomshardware.com/media/shared/img/flags/nosize/GB.svg
 https://www.tomshardware.com/media/shared/img/flags/nosize/US.svg
-https://www.tomshardware.com/tech-industry/artificial-intelligence/ai-bubble-is-worse-than-the-dot-com-crash-that-erased-trillions-economist-warns-overvaluations-could-lead-to-catastrophic-consequences
-https://www.tomshardware.com/tech-industry/artificial-intelligence/amazons-usd8-billion-anthropic-investment-rumors-suggest-it-would-rather-sell-ai-infrastructure-than-compete-with-chatgpt-and-gemini
-https://www.tomshardware.com/tech-industry/artificial-intelligence/openais-significant-investments-raise-more-questions-than-answers-ceo-sam-altman-remains-tight-lipped-about-how-the-company-will-deliver
 https://www.tomshardware.com/tech-industry/bain-says-compute-demand-is-outpacing-capital
-https://www.tomshardware.com/tech-industry/nvidia-promises-its-usd100-billion-openai-deal-wont-impact-gpu-supply-we-will-continue-to-make-every-customer-a-top-priority
 https://www.tomshardware.com/vite/assets/EditInCmsLink/EditInCmsLink.ts-BY_FB_0-.js
 https://www.tomshardware.com/vite/assets/Footer/ccpa-footer-link.ts-B9_pzN11.js
 https://www.tomshardware.com/vite/assets/Footer/gdpr-footer-link.ts-BYKQRecd.js
@@ -30836,9 +30770,6 @@ https://www.uniqlo.com/us/api/commerce/v5/en/status?httpFailure=4c178b30
 https://www.uniqlo.com/us/api/commerce/v5/en/status?httpFailure=79d2edfa
 https://www.uniqlo.com/us/api/commerce/v5/en/status?httpFailure=86a4b84a4c24ce
 https://www.uniqlo.com/us/api/commerce/v5/en/status?httpFailure=be73c7
-https://www.uniqlo.com/us/api/iq-chatbot/en/iq/admin/iqConfigResponse?country=5401f0deaa7f057&page=6f14e23eb9&appType=3b299d7ce00e6e7&brand=f4324aac18b9c7477d7b&randomPattern=f739ba0469ea5456e92&gender=fa8eb8275876c807&category=26436c&subCategory=1c30427aaddd4&productId=ed1c055b4b&additional=cd566b69a8c
-https://www.uniqlo.com/us/api/iq-chatbot/en/iq/admin/iqConfigResponse?country=93f6c91083a&page=f7bf53f6a84f4&appType=f73d5a4455a0107550e7&brand=a998f0ba933b3db3027&randomPattern=9b3e39409&gender=36a4485d&category=8846fa&subCategory=13802d40&productId=2e5d1&additional=b32c9b00de
-https://www.uniqlo.com/us/api/iq-chatbot/en/iq/admin/iqConfigResponse?country=b1c1ba592eba&page=80bc2ca78b6f6&appType=8ac2878c342f9d&brand=eeefb258764f3e5f8a&randomPattern=2e42378889cfc9&gender=3e4b04d282b9c5&category=f38fe9a2388c87e526b&subCategory=58ce26&productId=6394359d964a1348&additional=d19075b15a9512
 https://www.uniqlo.com/us/api/typeahead-proxy/v1/en/trending-words?httpFailure=ba0b9fdf0f4a855
 https://www.uniqlo.com/us/elgnisolqinu.js?async=5a2a426efa1b&seed=03dbad83f&x-i1ysm4mm--z=fa39805b4a286cb0a
 https://www.uniqlo.com/us/elgnisolqinu.js?init=592ead737
@@ -31224,9 +31155,6 @@ https://www.wsj.com/fonts/woffs/retina/RetinaNarr-Medium.woff2
 https://www.wsj.com/fonts/woffs/retina/RetinaNarr-MediumItalic.woff2
 https://www.wsj.com/js/scroll-timeline/637746fa559c3f9d01fcdaf2fcb7e649d18dfc33/scroll-timeline.js
 https://www.wsj.com/static_html_files/bluegrass/2.2.119/bluegrass2.min.js
-https://www.wsj.com/tech/ai/ai-bubble-building-spree-55ee6128?mod=3ba
-https://www.wsj.com/tech/ai/ai-bubble-building-spree-55ee6128?mod=e4b570
-https://www.wsj.com/tech/ai/ai-bubble-building-spree-55ee6128?mod=eafb
 https://www.youtube-nocookie.com/api/stats/atr?ns=447c144baa2f8be5c&el=771e070415ad49d42d36&cpn=54c08&ver=83eeb8a36&cmt=18c8a961242fb9fbf018&fs=cf89316babf31bb&rt=03e5f44cee0993bd&euri=2cf1c&lact=34761b1d965dd715&cl=98515852de3a&mos=a8d5620674c45541&volume=11fea9102bdb&cbrand=9640ee2443b3&cbr=2eaba&cbrver=82cdd5fae0f757f8c&c=d70f5c96ccf&cver=9b2856db40f2&cplayer=596c194925f78&cos=2fc81f39d99&cosver=c4f09b0a8c32eff&cplatform=681440726&epm=50e7a0f7e&hl=ba663598&cr=9a2c55332a7a9eff784&len=cfc8522&fexp=4cd098&muted=64491db13f3&docid=e37c8
 https://www.youtube-nocookie.com/api/stats/atr?ns=7840b11caafd4224&el=5a9bc3616&cpn=e4835d5bb&ver=8aeb4c&cmt=7aa04fe4be19e9426e&fmt=e75c5bdcbba1d5a9&fs=ed9b28c73&rt=e6f80334deff&euri=73804da0cadce2deeb&lact=b2f01fc9b0&cl=5b727b5403d9a65e0d4&mos=881f5c910e&volume=919d368f8d713e962&cbrand=72d7724c5b7b1&cbr=ecbb046&cbrver=f93656680c893116c1d&c=f8cbeedd36e0&cver=d6cda76ce5c2a70e1a2&cplayer=91a09a336c649fe9&cos=6c2a325e6292&cosver=6aacba3fd73c26&cplatform=82f7fef2&autoplay=135be8d3cab&epm=4b1fecdefaf&hl=2c0138cee63c&cr=6316ab154810&len=d9efd0193b44d8ab8d2d&fexp=1645a9264d7176&afmt=e5c4b&muted=65a227a6d0d5fe3&vis=8826392292ea7a2a5d87&docid=b42c0d&ei=09ea15cf212b43a1fa&plid=da02b3e1f16c765&vm=d55d6c
 https://www.youtube-nocookie.com/api/stats/atr?ns=7b78b89199269fd&el=d31cf437d3&cpn=f7a5450d26&ver=4f1db14bb4&cmt=6caecc3c68b0b2d&fs=8dae5b3b99cf82&rt=e3d8b38c1bc6521a&euri=07f0ae469e070&lact=c5d0e1cc74e586cb9612&cl=4b64b36fd9cc&mos=7f8421c0cc8d0bd7dd&volume=0af76&cbrand=8237e2e7785d65f57530&cbr=2ef217d149485db22&cbrver=133a0&c=081d5916c618&cver=e974a935&cplayer=43aa36b752e85759c92&cos=93585e7103bd345f6&cosver=02a5af0d47ecfefa9de&cplatform=4a66950e&epm=2613c&hl=fe65e2f&cr=e7d88fb40317a8&len=4d08ea6c5&fexp=c0132deaf&muted=3fea4af28302&docid=3a03ff59c
@@ -33030,7 +32958,6 @@ https://www.zdnet.com/a/img/resize/2db47413442c3bd8edfc36df979c24f02ead480f/2025
 https://www.zdnet.com/a/img/resize/308991e996cf38a63a76927306c997249d52117b/2025/09/26/150fd7f8-dc95-4b04-af48-120a9c26f20e/hes60-1.jpg?auto=8aa4e3505f5db6253fbb&width=7b4ba2aea1d1ed988af
 https://www.zdnet.com/a/img/resize/31f9d61a82c5a06f21cef5591af016ea82d7a40d/2025/09/24/992b5eec-1ea5-4c3a-af4a-da01c1f21fb9/gettyimages-2193660049.jpg?auto=34675&width=720883a3300d27d9
 https://www.zdnet.com/a/img/resize/34a6b7ceb0d7c2a8667f35766b6bf48d710ee424/2025/09/23/1e024008-2c5b-4fa3-8617-c2639287d587/nespresso-vertuo-next-prime-day.jpg?auto=5d3d0&fit=6827a3&frame=e18f1&height=c8bb2c3fe486&width=712c7f17edbbf9c9e8f
-https://www.zdnet.com/a/img/resize/3a63e4e57d1ed85348afb5c7825a7266608f79e5/2025/09/26/f4997419-fdba-48ae-8c1f-962325110a6d/chatgpt-pulse-updates.jpg?auto=e628b14&width=98e0583949
 https://www.zdnet.com/a/img/resize/3b4b6024e6846067c130d8865817dae5e70aeba4/2024/09/26/5184df47-b9e3-4ab6-b9d4-13bcffa5c028/prime-day-laptop-hero-1.jpg?auto=3bac7544629f&fit=bcd4b4bdba94a&frame=b24a5&height=62d78&width=7e9e40
 https://www.zdnet.com/a/img/resize/3c78717f00f84f418dbcfa1dbdd53ff7e7d9e703/2024/04/26/05669a7f-b926-4bdc-ae70-69b8e9854fd4/acer-aspire-go-15-2.jpg?auto=0c2bd4&fit=ba2ff88160&frame=e826319&height=1568faefee4a71bf0&width=fb56ad0c91497cf3
 https://www.zdnet.com/a/img/resize/4571704f175fccf01cd0de7a7c472308ef6e4f33/2016/08/31/74de94eb-6040-4185-941f-3396a8db41a9/ad-headshot-800x600px.jpg?auto=9dbae8&fit=44b12301fead5eb&frame=ea8a9b081f91f6&height=52c0f0a7cc7f397&width=326d091646f2fc2
@@ -33045,7 +32972,6 @@ https://www.zdnet.com/a/img/resize/6c536e1716e4d5dcc5a8d3ace917b0b6d5f0757b/2022
 https://www.zdnet.com/a/img/resize/7bba8bf0a0e4524d0b14f62fb877ee0e815f7263/2023/05/12/6835195a-fcd2-43b2-918b-8f61bcdb9fd2/lance-31.png?auto=f720f1938696&fit=a22050e62f316d4071&frame=3b71e7a961&height=b8514e&width=2f7bc244c4ec31054
 https://www.zdnet.com/a/img/resize/84b55ffc4fd6bb4488ee3b53e9ad55954be2606e/2025/09/26/150fd7f8-dc95-4b04-af48-120a9c26f20e/hes60-1.jpg?auto=4c23cfca&width=ee832fdfea
 https://www.zdnet.com/a/img/resize/85c79e63b43245621fbba6d0e29173823c472f9e/2022/08/05/c646bb0f-81fb-4b32-97e3-e73a4d0d1f03/taylor-clemons.jpg?auto=afd9e66629&fit=3fbfeb8&frame=5c48b603d147362&height=0451a&width=309a7
-https://www.zdnet.com/a/img/resize/87b216212aea221d7cfbec35d9be55daa6f17668/2025/08/28/3848813c-a2ac-4a89-bf87-51682faa6585/gemini-on-premise.jpg?auto=0dd46391e4e62b2&precrop=ac8f0ee6d77a0c9c00&width=e11eaa780e0056
 https://www.zdnet.com/a/img/resize/8cd59378204ad2e9bf46293f4a1468f3b5bc10a0/2025/07/10/c0b006aa-d83c-4769-8888-3f05c349bed1/samsung-frame-pro-tv-2025-09.jpg?auto=acde41&fit=88c4e44&frame=15755c606d2013a&height=4f9d6b109c7e1&width=8504621139
 https://www.zdnet.com/a/img/resize/8f7dd51af53efc58de2c3beeb229175f2ca19303/2022/08/05/d89921b7-c002-40ef-8401-f002f1a769e9/maria-diaz.jpg?auto=72030490&fit=fb224b&frame=039a9e4e&height=8cc2d&width=dd20a9cac417e1b3
 https://www.zdnet.com/a/img/resize/99dd03bd4117a5286bb24c5dee39fcb8125bf05f/2025/08/11/b48b14e9-2403-4ec4-8739-9a337ba4f865/gettyimages-2220937712.jpg?auto=90a27997b9e39e50&fit=9150c62&frame=e077737f529e&height=96819db2adc6b1&width=850bcaf5ed
@@ -33069,7 +32995,6 @@ https://www.zdnet.com/a/img/resize/db140ad1c1a5bc5531d28ec4471825a2796d3aa5/2025
 https://www.zdnet.com/a/img/resize/dd82eb315f9d8215e5884de99f08e6c9232e2249/2025/09/22/e7fd48c7-2b5d-4f8e-b942-8e7ffba935c5/hisense-u6-prime-day.jpg?auto=6e5a1c&fit=857f5c5805883d5588&frame=688fc1a817c01c30995&height=b4652c&width=b044cfedb7de3a48f9
 https://www.zdnet.com/a/img/resize/df4fff5c55a34a2215b2daf0dab98b849fd82d41/2024/03/13/03ec6ac3-6567-4ef1-8a12-836436dd3785/dsc00055.jpg?auto=702dde4c296234d311&width=463134494
 https://www.zdnet.com/a/img/resize/e27b3953df87b835a77deeeec01f311aa283a5ec/2022/08/05/e2171bd1-84f6-4ca8-9801-2abdeb61a365/steven-vaughan-nichols.jpg?auto=d725394d961&fit=f1692e4cb944e787cd1&frame=798bbe858f9b8&height=f23a8e20747575d&width=342f22
-https://www.zdnet.com/a/img/resize/e957e0cd360cd58fdd034b8bf971fbfe89feeec9/2025/08/13/a908a7d7-dd7b-423a-aff2-cf38f47076d2/gpt-ollama.jpg?auto=1190684659c3776449ae&fit=cb60a49028cf&frame=fca5fab215&height=9e00b3455c&width=18949f72e6e6d3b748
 https://www.zdnet.com/a/img/resize/f3e351f7be5e31d57136a757e553d6ee982fd925/2025/09/25/169bd93c-1a62-41a7-8d0d-13b2d1614eaa/gettyimages-2192356265.jpg?auto=07a2d8d6b4b656b&fit=17c95f0eb0b50102&frame=37780749e5cb9d&height=3ff73dc19d50b1c1a9&width=d3c422de45ee8
 https://www.zdnet.com/a/img/resize/f856f51ebf3ae3e3844f46c2a82e940d6f504589/2025/09/10/dee94d50-5e0e-4742-85d7-c1adf655fb46/iphone-17-pro-max-blue.jpg?auto=dd21038c71d3a7eb7600&fit=078c62f9&frame=f4379a736ec6610650&height=1c25c41f&width=fe2353dee31c790312
 https://www.zdnet.com/a/img/resize/f9bab0aad39baead3841365d27114fc7e3957551/2024/03/07/3d094d04-9c2b-45c9-a4c3-564197027fbd/fullsizerender.jpg?auto=5022184ff36b&fit=7c8228bd&frame=78f0fc29d3753fd9679f&height=586045&width=3ca2fca723
@@ -33118,11 +33043,8 @@ https://www.zdnet.com/article/best-costco-deals-october-prime-day-2025/
 https://www.zdnet.com/article/best-early-amazon-october-prime-day-apple-deals/
 https://www.zdnet.com/article/best-early-amazon-october-prime-day-phone-deals/
 https://www.zdnet.com/article/best-early-walmart-deals-october-prime-day/
-https://www.zdnet.com/article/chatgpt-just-got-several-work-friendly-updates-what-it-can-do-now/
-https://www.zdnet.com/article/chatgpt-pulse-works-overnight-to-produce-personalized-morning-updates-for-you-how-it-works/
 https://www.zdnet.com/article/employees-learn-nothing-from-phishing-security-training-and-this-is-why/
 https://www.zdnet.com/article/ive-reviewed-every-iphone-17-model-and-my-advice-is-something-different-this-year/
-https://www.zdnet.com/article/only-11-of-business-leaders-see-ai-leading-to-major-job-cuts-for-now/
 https://www.zdnet.com/article/save-400-on-the-34-inch-ultragear-oled-gaming-monitor-at-lg/
 https://www.zdnet.com/article/these-xr-glasses-with-a-200-inch-screen-effectively-replaced-my-triple-monitor-setup/
 https://www.zdnet.com/fonts/SuisseIntl/Regular.woff2

@@ -4,7 +4,6 @@
 proton.me
 
 # Login
-auth.openai.com
 accounts.google.com
 login.coinbase.com
 appleid.apple.com
@@ -116,12 +115,6 @@ workos.com
 zitadel.com
 stytch.com
 bunny.net
-
-# OpenAI from here: https://help.openai.com/en/articles/9247338-network-recommendations-for-chatgpt-errors-on-web-and-apps
-ios.chat.openai.com
-ab.chatgpt.com
-oaiusercontent.com
-ws.chatgpt.com
 
 # Issues
 account.booking.com

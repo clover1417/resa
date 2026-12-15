@@ -1094,3 +1094,33 @@ func newTestRequest(t *testing.T, rawURL string, headers http.Header) *http.Requ
 func sameSiteHeaders(dest, referer string) http.Header {
 	return http.Header{"Sec-Fetch-Dest": {dest}, "Sec-Fetch-Site": {"same-site"}, "Referer": {referer}}
 }
+
+func TestPlayerExceptionByReferrer(t *testing.T) {
+	t.Parallel()
+	nr := New()
+	for _, line := range []string{"||localhost/player.js$script", "@@||localhost/player.js$script,domain=lesson.example"} {
+		if _, err := nr.ParseRule(line, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	nr.Compact()
+	for _, tt := range []struct {
+		referrer string
+		blocked  bool
+	}{
+		{"https://lesson.example/", false},
+		{"https://shop.example/", true},
+		{"https://lesson.example.invalid/", true},
+	} {
+		req := newTestRequest(t, "http://localhost:8080/player.js?from=lesson", http.Header{
+			"Sec-Fetch-Dest": {"script"}, "Referer": {tt.referrer},
+		})
+		applied, blocked, _ := nr.ModifyReq(req)
+		if blocked != tt.blocked {
+			t.Errorf("referrer=%s: blocked=%t, want %t", tt.referrer, blocked, tt.blocked)
+		}
+		if blocked && (len(applied) != 1 || applied[0].RawRule != "||localhost/player.js$script") {
+			t.Errorf("unexpected rule in Activity: %v", applied)
+		}
+	}
+}

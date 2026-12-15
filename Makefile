@@ -1,17 +1,32 @@
 .PHONY: all core ui test ui-shots install
 VERSION ?= $(shell git describe --always --dirty 2>/dev/null || echo local)
 PREFIX ?= $(HOME)/.local
+ENGINE ?= go
+CORE_TAGS = prod
+
+ifeq ($(ENGINE),rust)
+  CORE_TAGS += rustmatcher
+  TEST_TAGS = -tags rustmatcher -count=1
+  MATCHER = matcher
+else ifneq ($(ENGINE),go)
+  $(error ENGINE must be go or rust)
+endif
 all: core ui
 
-core:
-	go build -tags prod -ldflags "-s -w -X github.com/clover1417/rei/internal/config.Version=$(VERSION)" -o build/bin/rei-core ./cmd/rei-core
+.PHONY: matcher
+matcher:
+	CARGO_TARGET_DIR="$(CURDIR)/build/matcher" cargo build --locked --release --manifest-path matcher/Cargo.toml
+
+core: $(MATCHER)
+	go build -tags "$(CORE_TAGS)" -ldflags "-s -w -X github.com/clover1417/rei/internal/config.Version=$(VERSION)" -o build/bin/rei-core ./cmd/rei-core
 
 ui:
 	cmake -S ui -B build/ui -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="$(CURDIR)/build/bin"
 	cmake --build build/ui
 
 test: all
-	scripts/isolated go test ./...
+	$(if $(MATCHER),CARGO_TARGET_DIR="$(CURDIR)/build/matcher" cargo test --locked --manifest-path matcher/Cargo.toml)
+	scripts/isolated go test $(TEST_TAGS) ./...
 	scripts/isolated python3 tests/e2e.py
 	scripts/isolated python3 tests/e2e.py migration zen
 	scripts/isolated python3 tests/e2e.py migration zen-qt
