@@ -17,7 +17,7 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/clover1417/rei/internal/routing"
+	"github.com/clover1417/resa/internal/routing"
 )
 
 func TestSwitchingResolverUsesNewDNSOnSameClient(t *testing.T) {
@@ -295,9 +295,9 @@ func TestUpstreamPathsUseResolver(t *testing.T) {
 }
 
 // TestUnfilteredPathsUseOSResolver sends each kind of upstream connection for traffic
-// Rei doesn't filter to a name that only the OS resolver knows. A fake stands in for
+// Resa doesn't filter to a name that only the OS resolver knows. A fake stands in for
 // the OS resolver, so the test doesn't depend on the machine's DNS. A path that dials
-// through p.dial asks the resolver chosen for Rei, which knows no names, and fails.
+// through p.dial asks the resolver chosen for Resa, which knows no names, and fails.
 func TestUnfilteredPathsUseOSResolver(t *testing.T) {
 	t.Parallel()
 
@@ -313,7 +313,7 @@ func TestUnfilteredPathsUseOSResolver(t *testing.T) {
 	proxyAddr := serveTestProxy(t, p)
 
 	if _, err := p.dial(t.Context(), "tcp", target); err == nil {
-		t.Fatal("p.dial succeeded, want the resolver chosen for Rei to fail it")
+		t.Fatal("p.dial succeeded, want the resolver chosen for Resa to fail it")
 	}
 
 	t.Run("plain request", func(t *testing.T) {

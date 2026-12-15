@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/clover1417/rei/internal/httprewrite"
+	"github.com/clover1417/resa/internal/httprewrite"
 	"github.com/spyzhov/ajson"
 )
 

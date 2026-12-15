@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/andybalholm/brotli"
-	"github.com/clover1417/rei/internal/httprewrite"
+	"github.com/clover1417/resa/internal/httprewrite"
 )
 
 // The tests in this file check the lists of idle decoders, which are package-level state, so they don't

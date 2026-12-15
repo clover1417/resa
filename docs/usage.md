@@ -1,14 +1,14 @@
 ## Turn on protection
 
-Click the red lever in **Overview** or press **Ctrl+Space**. Wait for **Protection is on**. On first use, Rei downloads your lists and may ask to install a root certificate so it can inspect HTTPS locally. Apps need to use the system proxy.
+Click the red lever in **Overview** or press **Ctrl+Space**. Wait for **Protection is on**. On first use, Resa downloads your lists and may ask to install a root certificate so it can inspect HTTPS locally. Apps need to use the system proxy.
 
 ## What blocked the player?
 
 In this recording I gave a test page one script. Then I blocked it. The giveaway is **My rules** at the bottom of the request details.
 
-![Watch Rei block player.js, show the matching rule and let the next request through](rei-demo.gif)
+![Watch Resa block player.js, show the matching rule and let the next request through](resa-demo.gif)
 
-Click the **Blocked** counter to open **Activity**. Search for the host or process and open the red row. If the rule is yours, edit it in **Rules** (**Ctrl+4**) and reload the page. Rei saves as you type.
+Click the **Blocked** counter to open **Activity**. Search for the host or process and open the red row. If the rule is yours, edit it in **Rules** (**Ctrl+4**) and reload the page. Resa saves as you type.
 
 **Allow domain** adds a permanent exception. For example, `@@||media.example.org^` covers that host and its subdomains on every site. Delete the line to undo it. See **Rules > Help** to allow a single script on one site.
 
@@ -18,7 +18,7 @@ The **Allow** button on a block page is temporary. Turn protection off and back 
 
 Clear **Blocked only**. On a web.dev lesson, search for `codepen.io`, reload and scroll to the demo. The browser may wait until the frame is visible to fetch it.
 
-**Allowed** means Rei let the request through. If the connection failed, open **Technical details** in the frame and choose **Retry**. If the player appeared and then vanished, check the element hiding rules in **Rules**.
+**Allowed** means Resa let the request through. If the connection failed, open **Technical details** in the frame and choose **Retry**. If the player appeared and then vanished, check the element hiding rules in **Rules**.
 
 ## Nothing in Activity?
 
@@ -28,7 +28,7 @@ Try a fresh request. Paste this into **Rules** on its own line:
 ||example.org^$document
 ```
 
-Open `https://example.org/?rei-check` in your browser. Look for **Blocked by Rei**, then delete the line and reload. If Activity is still empty, clear the search and check **Settings > App routing** and your browser's proxy settings.
+Open `https://example.org/?resa-check` in your browser. Look for **Blocked by Resa**, then delete the line and reload. If Activity is still empty, clear the search and check **Settings > App routing** and your browser's proxy settings.
 
 ## Change filter lists
 
@@ -40,7 +40,7 @@ Use **Add list** for a subscription URL. A **Trusted** list can run JavaScript i
 
 **One app:** In **Settings > App routing**, choose **Filter all apps except selected** and **Add app**. Select the executable shown under **Path** in Activity. Reconnect the app. With **Filter only selected apps**, an empty selection leaves every app unfiltered.
 
-**One host:** If an app rejects Rei's certificate, turn protection off. In **Settings > Proxy settings > Ignored hosts**, enter a hostname such as `service.example.org` on its own line. Leave out the scheme and path. Turn protection back on. Apps using Rei's proxy script will connect directly to that host.
+**One host:** If an app rejects Resa's certificate, turn protection off. In **Settings > Proxy settings > Ignored hosts**, enter a hostname such as `service.example.org` on its own line. Leave out the scheme and path. Turn protection back on. Apps using Resa's proxy script will connect directly to that host.
 
 **Internal DNS:** If a work hostname stops resolving, add it under **Settings > Encrypted DNS > Domains that use system DNS**. Other names still use your chosen provider.
 
@@ -54,6 +54,6 @@ In **Settings > Show custom picture**, choose a WebP, GIF or PNG for **When on**
 
 ## Quit or remove the certificate
 
-Closing the window leaves Rei running if you have a system tray. **Ctrl+Q** stops the proxy and quits.
+Closing the window leaves Resa running if you have a system tray. **Ctrl+Q** stops the proxy and quits.
 
-To remove the root certificate, turn protection off and choose **Settings > Local certificate > Uninstall CA**. If Rei has closed, run `rei-core --uninstall-ca` from the installation directory. On Linux, browsers with separate NSS databases may need `certutil`.
+To remove the root certificate, turn protection off and choose **Settings > Local certificate > Uninstall CA**. If Resa has closed, run `resa-core --uninstall-ca` from the installation directory. On Linux, browsers with separate NSS databases may need `certutil`.

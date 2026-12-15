@@ -5,7 +5,7 @@
   },
   "blockPage": {
     "title": "Request blocked",
-    "heading": "Blocked by Rei",
+    "heading": "Blocked by Resa",
     "rule": "Rule:",
     "filterList": "Filter list:",
     "allow": "Allow"
@@ -19,7 +19,7 @@
     },
     "notFound": {
       "title": "Server not found",
-      "message": "Rei couldn't find a server at this address. Check the address for typos, or try again in a moment."
+      "message": "Resa couldn't find a server at this address. Check the address for typos, or try again in a moment."
     },
     "refused": {
       "title": "Connection refused",
@@ -31,15 +31,15 @@
     },
     "tls": {
       "title": "Secure connection failed",
-      "message": "Rei couldn't establish a secure connection to this site. Retrying may reconnect without Rei's filtering for this site."
+      "message": "Resa couldn't establish a secure connection to this site. Retrying may reconnect without Resa's filtering for this site."
     },
     "unreachable": {
       "title": "This site can't be reached",
-      "message": "Rei couldn't reach the server. Check your connection, or try again in a moment."
+      "message": "Resa couldn't reach the server. Check your connection, or try again in a moment."
     },
     "internal": {
       "title": "Something went wrong",
-      "message": "Rei hit an internal error while processing this page. Retrying might help."
+      "message": "Resa hit an internal error while processing this page. Retrying might help."
     }
   }
 }

@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "rei-matcher"
+name = "resa-matcher"
 version = "0.1.0"

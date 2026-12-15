@@ -1,6 +1,6 @@
 package exceptionrule
 
-import "github.com/clover1417/rei/internal/networkrules/rule"
+import "github.com/clover1417/resa/internal/networkrules/rule"
 
 type ExceptionRule struct {
 	rule.Rule

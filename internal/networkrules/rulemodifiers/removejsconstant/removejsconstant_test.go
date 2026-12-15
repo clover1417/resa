@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/clover1417/rei/internal/networkrules/rulemodifiers/removejsconstant"
+	"github.com/clover1417/resa/internal/networkrules/rulemodifiers/removejsconstant"
 )
 
 func TestModifyResEncodings(t *testing.T) {

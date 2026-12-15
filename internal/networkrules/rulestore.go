@@ -6,7 +6,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/clover1417/rei/internal/trimslice"
+	"github.com/clover1417/resa/internal/trimslice"
 )
 
 // ruleStore matches URLs against ad-block style patterns with associated data.

@@ -9,7 +9,7 @@ import (
 
 func TestEnableReplacesUpstreamLauncher(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("REI_EXEC_PATH", "/home/user/My Apps/rei")
+	t.Setenv("RESA_EXEC_PATH", "/home/user/My Apps/resa")
 	p, err := getDesktopPath()
 	if err != nil {
 		t.Fatal(err)
@@ -29,7 +29,7 @@ func TestEnableReplacesUpstreamLauncher(t *testing.T) {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(p)
-	if err != nil || !strings.Contains(string(data), `Exec="/home/user/My Apps/rei" --start --hidden`) {
+	if err != nil || !strings.Contains(string(data), `Exec="/home/user/My Apps/resa" --start --hidden`) {
 		t.Fatalf("entry=%q err=%v", data, err)
 	}
 	if on, err := m.IsEnabled(); err != nil || !on {
@@ -46,23 +46,23 @@ func TestAutostartChecksDesktopEntry(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(p), 0700); err != nil {
 		t.Fatal(err)
 	}
-	const command = "Exec=/bin/rei --start --hidden"
+	const command = "Exec=/bin/resa --start --hidden"
 	tests := []struct {
 		name        string
 		path        string
 		entry       string
 		wantEnabled bool
 	}{
-		{"unquoted path", "/bin/rei", command, true},
-		{"unquoted space", "/My Apps/rei", "Exec=/My Apps/rei --start --hidden", false},
-		{"missing flags", "/bin/rei", "Exec=/bin/rei", false},
-		{"disabled", "/bin/rei", command + "\nHidden=true", false},
-		{"disabled in gnome", "/bin/rei", command + "\nX-GNOME-Autostart-enabled=false", false},
-		{"desktop action", "/bin/rei", "[Desktop Action Show]\n" + command, false},
+		{"unquoted path", "/bin/resa", command, true},
+		{"unquoted space", "/My Apps/resa", "Exec=/My Apps/resa --start --hidden", false},
+		{"missing flags", "/bin/resa", "Exec=/bin/resa", false},
+		{"disabled", "/bin/resa", command + "\nHidden=true", false},
+		{"disabled in gnome", "/bin/resa", command + "\nX-GNOME-Autostart-enabled=false", false},
+		{"desktop action", "/bin/resa", "[Desktop Action Show]\n" + command, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Setenv("REI_EXEC_PATH", tt.path)
+			t.Setenv("RESA_EXEC_PATH", tt.path)
 			data := "[Desktop Entry]\n" + tt.entry + "\n"
 			if err := os.WriteFile(p, []byte(data), 0600); err != nil {
 				t.Fatal(err)

@@ -1,45 +1,46 @@
-.PHONY: all core ui test ui-shots install
+.PHONY: all core ui test ui-shots install install-cli matcher
 VERSION ?= $(shell git describe --always --dirty 2>/dev/null || echo local)
 PREFIX ?= $(HOME)/.local
-ENGINE ?= go
-CORE_TAGS = prod
+export CARGO_TARGET_DIR := $(CURDIR)/build/native
+export RESA_VERSION := $(VERSION)
+CARGO_FLAGS = --manifest-path core/Cargo.toml --release --locked
 
-ifeq ($(ENGINE),rust)
-  CORE_TAGS += rustmatcher
-  TEST_TAGS = -tags rustmatcher -count=1
-  MATCHER = matcher
-else ifneq ($(ENGINE),go)
-  $(error ENGINE must be go or rust)
-endif
 all: core ui
 
-.PHONY: matcher
+core:
+	cargo build $(CARGO_FLAGS) --bin resa --bin resa-core
+	install -Dm755 build/native/release/resa-core build/bin/resa-core
+	install -Dm755 build/native/release/resa build/bin/resa
+
+# The old hybrid is used only by the comparison harness.
 matcher:
 	CARGO_TARGET_DIR="$(CURDIR)/build/matcher" cargo build --locked --release --manifest-path matcher/Cargo.toml
-
-core: $(MATCHER)
-	go build -tags "$(CORE_TAGS)" -ldflags "-s -w -X github.com/clover1417/rei/internal/config.Version=$(VERSION)" -o build/bin/rei-core ./cmd/rei-core
 
 ui:
 	cmake -S ui -B build/ui -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="$(CURDIR)/build/bin"
 	cmake --build build/ui
 
 test: all
-	$(if $(MATCHER),CARGO_TARGET_DIR="$(CURDIR)/build/matcher" cargo test --locked --manifest-path matcher/Cargo.toml)
-	scripts/isolated go test $(TEST_TAGS) ./...
+	cargo test $(CARGO_FLAGS)
+	cargo test --locked --manifest-path matcher/Cargo.toml
 	scripts/isolated python3 tests/e2e.py
+	scripts/isolated python3 tests/terminal.py
 	scripts/isolated python3 tests/e2e.py migration zen
 	scripts/isolated python3 tests/e2e.py migration zen-qt
-	scripts/isolated build/bin/rei-ui-test --no-tray
-	scripts/isolated build/bin/rei-ui-test --bad-config
-	scripts/isolated build/bin/rei-ui-test
+	scripts/isolated python3 tests/e2e.py migration rei
+	scripts/isolated build/bin/resa-ui-test --no-tray
+	scripts/isolated build/bin/resa-ui-test --bad-config
+	scripts/isolated build/bin/resa-ui-test
 
 ui-shots: ui
-	scripts/isolated build/bin/rei-ui-test --shots "$(CURDIR)/build/shots"
+	scripts/isolated build/bin/resa-ui-test --shots "$(CURDIR)/build/shots"
 
-install: all
-	install -Dm755 build/bin/rei-core "$(PREFIX)/bin/rei-core"
-	install -Dm755 build/bin/rei "$(PREFIX)/bin/rei"
-	install -Dm644 assets/rei/app.svg "$(PREFIX)/share/icons/hicolor/scalable/apps/rei.svg"
+install-cli: core
+	install -Dm755 build/bin/resa-core "$(PREFIX)/bin/resa-core"
+	install -Dm755 build/bin/resa "$(PREFIX)/bin/resa"
+
+install: install-cli ui
+	install -Dm755 build/bin/resa-desktop "$(PREFIX)/bin/resa-desktop"
+	install -Dm644 assets/resa/app.svg "$(PREFIX)/share/icons/hicolor/scalable/apps/resa.svg"
 	install -d "$(PREFIX)/share/applications"
-	sed 's|@BINDIR@|$(PREFIX)/bin|g' ui/rei.desktop.in > "$(PREFIX)/share/applications/rei.desktop"
+	sed 's|@BINDIR@|$(PREFIX)/bin|g' ui/resa.desktop.in > "$(PREFIX)/share/applications/resa.desktop"

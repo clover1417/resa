@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/clover1417/rei/internal/networkrules"
+	"github.com/clover1417/resa/internal/networkrules"
 )
 
 // scripts/compare-matcher runs this corpus against both revisions. No URL
@@ -99,41 +99,84 @@ func measureDecisions(t *testing.T, nr *networkrules.NetworkRules, samples []str
 	h := sha256.New()
 	metrics := os.Getenv("MATCH_METRICS")
 	var before usage
+	var corpus *bufio.Writer
+	if name := os.Getenv("RESA_CORPUS_OUT"); name != "" {
+		dest, err := os.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer dest.Close()
+		corpus = bufio.NewWriter(dest)
+		defer corpus.Flush()
+	}
+	var reader *bufio.Scanner
+	if name := os.Getenv("RESA_CORPUS"); name != "" {
+		src, err := os.Open(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer src.Close()
+		reader = bufio.NewScanner(src)
+		samples = nil
+	}
 	if metrics != "" {
 		debug.FreeOSMemory()
 		before = readUsage(t)
 	}
 	for i := range total {
-		sample := samples[i*7919%len(samples)]
-		switch i % 10 {
-		case 0, 1, 2:
-			sample = fixed[(i/10)%len(fixed)]
-		case 3:
-			sample = "static." + sample
-		case 4:
-			sample = "example.test/path/" + sample
-		case 5:
-			sample = "example.test/?next=" + sample
-		case 6:
-			sample += ".invalid"
-		case 7:
-			sample += "-extra"
-		case 8:
-			sample += ":8080"
-		}
-		u, err := url.Parse("https://" + sample + "/?track=a&ref=b&ok=1")
-		if err != nil {
-			u = &url.URL{Scheme: "https", Host: "example.test", Path: "/" + sample}
-		}
-		req := &http.Request{Method: "GET", URL: u, Header: make(http.Header)}
-		req.Header.Set("Sec-Fetch-Dest", []string{"script", "image", "document", "empty"}[(i/7)%4])
-		req.Header.Set("Referer", "https://site.example/")
-		if i%3 == 0 {
-			req.Header.Set("Sec-Fetch-User", "?1")
-			req.Header.Set("Sec-Fetch-Mode", "navigate")
-		}
-		if i%11 == 0 {
-			req.Method = "POST"
+		var req *http.Request
+		if reader != nil {
+			if !reader.Scan() {
+				t.Fatal("incomplete corpus")
+			}
+			row := strings.Split(reader.Text(), "\t")
+			u, err := url.Parse(row[1])
+			if err != nil {
+				t.Fatal(err)
+			}
+			req = &http.Request{Method: row[0], URL: u, Header: make(http.Header)}
+			req.Header.Set("Sec-Fetch-Dest", row[2])
+			req.Header.Set("Referer", row[4])
+			if row[3] != "" {
+				req.Header.Set("Sec-Fetch-User", row[3])
+				req.Header.Set("Sec-Fetch-Mode", "navigate")
+			}
+		} else {
+			sample := samples[i*7919%len(samples)]
+			switch i % 10 {
+			case 0, 1, 2:
+				sample = fixed[(i/10)%len(fixed)]
+			case 3:
+				sample = "static." + sample
+			case 4:
+				sample = "example.test/path/" + sample
+			case 5:
+				sample = "example.test/?next=" + sample
+			case 6:
+				sample += ".invalid"
+			case 7:
+				sample += "-extra"
+			case 8:
+				sample += ":8080"
+			}
+			u, err := url.Parse("https://" + sample + "/?track=a&ref=b&ok=1")
+			if err != nil {
+				u = &url.URL{Scheme: "https", Host: "example.test", Path: "/" + sample}
+			}
+			req = &http.Request{Method: "GET", URL: u, Header: make(http.Header)}
+			req.Header.Set("Sec-Fetch-Dest", []string{"script", "image", "document", "empty"}[(i/7)%4])
+			req.Header.Set("Referer", "https://site.example/")
+			if i%3 == 0 {
+				req.Header.Set("Sec-Fetch-User", "?1")
+				req.Header.Set("Sec-Fetch-Mode", "navigate")
+			}
+			if i%11 == 0 {
+				req.Method = "POST"
+			}
+			if corpus != nil {
+				fmt.Fprintln(corpus, strings.Join([]string{req.Method, req.URL.String(), req.Header.Get("Sec-Fetch-Dest"), req.Header.Get("Sec-Fetch-User"), req.Referer()}, "\t"))
+				continue
+			}
 		}
 		io.WriteString(h, req.Method+" "+req.URL.String()+" "+req.Header.Get("Sec-Fetch-Dest")+" "+req.Header.Get("Sec-Fetch-User")+" "+req.Referer()+"\n")
 		start := time.Now()
@@ -173,6 +216,9 @@ func measureDecisions(t *testing.T, nr *networkrules.NetworkRules, samples []str
 		if err = os.WriteFile(metrics, data, 0600); err != nil {
 			t.Fatal(err)
 		}
+	}
+	if corpus != nil {
+		return
 	}
 	if blocks == 0 || redirects == 0 {
 		t.Fatal("missing decision class")

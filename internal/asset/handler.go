@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/clover1417/rei/internal/redacted"
+	"github.com/clover1417/resa/internal/redacted"
 )
 
 // Handler serves injected page assets. It is mounted on the proxy under

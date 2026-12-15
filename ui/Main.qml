@@ -5,7 +5,7 @@ import QtCore as Core
 
 ApplicationWindow {
     id: win
-    title: "Rei"
+    title: "Resa"
     width: 1024
     height: 720
     minimumWidth: 480

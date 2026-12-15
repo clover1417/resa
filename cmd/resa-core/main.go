@@ -10,15 +10,15 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/clover1417/rei/internal/app"
-	"github.com/clover1417/rei/internal/config"
-	"github.com/clover1417/rei/internal/logger"
-	"github.com/clover1417/rei/internal/sysproxy"
+	"github.com/clover1417/resa/internal/app"
+	"github.com/clover1417/resa/internal/config"
+	"github.com/clover1417/resa/internal/logger"
+	"github.com/clover1417/resa/internal/sysproxy"
 )
 
 func main() {
 	start := flag.Bool("start", false, "Start filtering immediately")
-	uninstall := flag.Bool("uninstall-ca", false, "Remove Rei's certificate and exit")
+	uninstall := flag.Bool("uninstall-ca", false, "Remove Resa's certificate and exit")
 	flag.Parse()
 	if err := run(*start, *uninstall); err != nil {
 		log.Print(err)

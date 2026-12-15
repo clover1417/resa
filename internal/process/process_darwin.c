@@ -154,7 +154,7 @@ int find_process_name_by_pid(pid_t pid, char *buf, size_t buflen) {
 }
 
 // responsibility_get_pid_responsible_for_pid is private, and a macOS release may
-// remove it. It is looked up at run time so that Rei still starts without it:
+// remove it. It is looked up at run time so that Resa still starts without it:
 // a direct reference would stop the app from launching.
 static pid_t (*responsible_pid_fn)(pid_t);
 static pthread_once_t responsible_pid_once = PTHREAD_ONCE_INIT;

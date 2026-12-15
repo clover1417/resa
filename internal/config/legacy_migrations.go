@@ -11,8 +11,8 @@ import (
 	"strings"
 
 	"github.com/blang/semver"
-	"github.com/clover1417/rei/internal/autostart"
-	"github.com/clover1417/rei/internal/constants"
+	"github.com/clover1417/resa/internal/autostart"
+	"github.com/clover1417/resa/internal/constants"
 )
 
 type legacyMigration struct {

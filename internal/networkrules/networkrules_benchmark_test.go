@@ -19,7 +19,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/clover1417/rei/internal/networkrules"
+	"github.com/clover1417/resa/internal/networkrules"
 )
 
 func BenchmarkModifyReq(b *testing.B) {
@@ -127,7 +127,7 @@ func syntheticRules() []string {
 		rules = append(rules, rule)
 	}
 	// They also have a few rules with a bare "*" pattern, which match every URL.
-	// These are the ones Rei parses.
+	// These are the ones Resa parses.
 	return append(rules,
 		"*$ping,third-party",
 		"*$third-party,domain=adblock.turtlecute.org",

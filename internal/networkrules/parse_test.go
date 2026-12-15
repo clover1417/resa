@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/clover1417/rei/internal/networkrules/rule"
+	"github.com/clover1417/resa/internal/networkrules/rule"
 )
 
 func TestParseRuleParts(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/clover1417/rei/internal/config"
+	"github.com/clover1417/resa/internal/config"
 )
 
 func TestPolicyRoute(t *testing.T) {

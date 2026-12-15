@@ -1,12 +1,12 @@
 [package]
-name = "rei-matcher"
+name = "resa-matcher"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
 publish = false
 
 [lib]
-crate-type = ["staticlib"]
+crate-type = ["staticlib","rlib"]
 
 [profile.release]
 codegen-units = 1

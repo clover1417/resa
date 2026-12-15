@@ -1,9 +1,7 @@
 #!/bin/bash
 set -eu
 if [ "$#" -eq 0 ]; then
-    work=$(mktemp -d)
-    trap 'rm -rf -- "$work"' EXIT
-    go build -tags prod -ldflags "-s -w -X github.com/clover1417/rei/internal/config.Version=measurement" -o "$work/rei-core" ./cmd/rei-core
-    set -- "$work/rei-core"
+    make core
+    set -- build/bin/resa-core
 fi
 scripts/isolated python3 tests/e2e.py memory "$@"

@@ -10,7 +10,7 @@
 
 WindowProcess::WindowProcess(Bridge &b) : bridge(b) {
     control.setSocketOptions(QLocalServer::UserAccessOption);
-    const auto name = "rei-" + QUuid::createUuid().toString(QUuid::Id128);
+    const auto name = "resa-" + QUuid::createUuid().toString(QUuid::Id128);
 #ifdef Q_OS_UNIX
     const auto address =
         QDir(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation)).filePath(name);
@@ -90,7 +90,7 @@ void WindowProcess::show() {
         if (peer && peer->state() == QLocalSocket::ConnectedState)
             peer->write("show\n");
     } else {
-        child.start(executable("rei"),
+        child.start(executable("resa"),
                     {"--window", control.fullServerName()});
     }
 }

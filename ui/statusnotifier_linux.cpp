@@ -217,9 +217,9 @@ public:
 
     QString category() const { return "ApplicationStatus"; }
 
-    QString id() const { return "rei"; }
+    QString id() const { return "resa"; }
 
-    QString title() const { return "Rei"; }
+    QString title() const { return "Resa"; }
 
     QString status() const { return "Active"; }
 

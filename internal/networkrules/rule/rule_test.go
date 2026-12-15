@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/clover1417/rei/internal/networkrules/contenttype"
-	"github.com/clover1417/rei/internal/networkrules/rulemodifiers"
+	"github.com/clover1417/resa/internal/networkrules/contenttype"
+	"github.com/clover1417/resa/internal/networkrules/rulemodifiers"
 )
 
 func TestParseModifiers(t *testing.T) {

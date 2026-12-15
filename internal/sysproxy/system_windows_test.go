@@ -79,7 +79,7 @@ func TestClearPACChecksOwnership(t *testing.T) {
 
 func scratchKey(t *testing.T) registry.Key {
 	t.Helper()
-	name := fmt.Sprintf("Software\\ReiTest-%d-%d-%s", os.Getpid(), time.Now().UnixNano(), t.Name())
+	name := fmt.Sprintf("Software\\ResaTest-%d-%d-%s", os.Getpid(), time.Now().UnixNano(), t.Name())
 	k, existing, err := registry.CreateKey(registry.CURRENT_USER, name, registry.QUERY_VALUE|registry.SET_VALUE)
 	if err != nil || existing {
 		t.Fatalf("create temporary test key: existing = %t, err = %v", existing, err)

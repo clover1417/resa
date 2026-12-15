@@ -5,8 +5,8 @@ import (
 	"slices"
 	"unicode/utf8"
 
-	"github.com/clover1417/rei/internal/networkrules/rule"
-	"github.com/clover1417/rei/internal/networkrules/rulemodifiers"
+	"github.com/clover1417/resa/internal/networkrules/rule"
+	"github.com/clover1417/resa/internal/networkrules/rulemodifiers"
 )
 
 // Patternless removal rules can number in the thousands. Index their necessary

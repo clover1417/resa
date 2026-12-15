@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/clover1417/rei/internal/autostart"
+	"github.com/clover1417/resa/internal/autostart"
 )
 
 // ImportProfile runs under the core's instance lock. Publish config.json last:

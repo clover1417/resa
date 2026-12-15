@@ -3,7 +3,7 @@ package hostmatch_test
 import (
 	"testing"
 
-	"github.com/clover1417/rei/internal/hostmatch"
+	"github.com/clover1417/resa/internal/hostmatch"
 )
 
 func TestHostMatcherPublic(t *testing.T) {

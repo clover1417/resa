@@ -2,7 +2,7 @@
 
 package networkrules
 
-import "github.com/clover1417/rei/internal/ruletree"
+import "github.com/clover1417/resa/internal/ruletree"
 
 type maskTree[T comparable] = ruletree.Tree[T]
 

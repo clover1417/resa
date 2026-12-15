@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import Rei 1.0
+import Resa 1.0
 
 ListView {
     id: view

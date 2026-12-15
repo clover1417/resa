@@ -1,5 +1,5 @@
 /* eslint-disable no-console */
-const PRODUCT_NAME = 'Rei';
+const PRODUCT_NAME = 'Resa';
 
 export function createLogger(scriptletName: string) {
   return {

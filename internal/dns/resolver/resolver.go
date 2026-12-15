@@ -9,7 +9,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/clover1417/rei/internal/dns/doh"
+	"github.com/clover1417/resa/internal/dns/doh"
 	"golang.org/x/net/dns/dnsmessage"
 )
 

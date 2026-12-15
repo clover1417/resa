@@ -14,10 +14,10 @@ import (
 	"testing/iotest"
 	"time"
 
-	"github.com/clover1417/rei/internal/filterliststore"
-	"github.com/clover1417/rei/internal/networkrules"
-	"github.com/clover1417/rei/internal/networkrules/rule"
-	"github.com/clover1417/rei/internal/process"
+	"github.com/clover1417/resa/internal/filterliststore"
+	"github.com/clover1417/resa/internal/networkrules"
+	"github.com/clover1417/resa/internal/networkrules/rule"
+	"github.com/clover1417/resa/internal/process"
 )
 
 func TestAddURLThreadsCtxAndModeToEveryFetch(t *testing.T) {

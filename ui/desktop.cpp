@@ -34,7 +34,7 @@ Desktop::Desktop(Bridge &b, std::function<bool()> available, WindowProcess *host
     connect(&bridge, &Bridge::statusChanged, this, &Desktop::updateTray);
     connect(&bridge, &Bridge::message, this, [this](const QString &msg, bool error) {
         if (!scene && (!process || !process->running()) && error && tray.isVisible())
-            tray.showMessage("Rei", msg, QSystemTrayIcon::Warning);
+            tray.showMessage("Resa", msg, QSystemTrayIcon::Warning);
     });
     updateTray();
     if (QGuiApplication::platformName() != "offscreen")
@@ -52,7 +52,7 @@ void Desktop::updateTray() {
     toggleAction->setText(bridge.text(phase == "off" ? "startStopButton.start" : "startStopButton.stop"));
     toggleAction->setEnabled(bridge.connected() && phase != "stopping");
     const auto status = bridge.connected() ? "qt." + phase : "qt.connecting";
-    tray.setToolTip(bridge.startupError().isEmpty() ? "Rei: " + bridge.text(status)
+    tray.setToolTip(bridge.startupError().isEmpty() ? "Resa: " + bridge.text(status)
                                                     : bridge.startupError());
     quitAction->setText(bridge.text("qt.quit"));
 }
@@ -63,9 +63,9 @@ void Desktop::show() {
         return;
     }
     if (!engine) {
-        static const auto recordsType = qmlRegisterType<Records>("Rei", 1, 0, "Records");
+        static const auto recordsType = qmlRegisterType<Records>("Resa", 1, 0, "Records");
         Q_UNUSED(recordsType)
-        static const auto colors = qmlRegisterType<RuleColors>("Rei", 1, 0, "RuleColors");
+        static const auto colors = qmlRegisterType<RuleColors>("Resa", 1, 0, "RuleColors");
         Q_UNUSED(colors)
         engine = new QQmlApplicationEngine(this);
         engine->addImageProvider("skyline", new Skyline);

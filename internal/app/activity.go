@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"strings"
 
-	nrule "github.com/clover1417/rei/internal/networkrules/rule"
-	"github.com/clover1417/rei/internal/process"
+	nrule "github.com/clover1417/resa/internal/networkrules/rule"
+	"github.com/clover1417/resa/internal/process"
 )
 
 type filterEventKind string

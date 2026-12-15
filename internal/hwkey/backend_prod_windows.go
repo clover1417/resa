@@ -12,7 +12,7 @@ const (
 	providerName = "Microsoft Platform Crypto Provider"
 
 	// probeKeyName names the throwaway key Available creates and deletes.
-	probeKeyName = "Rei hardware key probe"
+	probeKeyName = "Resa hardware key probe"
 )
 
 func available() error {

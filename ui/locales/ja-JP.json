@@ -14,22 +14,22 @@
       "restart": "再起動",
       "restartFailed": "アプリの再起動に失敗しました: {{error}}",
       "restarting": "再起動しています...",
-      "updateAvailable": "Rei の新しいバージョンが利用可能です。"
+      "updateAvailable": "Resa の新しいバージョンが利用可能です。"
     }
   },
   "appRoutingSettings": {
     "addApp": "アプリを追加",
     "allowlistMode": "選択したアプリのみをフィルタリング",
     "blocklistMode": "選択したアプリ以外はすべてフィルタリング",
-    "description": "Rei がフィルタリングするアプリを選択してください。",
-    "emptyAllowlistWarning": "アプリが選択されていません。Rei はどの通信もフィルタリングしません。",
+    "description": "Resa がフィルタリングするアプリを選択してください。",
+    "emptyAllowlistWarning": "アプリが選択されていません。Resa はどの通信もフィルタリングしません。",
     "label": "アプリのルーティング",
     "removeApp": "アプリを削除",
     "saveError": "アプリのルーティング設定の保存に失敗しました: {{error}}",
     "selectError": "アプリの選択に失敗しました: {{error}}"
   },
   "autoStartSwitch": {
-    "description": "ログイン時に Rei を自動起動します",
+    "description": "ログイン時に Resa を自動起動します",
     "disableError": "自動起動の無効化に失敗しました: {{error}}",
     "enableError": "自動起動の有効化に失敗しました: {{error}}",
     "label": "自動起動"
@@ -54,9 +54,9 @@
     "label": "暗号化 DNS",
     "off": "オフ",
     "saveError": "DNS 設定の保存に失敗しました: {{error}}",
-    "statusFailing": "暗号化 DNS が動作していません。Rei は一時的にシステムの DNS を使用しています。",
-    "statusNoIPv4": "このコンピューターには IPv4 接続がないため、Rei はシステムの DNS を使用しています。",
-    "statusVPN": "VPN または別の DNS アプリが DNS を管理しているため、Rei はシステムの DNS を使用しています。",
+    "statusFailing": "暗号化 DNS が動作していません。Resa は一時的にシステムの DNS を使用しています。",
+    "statusNoIPv4": "このコンピューターには IPv4 接続がないため、Resa はシステムの DNS を使用しています。",
+    "statusVPN": "VPN または別の DNS アプリが DNS を管理しているため、Resa はシステムの DNS を使用しています。",
     "systemDomainsDescription": "職場や学校、ローカルのネットワーク上のサイトが開けない場合にのみ必要です。ネットワークや VPN が設定したドメインは、すでにシステムの DNS を使用しています。",
     "systemDomainsHelper": "1 行に 1 つのドメインを入力してください。",
     "systemDomainsLabel": "システムの DNS を使うドメイン"
@@ -122,14 +122,14 @@
       "skip": "紹介をスキップ"
     },
     "connect": {
-      "caNote": "初回起動時、Rei はローカルのルート CA 証明書のインストールを求めることがあります。これにより HTTPS フィルタリングが有効になり、Rei はすべてのサイトで広告やトラッカーをブロックできます。処理はすべてローカルで完結します。<strong>データがデバイスの外に送られることはありません</strong>。<br />技術的な詳細は GitHub をご覧ください。",
-      "description": "準備はできました。「開始」を押して Rei の包括的なネットワーク保護を有効にしてください。",
+      "caNote": "初回起動時、Resa はローカルのルート CA 証明書のインストールを求めることがあります。これにより HTTPS フィルタリングが有効になり、Resa はすべてのサイトで広告やトラッカーをブロックできます。処理はすべてローカルで完結します。<strong>データがデバイスの外に送られることはありません</strong>。<br />技術的な詳細は GitHub をご覧ください。",
+      "description": "準備はできました。「開始」を押して Resa の包括的なネットワーク保護を有効にしてください。",
       "donateText": "また、以下からのご支援もご検討ください:",
       "socialText": "よろしければ、SNS もご覧ください:",
       "title": "準備完了！"
     },
     "filterLists": {
-      "description": "広告ブロックとプライバシー保護を有効にするために、Rei は<strong>フィルターリスト</strong>を使用します。あとからアプリ内で設定することもできます。",
+      "description": "広告ブロックとプライバシー保護を有効にするために、Resa は<strong>フィルターリスト</strong>を使用します。あとからアプリ内で設定することもできます。",
       "recommendation": "お使いの地域に基づき、以下のフィルターリストを有効にすることをおすすめします:",
       "title": "フィルターリスト"
     },
@@ -140,7 +140,7 @@
     },
     "welcome": {
       "description": "言語を選択してください:",
-      "title": "Rei へようこそ！"
+      "title": "Resa へようこそ！"
     }
   },
   "pacPortInput": {
@@ -185,9 +185,9 @@
       "errorMessage": "CA のアンインストールに失敗しました: {{error}}",
       "reasons": {
         "malfunctioning": "CA のインストールが正常に動作していないと思われる場合。たとえば、HTTPS サイト閲覧時にブラウザーエラーが出る、または他のアプリがインターネットに接続できないといった症状です。",
-        "uninstall": "Rei を完全にアンインストールしたい場合。"
+        "uninstall": "Resa を完全にアンインストールしたい場合。"
       },
-      "reinstallInfo": "Rei をもう一度起動すると、新しい CA がインストールされます。",
+      "reinstallInfo": "Resa をもう一度起動すると、新しい CA がインストールされます。",
       "stopProxyTooltip": "CA をアンインストールするにはプロキシを停止してください",
       "successMessage": "CA のアンインストールに成功しました",
       "uninstallButton": "CA をアンインストール",
@@ -197,7 +197,7 @@
     "caKeyStorage": {
       "cancel": "キャンセル",
       "confirm": "再生成",
-      "confirmBody": "鍵の保管場所を変更するには、新しい認証局（CA）を作成する必要があります。Rei は現在の CA を今すぐアンインストールし、次回の起動時に新しい CA をインストールします。そのため、システムの許可を求めるダイアログがもう一度表示されます。",
+      "confirmBody": "鍵の保管場所を変更するには、新しい認証局（CA）を作成する必要があります。Resa は現在の CA を今すぐアンインストールし、次回の起動時に新しい CA をインストールします。そのため、システムの許可を求めるダイアログがもう一度表示されます。",
       "confirmTitle": "CA を再生成してもよろしいですか？",
       "descriptionMacOS": "CA の秘密鍵をこの Mac の Secure Enclave に保管します。マルウェアであってもデバイスの外にコピーすることはできません。",
       "descriptionWindows": "CA の秘密鍵をこの PC の TPM に保管します。マルウェアであってもデバイスの外にコピーすることはできません。",
@@ -225,13 +225,13 @@
     },
     "updates": {
       "automaticUpdates": "更新を自動的にダウンロード",
-      "description": "有効にすると、Rei は更新を自動的に確認します",
+      "description": "有効にすると、Resa は更新を自動的に確認します",
       "disableError": "自動更新の無効化に失敗しました: {{error}}",
       "enableError": "自動更新の有効化に失敗しました: {{error}}"
     }
   },
   "startStopButton": {
-    "caSystemTrustUnavailableGuide": "このデバイスにはシステム証明書ストアが見つからなかったため（NixOS でよくあります）、Rei の CA 証明書はブラウザーの証明書データベースにのみ追加されました。他のアプリケーションでは証明書エラーが表示される場合があります。<br />詳しくは<guide-link>こちらのガイド</guide-link>をご覧ください。",
+    "caSystemTrustUnavailableGuide": "このデバイスにはシステム証明書ストアが見つからなかったため（NixOS でよくあります）、Resa の CA 証明書はブラウザーの証明書データベースにのみ追加されました。他のアプリケーションでは証明書エラーが表示される場合があります。<br />詳しくは<guide-link>こちらのガイド</guide-link>をご覧ください。",
     "start": "開始",
     "startError": "プロキシの開始に失敗しました: {{error}}",
     "stop": "停止",

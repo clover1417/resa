@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/clover1417/rei/internal/routing"
+	"github.com/clover1417/resa/internal/routing"
 )
 
 // These tests bind real ports and are deliberately not parallel: parallel runs

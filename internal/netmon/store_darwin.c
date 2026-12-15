@@ -9,7 +9,7 @@
 
 #include "_cgo_export.h"
 
-#define STORE_NAME CFSTR("Rei network monitor")
+#define STORE_NAME CFSTR("Resa network monitor")
 #define COUNT(array) ((CFIndex)(sizeof(array) / sizeof((array)[0])))
 
 struct watch {
@@ -72,7 +72,7 @@ void *netmon_watch(uintptr_t handle) {
 	if (patterns) CFRelease(patterns);
 	if (!set) goto fail;
 
-	w->queue = dispatch_queue_create("com.github.clover1417.rei.netmon", DISPATCH_QUEUE_SERIAL);
+	w->queue = dispatch_queue_create("com.github.clover1417.resa.netmon", DISPATCH_QUEUE_SERIAL);
 	if (!w->queue) goto fail;
 	if (!SCDynamicStoreSetDispatchQueue(w->store, w->queue)) goto fail;
 	return w;

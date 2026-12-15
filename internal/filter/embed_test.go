@@ -7,16 +7,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/clover1417/rei/internal/asset"
-	"github.com/clover1417/rei/internal/filterliststore"
-	"github.com/clover1417/rei/internal/networkrules"
-	"github.com/clover1417/rei/internal/process"
+	"github.com/clover1417/resa/internal/asset"
+	"github.com/clover1417/resa/internal/filterliststore"
+	"github.com/clover1417/resa/internal/networkrules"
+	"github.com/clover1417/resa/internal/process"
 )
 
 func TestDocumentHidingExceptions(t *testing.T) {
 	t.Parallel()
 
-	engine, err := asset.NewEngine("rei.test")
+	engine, err := asset.NewEngine("resa.test")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ codepen.io,other.test,example.org#$#.ad-slot {height:0}
 	}
 	f.Finalize()
 	handler := asset.NewHandler(engine)
-	links := regexp.MustCompile(`href="(https://rei\.test/[^"]+)"`)
+	links := regexp.MustCompile(`href="(https://resa\.test/[^"]+)"`)
 	tests := []struct {
 		name, target                           string
 		wantGeneric, wantSpecific, wantBlocked bool
@@ -154,7 +154,7 @@ func TestMediaAndTrackingOnTheSameSite(t *testing.T) {
 ||player.example/pixel^$image
 ||tracker.example^
 ||malware.example^$all`
-	engine, err := asset.NewEngine("rei.test")
+	engine, err := asset.NewEngine("resa.test")
 	if err != nil {
 		t.Fatal(err)
 	}

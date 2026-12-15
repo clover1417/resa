@@ -5,8 +5,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/clover1417/rei/internal/networkrules/exceptionrule"
-	"github.com/clover1417/rei/internal/networkrules/rule"
+	"github.com/clover1417/resa/internal/networkrules/exceptionrule"
+	"github.com/clover1417/resa/internal/networkrules/rule"
 )
 
 var (

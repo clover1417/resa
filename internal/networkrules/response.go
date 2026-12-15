@@ -8,9 +8,9 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/clover1417/rei/internal/i18n"
-	"github.com/clover1417/rei/internal/networkrules/rule"
-	"github.com/clover1417/rei/internal/pagestyle"
+	"github.com/clover1417/resa/internal/i18n"
+	"github.com/clover1417/resa/internal/networkrules/rule"
+	"github.com/clover1417/resa/internal/pagestyle"
 )
 
 // CreateBlockResponse creates a response for a blocked request.

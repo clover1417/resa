@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/clover1417/rei/internal/filterliststore/diskcache"
+	"github.com/clover1417/resa/internal/filterliststore/diskcache"
 )
 
 const (

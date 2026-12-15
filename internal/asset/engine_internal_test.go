@@ -83,7 +83,7 @@ func TestExceptionWithIDSelectorCancelsGenericRule(t *testing.T) {
 func newTestEngine(t *testing.T) *Engine {
 	t.Helper()
 
-	e, err := NewEngine("rei.test")
+	e, err := NewEngine("resa.test")
 	if err != nil {
 		t.Fatalf("NewEngine: %v", err)
 	}

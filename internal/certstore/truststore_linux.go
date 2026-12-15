@@ -63,7 +63,7 @@ const (
 	// caFolderName defines the name of the folder where the root CA certificate and key are stored.
 	caFolderName = "certs"
 	// systemTrustFilename is the name of the file that contains the system trust settings.
-	systemTrustFilename = "rei-rootCA"
+	systemTrustFilename = "resa-rootCA"
 	// hardwareKeyName is unused: Linux has no hardware key support yet, so the store always
 	// keeps the key on disk.
 	hardwareKeyName = ""

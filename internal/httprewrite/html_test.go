@@ -11,7 +11,7 @@ import (
 	"testing"
 	"unicode/utf16"
 
-	"github.com/clover1417/rei/internal/httprewrite"
+	"github.com/clover1417/resa/internal/httprewrite"
 )
 
 func TestAppendHTMLHeadContentsPublic(t *testing.T) {
@@ -85,7 +85,7 @@ func TestAppendHTMLHeadContentsPublic(t *testing.T) {
 func TestAppendHTMLHeadContentsKeepsEncoding(t *testing.T) {
 	t.Parallel()
 
-	const injection = `<script src="https://local.rei.invalid/a.js"></script>`
+	const injection = `<script src="https://local.resa.invalid/a.js"></script>`
 	// Pushes whatever follows past the first 1024 bytes, where browsers stop looking for <meta charset>.
 	padding := "<!--" + strings.Repeat("x", 1100) + "-->"
 	gbkText := "\xd6\xd0\xce\xc4"       // "中文"
@@ -161,7 +161,7 @@ func TestAppendHTMLHeadContentsConvertsUTF16(t *testing.T) {
 	t.Parallel()
 
 	const (
-		injection = `<script src="https://local.rei.invalid/a.js"></script>`
+		injection = `<script src="https://local.resa.invalid/a.js"></script>`
 		head      = `<html><head><title>中文 😀</title>`
 		body      = `<body>中文 😀</body></html>`
 	)

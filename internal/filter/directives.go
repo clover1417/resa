@@ -6,25 +6,25 @@ import (
 	"strings"
 )
 
-// declared reports whether Rei identifies as the given product or platform in
+// declared reports whether Resa identifies as the given product or platform in
 // !#if conditions.
 //
-// Rei declares adguard, which every AdGuard product declares. Lists use it to
-// guard rules in AdGuard syntax, which Rei parses: the Polish list, for one,
+// Resa declares adguard, which every AdGuard product declares. Lists use it to
+// guard rules in AdGuard syntax, which Resa parses: the Polish list, for one,
 // includes its AdGuard supplement under !#if adguard.
 //
-// Rei declares no platform. Lists mostly use these to swap rules for platforms
+// Resa declares no platform. Lists mostly use these to swap rules for platforms
 // with small rule budgets (iOS, Safari, Android content blocker), often trading
 // a cosmetic fix for an allowlist entry that lets the ads load. AdGuard's
-// desktop apps filter through a proxy as Rei does, but the rules written for
+// desktop apps filter through a proxy as Resa does, but the rules written for
 // them mostly need $redirect, $replace or HTML filtering. Declaring as one
-// would also drop the browser-extension rules that Rei can run. Revisit once
+// would also drop the browser-extension rules that Resa can run. Revisit once
 // those features exist.
 //
 // The AdGuard Base and Spyware lists are loaded differently: their unbuilt
 // versions mark platform rules with !+ PLATFORM hints, which only AdGuard's
-// compiler applies, so Rei has to load one of AdGuard's compiled builds. It
-// loads the one for the Windows app, trading a few extension rules Rei can run
+// compiler applies, so Resa has to load one of AdGuard's compiled builds. It
+// loads the one for the Windows app, trading a few extension rules Resa can run
 // today for the desktop rules it will run once it has the features above; see
 // the v0.27.0 config migration.
 func declared(id string) bool { return id == "adguard" }
@@ -32,7 +32,7 @@ func declared(id string) bool { return id == "adguard" }
 // directives applies the !#if/!#else/!#endif blocks of one list stream.
 //
 // !+ PLATFORM hints are left as comments. Only AdGuard's compiler applies
-// them, and Rei loads AdGuard's lists already built for its Windows app.
+// them, and Resa loads AdGuard's lists already built for its Windows app.
 type directives struct {
 	// appliedBlocks counts the open !#if blocks whose lines apply.
 	// skippedBlocks counts the rest: the outermost open block whose branch is

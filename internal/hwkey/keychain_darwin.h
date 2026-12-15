@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 // Thin C layer over the macOS Security framework for an ECDSA P-256 signing key. With
-// REI_SECURE_ENCLAVE defined the key lives in the Secure Enclave; without it, it is a software
+// RESA_SECURE_ENCLAVE defined the key lives in the Secure Enclave; without it, it is a software
 // key in the login keychain.
 //
 // Every function returns 0 on success. On failure it returns a non-zero status: the OSStatus

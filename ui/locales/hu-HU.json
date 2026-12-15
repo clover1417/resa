@@ -14,22 +14,22 @@
       "restart": "Újraindítás",
       "restartFailed": "Nem sikerült újraindítani az alkalmazást: {{error}}",
       "restarting": "Újraindítás...",
-      "updateAvailable": "Elérhető a Rei új verziója."
+      "updateAvailable": "Elérhető a Resa új verziója."
     }
   },
   "appRoutingSettings": {
     "addApp": "Alkalmazás hozzáadása",
     "allowlistMode": "Csak a kiválasztott alkalmazások szűrése",
     "blocklistMode": "Minden alkalmazás szűrése, kivéve a kiválasztottakat",
-    "description": "Válaszd ki, mely alkalmazásokat szűrje a Rei.",
-    "emptyAllowlistWarning": "Nincs kiválasztott alkalmazás. A Rei semmilyen forgalmat nem szűr.",
+    "description": "Válaszd ki, mely alkalmazásokat szűrje a Resa.",
+    "emptyAllowlistWarning": "Nincs kiválasztott alkalmazás. A Resa semmilyen forgalmat nem szűr.",
     "label": "Alkalmazások útválasztása",
     "removeApp": "Alkalmazás eltávolítása",
     "saveError": "Nem sikerült menteni az útválasztási beállításokat: {{error}}",
     "selectError": "Nem sikerült kiválasztani az alkalmazást: {{error}}"
   },
   "autoStartSwitch": {
-    "description": "A Rei automatikus indítása bejelentkezéskor",
+    "description": "A Resa automatikus indítása bejelentkezéskor",
     "disableError": "Nem sikerült kikapcsolni az automatikus indítást: {{error}}",
     "enableError": "Nem sikerült bekapcsolni az automatikus indítást: {{error}}",
     "label": "Automatikus indítás"
@@ -54,9 +54,9 @@
     "label": "Titkosított DNS",
     "off": "Ki",
     "saveError": "Nem sikerült menteni a DNS-beállításokat: {{error}}",
-    "statusFailing": "A titkosított DNS nem működik. A Rei egyelőre a rendszer DNS-ét használja.",
-    "statusNoIPv4": "Ennek a számítógépnek nincs IPv4-kapcsolata, ezért a Rei a rendszer DNS-ét használja.",
-    "statusVPN": "A DNS-t VPN vagy másik DNS-alkalmazás kezeli, ezért a Rei a rendszer DNS-ét használja.",
+    "statusFailing": "A titkosított DNS nem működik. A Resa egyelőre a rendszer DNS-ét használja.",
+    "statusNoIPv4": "Ennek a számítógépnek nincs IPv4-kapcsolata, ezért a Resa a rendszer DNS-ét használja.",
+    "statusVPN": "A DNS-t VPN vagy másik DNS-alkalmazás kezeli, ezért a Resa a rendszer DNS-ét használja.",
     "systemDomainsDescription": "Csak akkor kell, ha egy munkahelyi, iskolai vagy helyi hálózaton lévő oldal nem töltődik be. A hálózatod vagy VPN-ed által beállított domainek eleve a rendszer DNS-ét használják.",
     "systemDomainsHelper": "Soronként egy domaint adj meg.",
     "systemDomainsLabel": "A rendszer DNS-ét használó domainek"
@@ -122,14 +122,14 @@
       "skip": "Bemutató kihagyása"
     },
     "connect": {
-      "caNote": "Első indításkor a Rei kérheti egy helyi főtanúsítvány (root CA) telepítését. Ez teszi lehetővé a HTTPS-szűrést, így a Rei minden oldalon blokkolhatja a hirdetéseket és nyomkövetőket. Minden helyben történik – <strong>semmilyen adat nem hagyja el az eszközödet</strong>.<br />A részletes technikai leírást megtalálod a GitHubon.",
-      "description": "Minden készen áll. Nyomd meg az „Indítás” gombot a Rei átfogó hálózati védelmének bekapcsolásához.",
+      "caNote": "Első indításkor a Resa kérheti egy helyi főtanúsítvány (root CA) telepítését. Ez teszi lehetővé a HTTPS-szűrést, így a Resa minden oldalon blokkolhatja a hirdetéseket és nyomkövetőket. Minden helyben történik – <strong>semmilyen adat nem hagyja el az eszközödet</strong>.<br />A részletes technikai leírást megtalálod a GitHubon.",
+      "description": "Minden készen áll. Nyomd meg az „Indítás” gombot a Resa átfogó hálózati védelmének bekapcsolásához.",
       "donateText": "És fontold meg a támogatást itt:",
       "socialText": "Ha szeretnéd, nézd meg a közösségi oldalainkat:",
       "title": "Kész is!"
     },
     "filterLists": {
-      "description": "A hirdetésblokkoláshoz és az adatvédelemhez a Rei <strong>szűrőlistákat</strong> használ. Ezeket később az alkalmazásban is beállíthatod.",
+      "description": "A hirdetésblokkoláshoz és az adatvédelemhez a Resa <strong>szűrőlistákat</strong> használ. Ezeket később az alkalmazásban is beállíthatod.",
       "recommendation": "A területi beállításaid alapján a következő szűrőlisták bekapcsolását javasoljuk:",
       "title": "Szűrőlisták"
     },
@@ -140,7 +140,7 @@
     },
     "welcome": {
       "description": "Válaszd ki a nyelvet:",
-      "title": "Üdvözöl a Rei!"
+      "title": "Üdvözöl a Resa!"
     }
   },
   "pacPortInput": {
@@ -185,9 +185,9 @@
       "errorMessage": "Nem sikerült eltávolítani a CA-t: {{error}}",
       "reasons": {
         "malfunctioning": "Úgy gondolod, hogy a CA telepítése hibás. Ez megjelenhet böngészőhibaként HTTPS-oldalak látogatásakor, vagy úgy, hogy más alkalmazások nem tudnak csatlakozni az internethez.",
-        "uninstall": "Teljesen el szeretnéd távolítani a Reit."
+        "uninstall": "Teljesen el szeretnéd távolítani a Resát."
       },
-      "reinstallInfo": "Ha újra elindítod a Reit, új CA települ.",
+      "reinstallInfo": "Ha újra elindítod a Resát, új CA települ.",
       "stopProxyTooltip": "Állítsd le a proxyt a CA eltávolításához",
       "successMessage": "CA sikeresen eltávolítva",
       "uninstallButton": "CA eltávolítása",
@@ -197,7 +197,7 @@
     "caKeyStorage": {
       "cancel": "Mégse",
       "confirm": "Újragenerálás",
-      "confirmBody": "A kulcs tárolási helyének módosítása új tanúsítványkiadó létrehozásával jár. A Rei most eltávolítja a jelenlegi CA-t, és a következő indításkor újat telepít, így még egyszer megjelenik a rendszer engedélykérése.",
+      "confirmBody": "A kulcs tárolási helyének módosítása új tanúsítványkiadó létrehozásával jár. A Resa most eltávolítja a jelenlegi CA-t, és a következő indításkor újat telepít, így még egyszer megjelenik a rendszer engedélykérése.",
       "confirmTitle": "Újragenerálod a CA-t?",
       "descriptionMacOS": "Bekapcsolt állapotban a CA privát kulcsa a Mac Secure Enclave-jében tárolódik, így nem másolható le az eszközről, még kártevő által sem.",
       "descriptionWindows": "Bekapcsolt állapotban a CA privát kulcsa a számítógép TPM-jében tárolódik, így nem másolható le az eszközről, még kártevő által sem.",
@@ -225,13 +225,13 @@
     },
     "updates": {
       "automaticUpdates": "Frissítések automatikus letöltése",
-      "description": "Ha be van kapcsolva, a Rei automatikusan keres frissítéseket",
+      "description": "Ha be van kapcsolva, a Resa automatikusan keres frissítéseket",
       "disableError": "Nem sikerült kikapcsolni az automatikus frissítést: {{error}}",
       "enableError": "Nem sikerült bekapcsolni az automatikus frissítést: {{error}}"
     }
   },
   "startStopButton": {
-    "caSystemTrustUnavailableGuide": "Ezen az eszközön nem található rendszerszintű tanúsítványtár (NixOS-en gyakori), ezért a Rei CA-ja csak a böngészők tanúsítványadatbázisaiba került. Más alkalmazások tanúsítványhibát jelezhetnek.<br />A részletekért lásd <guide-link>ezt az útmutatót</guide-link>.",
+    "caSystemTrustUnavailableGuide": "Ezen az eszközön nem található rendszerszintű tanúsítványtár (NixOS-en gyakori), ezért a Resa CA-ja csak a böngészők tanúsítványadatbázisaiba került. Más alkalmazások tanúsítványhibát jelezhetnek.<br />A részletekért lásd <guide-link>ezt az útmutatót</guide-link>.",
     "start": "Indítás",
     "startError": "Nem sikerült elindítani a proxyt: {{error}}",
     "stop": "Leállítás",

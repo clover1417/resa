@@ -99,7 +99,7 @@ fn lookup(arena: Arena, rows: &[Literal], starts: &[u32], s: &[u8], out: &mut [u
 /// The Go caller owns disjoint row and directory storage and supplies a valid
 /// kind and a key of at least four bytes for each literal.
 #[no_mangle]
-pub unsafe extern "C" fn rei_freeze_literals(
+pub unsafe extern "C" fn resa_freeze_literals(
     text: *const u8,
     len: usize,
     bounds: *const Bounds,
@@ -123,7 +123,7 @@ pub unsafe extern "C" fn rei_freeze_literals(
 /// All input buffers are immutable and belong to one frozen generation. The
 /// caller provides a disjoint output buffer of cap entries.
 #[no_mangle]
-pub unsafe extern "C" fn rei_literals(
+pub unsafe extern "C" fn resa_literals(
     text: *const u8,
     len: usize,
     bounds: *const Bounds,
@@ -147,4 +147,64 @@ pub unsafe extern "C" fn rei_literals(
         slice::from_raw_parts(url, size),
         slice::from_raw_parts_mut(out, cap),
     )
+}
+
+#[derive(Default)]
+pub(super) struct Table {
+    rows: Vec<Literal>,
+    starts: Vec<u32>,
+    ids: Vec<(u32, u32)>,
+}
+impl Table {
+    fn arena(text: &[u8]) -> Arena<'_> {
+        Arena {
+            text,
+            bounds: &[Bounds { lead: 0, tail: 0 }, Bounds { lead: 2, tail: 1 }],
+        }
+    }
+    pub(super) fn insert(&mut self, id: u32, offset: u32, pattern: &str) -> bool {
+        let domain = pattern.starts_with("||") && pattern.ends_with('^');
+        let key = if domain {
+            &pattern[2..pattern.len() - 1]
+        } else {
+            pattern
+        };
+        if key.len() < 4 || pattern.len() > u16::MAX as usize || key.contains(['|', '^', '*']) {
+            return false;
+        }
+        self.rows.push(Literal {
+            offset,
+            len: pattern.len() as u16,
+            kind: domain as u16,
+            parent: 0,
+        });
+        self.ids.push((offset, id));
+        true
+    }
+    pub(super) fn freeze(&mut self, text: &[u8]) {
+        self.rows.shrink_to_fit();
+        self.ids.shrink_to_fit();
+        self.starts = vec![0; (self.rows.len() / 2).next_power_of_two() + 1];
+        build(Self::arena(text), &mut self.rows, &mut self.starts);
+    }
+    pub(super) fn find(&self, text: &[u8], s: &[u8], out: &mut Vec<u32>) {
+        if self.rows.is_empty() {
+            return;
+        }
+        let mut local = [0; 16];
+        let mut heap;
+        let mut n = lookup(Self::arena(text), &self.rows, &self.starts, s, &mut local);
+        let ids = if n <= local.len() {
+            &local[..n]
+        } else {
+            heap = vec![0; n.min(self.rows.len())];
+            n = lookup(Self::arena(text), &self.rows, &self.starts, s, &mut heap);
+            &heap[..n]
+        };
+        for &i in ids {
+            let off = self.rows[i as usize].offset;
+            let at = self.ids.binary_search_by_key(&off, |r| r.0).unwrap();
+            out.push(self.ids[at].1)
+        }
+    }
 }

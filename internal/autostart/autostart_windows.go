@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/clover1417/rei/internal/constants"
+	"github.com/clover1417/resa/internal/constants"
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )

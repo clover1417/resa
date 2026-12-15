@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/clover1417/rei/internal/constants"
+	"github.com/clover1417/resa/internal/constants"
 )
 
 func TestMigrationV0220RemovesStaleAntiAdblockList(t *testing.T) {

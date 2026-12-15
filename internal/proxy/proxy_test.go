@@ -24,8 +24,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/clover1417/rei/internal/process"
-	"github.com/clover1417/rei/internal/routing"
+	"github.com/clover1417/resa/internal/process"
+	"github.com/clover1417/resa/internal/routing"
 )
 
 // TestNetDialerIsBounded pins the property every outbound path leans on: the shared
@@ -883,7 +883,7 @@ func (f *cnameFilter) HandleCNAMEs(_ *http.Request, cnames func() []string, _ pr
 const blockedBody = "blocked by test filter"
 
 // blockEverythingFilter blocks every request with a canned response, standing in
-// for a filter list rule that happens to match Rei's own assets.
+// for a filter list rule that happens to match Resa's own assets.
 type blockEverythingFilter struct {
 	noopFilter
 }

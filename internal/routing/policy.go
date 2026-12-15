@@ -1,4 +1,4 @@
-// Package routing provides [Policy], which decides how Rei routes each app's
+// Package routing provides [Policy], which decides how Resa routes each app's
 // traffic.
 package routing
 
@@ -8,19 +8,19 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/clover1417/rei/internal/config"
+	"github.com/clover1417/resa/internal/config"
 )
 
-// Route says how Rei handles traffic from a process. The zero value is
+// Route says how Resa handles traffic from a process. The zero value is
 // [Filter].
 type Route int
 
 const (
-	// Filter sends traffic through Rei's filters.
+	// Filter sends traffic through Resa's filters.
 	Filter Route = iota
-	// Tunnel passes traffic through Rei's proxy unchanged.
+	// Tunnel passes traffic through Resa's proxy unchanged.
 	Tunnel
-	// Direct sends traffic around Rei. Only the PAC server can do that, when
+	// Direct sends traffic around Resa. Only the PAC server can do that, when
 	// a process fetches the PAC script. Traffic that reaches the proxy anyway,
 	// from a cached script or an app pointed at the proxy by hand, is tunnelled.
 	Direct
@@ -40,7 +40,7 @@ func (r Route) String() string {
 	}
 }
 
-// Policy decides how Rei routes traffic from each process.
+// Policy decides how Resa routes traffic from each process.
 //
 // Policy is immutable after construction and safe to use concurrently as a
 // callback.
@@ -66,9 +66,9 @@ func NewPolicy(routing config.RoutingConfig) *Policy {
 }
 
 // Route returns the route for traffic from processPath. An empty path stands
-// for a process Rei couldn't identify.
+// for a process Resa couldn't identify.
 //
-// Apps that Rei doesn't filter are only sent Direct when no app it filters can
+// Apps that Resa doesn't filter are only sent Direct when no app it filters can
 // be affected. The process that fetches the PAC script often does so for many
 // apps:
 //   - on macOS, CFNetworkAgent fetches and caches it for every app that uses
@@ -77,7 +77,7 @@ func NewPolicy(routing config.RoutingConfig) *Policy {
 //     use WinHTTP, such as PowerShell;
 //   - on GNOME, glib-pacrunner does the same for GLib apps.
 //
-// A direct script handed to one would send all its apps around Rei. Rei can't
+// A direct script handed to one would send all its apps around Resa. Resa can't
 // identify CFNetworkAgent, which runs as root, or the WinHTTP service, which
 // runs as LocalService. It can identify glib-pacrunner, but it can't reliably
 // tell a shared fetcher from an app that fetches the script for itself. So:
@@ -87,7 +87,7 @@ func NewPolicy(routing config.RoutingConfig) *Policy {
 //     Chrome, are sent Direct.
 //   - In allowlist mode, a selected app is filtered and everything else is
 //     tunnelled, because the fetcher's apps must reach the proxy for the
-//     selected ones to be filtered. With no app selected, Rei filters nothing,
+//     selected ones to be filtered. With no app selected, Resa filters nothing,
 //     so everything goes Direct.
 func (p *Policy) Route(processPath string) Route {
 	selected := p.matches(normalisePath(processPath))
@@ -111,7 +111,7 @@ func (p *Policy) Route(processPath string) Route {
 
 func (p *Policy) addPath(path string) {
 	path = normalisePath(path)
-	// An empty entry would select every process Rei can't identify, shared PAC
+	// An empty entry would select every process Resa can't identify, shared PAC
 	// fetchers included, and blocklist mode would then send them all direct.
 	if path == "" {
 		return

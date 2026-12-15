@@ -15,7 +15,7 @@ Keep the first line. Replace the broad `@@||localhost^` exception with the secon
 @@||localhost/player.js$script,domain=lesson.example
 ```
 
-The first rule blocks the script. The second starts with `@@` and makes an exception for the referring site. In the recording the shop gets **403** and the lesson gets **200**. The `?from=` labels help you tell the requests apart. Rei uses the referrer to decide.
+The first rule blocks the script. The second starts with `@@` and makes an exception for the referring site. In the recording the shop gets **403** and the lesson gets **200**. The `?from=` labels help you tell the requests apart. Resa uses the referrer to decide.
 
 For your own player, use the host and path from **Activity**. Check **Referer** in the details. If the blocked resource is the frame itself, use `subdocument`:
 
@@ -59,4 +59,4 @@ A leading `!` comments out a line. Future me rarely remembers which video broke.
 ||media.example.org/ads/
 ```
 
-Rei supports part of the syntax in the [AdGuard filter manual](https://adguard.com/kb/general/ad-filtering/create-own-filters/) and the [Adblock Plus cheat sheet](https://adblockplus.org/filter-cheatsheet).
+Resa supports part of the syntax in the [AdGuard filter manual](https://adguard.com/kb/general/ad-filtering/create-own-filters/) and the [Adblock Plus cheat sheet](https://adblockplus.org/filter-cheatsheet).

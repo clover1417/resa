@@ -11,7 +11,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/clover1417/rei/internal/httprewrite"
+	"github.com/clover1417/resa/internal/httprewrite"
 	"golang.org/x/net/html"
 )
 

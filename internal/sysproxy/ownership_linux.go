@@ -74,7 +74,7 @@ func readPair(get func(string) ([]byte, error), key, urlKey string) (string, str
 	return strings.Trim(strings.TrimSpace(string(mode)), "'"), strings.Trim(strings.TrimSpace(string(u)), "'"), nil
 }
 
-// Recover only removes a Rei PAC after an explicit connection refusal.
+// Recover only removes a Resa PAC after an explicit connection refusal.
 // On startup a live peer is harmless; before starting it is a conflict.
 func Recover(starting bool) error {
 	var errs []error
@@ -93,12 +93,12 @@ func Recover(starting bool) error {
 		case err == nil:
 			c.Close()
 			if starting {
-				return fmt.Errorf("%s system proxy already points to another live Rei instance at %s; stop it first", d.name, match[1])
+				return fmt.Errorf("%s system proxy already points to another live Resa instance at %s; stop it first", d.name, match[1])
 			}
 		case errors.Is(err, syscall.ECONNREFUSED):
 			errs = append(errs, d.settingsError(d.clear()))
 		default:
-			errs = append(errs, fmt.Errorf("check Rei PAC: %w", err))
+			errs = append(errs, fmt.Errorf("check Resa PAC: %w", err))
 		}
 	}
 	return errors.Join(errs...)

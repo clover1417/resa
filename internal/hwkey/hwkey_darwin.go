@@ -204,7 +204,7 @@ func secError(op string, ret C.int, errBuf []byte) error {
 	text := fmt.Sprintf("%s: %s: %s", backendName, op, detail)
 	if code == errSecMissingEntitlement {
 		// Only a build without the provisioning profile gets here, which is a packaging bug.
-		text += ". This build of Rei cannot use the Secure Enclave"
+		text += ". This build of Resa cannot use the Secure Enclave"
 	}
 	return &statusError{msg: text, notFound: code == errSecItemNotFound}
 }

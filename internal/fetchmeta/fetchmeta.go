@@ -9,7 +9,7 @@ import (
 )
 
 // IsUserNavigation reports whether req is a top-level navigation, started by the user
-// or by a script, based on Fetch Metadata request headers. Rei uses it to show the
+// or by a script, based on Fetch Metadata request headers. Resa uses it to show the
 // block page instead of a plain 403.
 //
 // Note: browsers only send Fetch Metadata headers to HTTPS endpoints,

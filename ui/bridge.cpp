@@ -95,7 +95,7 @@ void Bridge::failStartup(const QString &reason) {
         emit finished();
         return;
     }
-    failure = "rei-core: " + reason;
+    failure = "resa-core: " + reason;
     emit connectionChanged();
 }
 
@@ -389,7 +389,7 @@ QString Bridge::drain() {
 
 // Pictures the user drops into the data directory, shown for each protection state.
 static QString pictureDirectory() {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/rei/mascot";
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/resa/mascot";
 }
 
 bool Bridge::readablePicture(const QUrl &url) const {
@@ -425,5 +425,5 @@ QString Bridge::help(bool rules) const {
     // The offline reader renders Markdown but cannot play a recording inline.
     static const QRegularExpression recording(R"(!\[([^\]]+)\]\((?:\.\./)?([\w.-]+\.gif)\))");
     QString guide = QString::fromUtf8(file.readAll());
-    return guide.replace(recording, QStringLiteral("[\\1](https://github.com/clover1417/rei/blob/qt-ui/docs/\\2)"));
+    return guide.replace(recording, QStringLiteral("[\\1](https://github.com/clover1417/resa/blob/qt-ui/docs/\\2)"));
 }

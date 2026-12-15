@@ -29,7 +29,7 @@ func TestInstallNSSFailsIfNoDatabaseTakesCA(t *testing.T) {
 	}
 }
 
-// fakeCertutil adds the CA to a database by creating a rei-ca file in it, and
+// fakeCertutil adds the CA to a database by creating a resa-ca file in it, and
 // fails to if the database contains a locked file.
 const fakeCertutil = `#!/bin/sh
 op=$1
@@ -38,8 +38,8 @@ while [ $# -gt 0 ]; do
 	shift
 done
 case $op in
--A) [ ! -e "$dir/locked" ] && touch "$dir/rei-ca" ;;
--V) [ -e "$dir/rei-ca" ] ;;
+-A) [ ! -e "$dir/locked" ] && touch "$dir/resa-ca" ;;
+-V) [ -e "$dir/resa-ca" ] ;;
 esac
 `
 

@@ -6,7 +6,7 @@ import (
 	"io"
 	"testing"
 
-	"github.com/clover1417/rei/internal/httprewrite"
+	"github.com/clover1417/resa/internal/httprewrite"
 )
 
 // BenchmarkStreamRewriteHTMLEncoded decodes a 300 KB page through StreamRewriteHTML. Allocations per

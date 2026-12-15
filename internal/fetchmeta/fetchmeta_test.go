@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/clover1417/rei/internal/fetchmeta"
+	"github.com/clover1417/resa/internal/fetchmeta"
 )
 
 func TestIsUserNavigation(t *testing.T) {

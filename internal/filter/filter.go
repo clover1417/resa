@@ -15,11 +15,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/clover1417/rei/internal/fetchmeta"
-	"github.com/clover1417/rei/internal/filterliststore"
-	"github.com/clover1417/rei/internal/networkrules/rule"
-	"github.com/clover1417/rei/internal/process"
-	"github.com/clover1417/rei/internal/redacted"
+	"github.com/clover1417/resa/internal/fetchmeta"
+	"github.com/clover1417/resa/internal/filterliststore"
+	"github.com/clover1417/resa/internal/networkrules/rule"
+	"github.com/clover1417/resa/internal/process"
+	"github.com/clover1417/resa/internal/redacted"
 	"golang.org/x/net/publicsuffix"
 )
 

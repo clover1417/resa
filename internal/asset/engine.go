@@ -7,14 +7,14 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/clover1417/rei/internal/asset/cosmetic"
-	"github.com/clover1417/rei/internal/asset/cssrule"
-	"github.com/clover1417/rei/internal/asset/extendedcss"
-	"github.com/clover1417/rei/internal/asset/jsrule"
-	"github.com/clover1417/rei/internal/asset/scriptlet"
-	"github.com/clover1417/rei/internal/csp"
-	"github.com/clover1417/rei/internal/httprewrite"
-	"github.com/clover1417/rei/internal/networkrules"
+	"github.com/clover1417/resa/internal/asset/cosmetic"
+	"github.com/clover1417/resa/internal/asset/cssrule"
+	"github.com/clover1417/resa/internal/asset/extendedcss"
+	"github.com/clover1417/resa/internal/asset/jsrule"
+	"github.com/clover1417/resa/internal/asset/scriptlet"
+	"github.com/clover1417/resa/internal/csp"
+	"github.com/clover1417/resa/internal/httprewrite"
+	"github.com/clover1417/resa/internal/networkrules"
 )
 
 const (

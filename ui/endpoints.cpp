@@ -33,12 +33,12 @@ Endpoints endpoints() {
     QDir dir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
     if (!dir.mkpath("."))
         qFatal("Cannot create the desktop lock directory");
-    return {"rei-core-" + id, "rei-ui-" + id, dir.filePath("rei-ui.lock")};
+    return {"resa-core-" + id, "resa-ui-" + id, dir.filePath("resa-ui.lock")};
 #else
     const auto runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
     if (!QDir::isAbsolutePath(runtime))
         qFatal("XDG_RUNTIME_DIR must be set");
-    return {runtime + "/rei.sock", runtime + "/rei-ui.sock", runtime + "/rei-ui.sock.lock"};
+    return {runtime + "/resa.sock", runtime + "/resa-ui.sock", runtime + "/resa-ui.sock.lock"};
 #endif
 }
 

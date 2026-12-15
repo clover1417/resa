@@ -17,9 +17,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/clover1417/rei/internal/process"
-	"github.com/clover1417/rei/internal/redacted"
-	"github.com/clover1417/rei/internal/routing"
+	"github.com/clover1417/resa/internal/process"
+	"github.com/clover1417/resa/internal/redacted"
+	"github.com/clover1417/resa/internal/routing"
 )
 
 const (
@@ -130,8 +130,8 @@ func NewProxy(filter filter, certGenerator certGenerator, port int, route RouteF
 	}
 	p.requestClient = newRequestClient(p.requestTransport)
 	// Unfiltered traffic looks up hosts with the OS resolver, as the app would without
-	// Rei: the user left the app alone, so its lookups shouldn't go to the DNS server
-	// chosen for Rei, or be blocked by it. It gets a transport of its own, so that a
+	// Resa: the user left the app alone, so its lookups shouldn't go to the DNS server
+	// chosen for Resa, or be blocked by it. It gets a transport of its own, so that a
 	// connection opened through one resolver is never reused for traffic meant for the
 	// other.
 	unfilteredTransport := p.requestTransport.Clone()
@@ -440,7 +440,7 @@ func (p *Proxy) proxyConnect(w http.ResponseWriter, connReq *http.Request, proce
 	if isLocal {
 		// The local endpoint is served directly, not round-tripped: its
 		// requests deliberately skip the filter, so no filter-list rule can
-		// block Rei's own assets.
+		// block Resa's own assets.
 		handler = p.localHandler
 	} else {
 		handler = p.connectHandler(connReq, host, ln, processInfo, upstream)

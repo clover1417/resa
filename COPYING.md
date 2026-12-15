@@ -751,7 +751,7 @@ Public License instead of this License.  But first, please read
 
 ### elevate
 
-[Elevate](https://github.com/getlantern/elevate) is used to authorize Rei to install the root certificate on macOS. It is licensed under the [Apache License 2.0](https://github.com/getlantern/elevate/blob/main/LICENSE).
+[Elevate](https://github.com/getlantern/elevate) is used to authorize Resa to install the root certificate on macOS. It is licensed under the [Apache License 2.0](https://github.com/getlantern/elevate/blob/main/LICENSE).
 
 ```
                               Apache License
@@ -1007,7 +1007,7 @@ either expressed or implied, of the FreeBSD Project.
 
 ### EasyList
 
-Rei operates with two built-in filter lists by EasyList: EasyList and EasyPrivacy. Both lists are also stored inside the repository for testing purposes. Work by EasyList is [dual licensed under GPLv3 and CC BY-SA 3.0](https://easylist.to/pages/licence.html).
+Resa operates with two built-in filter lists by EasyList: EasyList and EasyPrivacy. Both lists are also stored inside the repository for testing purposes. Work by EasyList is [dual licensed under GPLv3 and CC BY-SA 3.0](https://easylist.to/pages/licence.html).
 
 ```
                     GNU GENERAL PUBLIC LICENSE

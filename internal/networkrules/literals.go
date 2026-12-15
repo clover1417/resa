@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/clover1417/rei/internal/networkrules/rule"
-	"github.com/clover1417/rei/internal/ruletree"
+	"github.com/clover1417/resa/internal/networkrules/rule"
+	"github.com/clover1417/resa/internal/ruletree"
 )
 
 // A literal is either an unanchored substring or exactly ||literal^.

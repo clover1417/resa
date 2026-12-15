@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/clover1417/rei/internal/i18n"
+	"github.com/clover1417/resa/internal/i18n"
 )
 
 // TestLocaleReachesI18n checks that the browser pages follow the locale the user
