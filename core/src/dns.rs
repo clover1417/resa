@@ -1,6 +1,6 @@
 use anyhow::{Result, ensure};
 use hickory_proto::{
-    op::{Message, Query, ResponseCode},
+    op::{Message, MessageType, Query, ResponseCode},
     rr::{Name, RData, RecordType},
 };
 use reqwest::{
@@ -16,11 +16,24 @@ struct Resolver {
     url: String,
     system: Vec<String>,
 }
+fn question(host: &str, ty: RecordType) -> Result<Message> {
+    let mut name = Name::from_ascii(host)?;
+    // Names decoded from a DNS message are absolute, even when the URL omitted the final dot.
+    name.set_fqdn(true);
+    let mut msg = Message::new();
+    msg.set_recursion_desired(true)
+        .add_query(Query::query(name, ty));
+    Ok(msg)
+}
+fn matches_question(msg: &Message, response: &Message) -> bool {
+    response.message_type() == MessageType::Response
+        && response.id() == msg.id()
+        && response.response_code() == ResponseCode::NoError
+        && response.queries() == msg.queries()
+}
 impl Resolver {
     async fn lookup(&self, host: &str, ty: RecordType) -> Result<Vec<SocketAddr>> {
-        let mut msg = Message::new();
-        msg.set_recursion_desired(true)
-            .add_query(Query::query(Name::from_ascii(host)?, ty));
+        let msg = question(host, ty)?;
         let reply = self
             .client
             .post(&self.url)
@@ -33,11 +46,7 @@ impl Resolver {
             .bytes()
             .await?;
         let response = Message::from_vec(&reply)?;
-        ensure!(
-            response.response_code() == ResponseCode::NoError
-                && response.queries() == msg.queries(),
-            "DNS query failed"
-        );
+        ensure!(matches_question(&msg, &response), "DNS query failed");
         let ips = response
             .answers()
             .iter()
@@ -181,4 +190,25 @@ fn small_records() -> Result<tokio_rustls::rustls::ClientConfig> {
     // Some networks drop a full-size ClientHello before returning any TLS bytes.
     conf.max_fragment_size = Some(64);
     Ok(conf)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn validate_decoded_doh_question() -> Result<()> {
+        for ty in [RecordType::A, RecordType::AAAA] {
+            let msg = question("web.dev", ty)?;
+            let mut reply = Message::from_vec(&msg.to_vec()?)?;
+            assert!(!matches_question(&msg, &reply));
+            reply.set_message_type(MessageType::Response);
+            assert!(matches_question(&msg, &reply));
+            assert!(matches_question(&question("web.dev.", ty)?, &reply));
+            assert!(!matches_question(&question("example.org", ty)?, &reply));
+            reply.set_id(42);
+            assert!(!matches_question(&msg, &reply));
+        }
+        Ok(())
+    }
 }
