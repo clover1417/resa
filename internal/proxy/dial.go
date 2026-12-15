@@ -8,14 +8,15 @@ import (
 )
 
 // dial opens every upstream connection for filtered traffic. With a resolver, it sends
-// hosts that contain a dot and aren't IP addresses to dnsDialer, and everything else to
+// hosts that contain a dot and aren't IP addresses to the configured DNS server, and everything else to
 // netDialer, which uses the OS resolver.
 //
 // Hosts without a dot, such as "nas" or "localhost", stay with the OS: Go's resolver
 // would first try them under each search domain, and on a typical Mac that is "local",
 // an mDNS lookup that takes about 5 s to fail.
 func (p *Proxy) dial(ctx context.Context, network, addr string) (net.Conn, error) {
-	if p.dnsDialer == nil {
+	dns := p.dns.Load()
+	if dns == nil || dns.dialer == nil {
 		return p.netDialer.DialContext(ctx, network, addr)
 	}
 	host, port, err := net.SplitHostPort(addr)
@@ -33,7 +34,7 @@ func (p *Proxy) dial(ctx context.Context, network, addr string) (net.Conn, error
 	// "malware.example.local.", which the resolver sends to the OS in plaintext. Callers
 	// have already taken the TLS server name from addr, so the dot doesn't reach it.
 	name := strings.TrimSuffix(host, ".")
-	conn, err := p.dnsDialer.DialContext(ctx, network, net.JoinHostPort(name+".", port))
+	conn, err := dns.dialer.DialContext(ctx, network, net.JoinHostPort(name+".", port))
 	if err != nil {
 		return nil, tidyDNSError(err, name)
 	}

@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-var zenPAC = regexp.MustCompile(`^http://(127\.0\.0\.1:[0-9]{1,5})/proxy\.pac\?v=[0-9]+$`)
+var localPAC = regexp.MustCompile(`^http://(127\.0\.0\.1:[0-9]{1,5})/proxy\.pac\?v=[0-9]+$`)
 
 type desktopProxy struct {
 	name      string
@@ -74,7 +74,7 @@ func readPair(get func(string) ([]byte, error), key, urlKey string) (string, str
 	return strings.Trim(strings.TrimSpace(string(mode)), "'"), strings.Trim(strings.TrimSpace(string(u)), "'"), nil
 }
 
-// Recover only removes a Zen PAC after an explicit connection refusal.
+// Recover only removes a Rei PAC after an explicit connection refusal.
 // On startup a live peer is harmless; before starting it is a conflict.
 func Recover(starting bool) error {
 	var errs []error
@@ -84,7 +84,7 @@ func Recover(starting bool) error {
 			errs = append(errs, d.settingsError(err))
 			continue
 		}
-		match := zenPAC.FindStringSubmatch(u)
+		match := localPAC.FindStringSubmatch(u)
 		if mode != d.auto || match == nil {
 			continue
 		}
@@ -93,12 +93,12 @@ func Recover(starting bool) error {
 		case err == nil:
 			c.Close()
 			if starting {
-				return fmt.Errorf("%s system proxy already points to another live Zen instance at %s; stop it first", d.name, match[1])
+				return fmt.Errorf("%s system proxy already points to another live Rei instance at %s; stop it first", d.name, match[1])
 			}
 		case errors.Is(err, syscall.ECONNREFUSED):
 			errs = append(errs, d.settingsError(d.clear()))
 		default:
-			errs = append(errs, fmt.Errorf("check Zen PAC: %w", err))
+			errs = append(errs, fmt.Errorf("check Rei PAC: %w", err))
 		}
 	}
 	return errors.Join(errs...)

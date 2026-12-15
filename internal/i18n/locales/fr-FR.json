@@ -5,7 +5,7 @@
   },
   "blockPage": {
     "title": "Requête bloquée",
-    "heading": "Bloqué par Zen",
+    "heading": "Bloqué par Rei",
     "rule": "Règle\u00a0:",
     "filterList": "Liste de filtres\u00a0:",
     "allow": "Autoriser"
@@ -19,7 +19,7 @@
     },
     "notFound": {
       "title": "Serveur introuvable",
-      "message": "Zen n'a trouvé aucun serveur à cette adresse. Vérifiez qu'elle ne contient pas de faute de frappe, ou réessayez dans un instant."
+      "message": "Rei n'a trouvé aucun serveur à cette adresse. Vérifiez qu'elle ne contient pas de faute de frappe, ou réessayez dans un instant."
     },
     "refused": {
       "title": "Connexion refusée",
@@ -31,15 +31,15 @@
     },
     "tls": {
       "title": "Échec de la connexion sécurisée",
-      "message": "Zen n'a pas pu établir de connexion sécurisée avec ce site. Une nouvelle tentative peut rétablir la connexion sans le filtrage de Zen pour ce site."
+      "message": "Rei n'a pas pu établir de connexion sécurisée avec ce site. Une nouvelle tentative peut rétablir la connexion sans le filtrage de Rei pour ce site."
     },
     "unreachable": {
       "title": "Impossible d'accéder à ce site",
-      "message": "Zen n'a pas pu joindre le serveur. Vérifiez votre connexion, ou réessayez dans un instant."
+      "message": "Rei n'a pas pu joindre le serveur. Vérifiez votre connexion, ou réessayez dans un instant."
     },
     "internal": {
       "title": "Une erreur s'est produite",
-      "message": "Zen a rencontré une erreur interne lors du traitement de cette page. Réessayer pourrait résoudre le problème."
+      "message": "Rei a rencontré une erreur interne lors du traitement de cette page. Réessayer pourrait résoudre le problème."
     }
   }
 }

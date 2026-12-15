@@ -5,8 +5,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/irbis-sh/zen-desktop/internal/networkrules/exceptionrule"
-	"github.com/irbis-sh/zen-desktop/internal/networkrules/rule"
+	"github.com/clover1417/rei/internal/networkrules/exceptionrule"
+	"github.com/clover1417/rei/internal/networkrules/rule"
 )
 
 var (
@@ -102,6 +102,9 @@ type ruleBatch struct {
 func (nr *NetworkRules) insertPrimary(pattern string, r rule.Rule) error {
 	nr.primaryStore.mu.Lock()
 	defer nr.primaryStore.mu.Unlock()
+	if nr.primaryStore.literals.add(pattern, r) {
+		return nil
+	}
 	stored := nr.batch.store(r)
 	// Both hosts-file and adblock patterns are prefixes of the raw rule.
 	return nr.primaryStore.insertLocked(stored.RawRule[:len(pattern)], stored)

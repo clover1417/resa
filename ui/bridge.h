@@ -4,6 +4,7 @@
 #include <QLocalSocket>
 #include <QProcess>
 #include <QTimer>
+#include <QUrl>
 #include <QVariantMap>
 
 class Bridge : public QObject {
@@ -22,9 +23,16 @@ public:
     explicit Bridge(QString socketPath, QString corePath);
     ~Bridge() override;
     void connectCore();
+
+    void setWindowClient() { windowClient = true; }
+
+    bool isWindowClient() const { return windowClient; }
+
+    void setOwnerError(const QString &error);
+    QString drain();
     Q_INVOKABLE void retryStartup();
     QString startupError() const { return failure; }
-    Q_INVOKABLE void watchActivity(bool enabled);
+    Q_INVOKABLE void watchActivity(bool enabled, bool overview = false);
     void start();
     Q_INVOKABLE void quit();
     QVariantMap config() const { return settings; }
@@ -39,6 +47,10 @@ public:
     Q_INVOKABLE void call(const QString &method, const QVariantMap &params = {});
     Q_INVOKABLE void toggle();
     Q_INVOKABLE void copy(const QString &text);
+    Q_INVOKABLE void openPictures() const;
+    Q_INVOKABLE QString help(bool rules) const;
+    Q_INVOKABLE bool readablePicture(const QUrl &url) const;
+    Q_INVOKABLE QUrl mascot(const QString &state) const;
     Q_INVOKABLE QString host(const QString &url) const;
     Q_INVOKABLE QString filePath(const QUrl &url) const;
     Q_INVOKABLE void editRules(const QString &rules);
@@ -52,6 +64,8 @@ signals:
     void connectionChanged();
     void message(const QString &text, bool error);
     void finished();
+    void retryRequested();
+    void quitRequested();
 
 private:
     void receive();
@@ -60,9 +74,9 @@ private:
     void loadConfig(const QVariantMap &data);
     void setLanguage(QString locale);
     void refresh();
-    QString socketPath, corePath, language, failure;
+    QString socketPath, corePath, language, failure, historyMethod;
     QProcess core;
-    bool launching = false;
+    bool launching = false, windowClient = false;
     QLocalSocket socket;
     QTimer retry, refreshTimer, saveTimer;
     QElapsedTimer resumed;

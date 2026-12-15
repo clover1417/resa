@@ -1,4 +1,4 @@
-# This file contains Windows-specific hostnames that Zen will not MITM.
+# This file contains Windows-specific hostnames that Rei will not MITM.
 
 # Windows Update and Microsoft services
 eus-streaming-video-msn.com

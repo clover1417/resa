@@ -14,11 +14,12 @@ import (
 	"net/textproto"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
-	"github.com/irbis-sh/zen-desktop/internal/process"
-	"github.com/irbis-sh/zen-desktop/internal/redacted"
-	"github.com/irbis-sh/zen-desktop/internal/routing"
+	"github.com/clover1417/rei/internal/process"
+	"github.com/clover1417/rei/internal/redacted"
+	"github.com/clover1417/rei/internal/routing"
 )
 
 const (
@@ -70,14 +71,16 @@ type Proxy struct {
 	requestClient      *http.Client
 	unfilteredClient   *http.Client // like requestClient, but dials with netDialer
 	netDialer          *net.Dialer  // filtered traffic dials only through p.dial, which picks the dialer
-	dnsDialer          *net.Dialer  // nil without a resolver
+	dns                atomic.Pointer[upstreamDNS]
 	route              RouteFunc
 	localHost          string
 	localHandler       http.Handler
 	transparentHosts   []string
 	transparentHostsMu sync.RWMutex
+}
 
-	// cnames returns host's CNAME chain. It is nil without a resolver.
+type upstreamDNS struct {
+	dialer *net.Dialer
 	cnames func(ctx context.Context, host string) []string
 }
 
@@ -108,7 +111,6 @@ func NewProxy(filter filter, certGenerator certGenerator, port int, route RouteF
 		route:         route,
 		localHost:     localHost,
 		localHandler:  localHandler,
-		cnames:        cnames,
 	}
 
 	p.lifetime, p.cancel = context.WithCancel(context.Background())
@@ -116,11 +118,6 @@ func NewProxy(filter filter, certGenerator certGenerator, port int, route RouteF
 		Timeout:   dialTimeout,
 		KeepAlive: dialKeepAlive,
 		Control:   dialControl,
-	}
-	if resolver != nil {
-		d := *p.netDialer
-		d.Resolver = resolver
-		p.dnsDialer = &d
 	}
 	p.requestTransport = &http.Transport{
 		DialContext:           p.dial,
@@ -133,15 +130,30 @@ func NewProxy(filter filter, certGenerator certGenerator, port int, route RouteF
 	}
 	p.requestClient = newRequestClient(p.requestTransport)
 	// Unfiltered traffic looks up hosts with the OS resolver, as the app would without
-	// Zen: the user left the app alone, so its lookups shouldn't go to the DNS server
-	// chosen for Zen, or be blocked by it. It gets a transport of its own, so that a
+	// Rei: the user left the app alone, so its lookups shouldn't go to the DNS server
+	// chosen for Rei, or be blocked by it. It gets a transport of its own, so that a
 	// connection opened through one resolver is never reused for traffic meant for the
 	// other.
 	unfilteredTransport := p.requestTransport.Clone()
 	unfilteredTransport.DialContext = p.netDialer.DialContext
 	p.unfilteredClient = newRequestClient(unfilteredTransport)
+	p.SetResolver(resolver, cnames)
 
 	return p, nil
+}
+
+// SetResolver publishes the dialer and CNAME lookup together. Existing transfers
+// can finish on their old connections; new lookups use the replacement.
+func (p *Proxy) SetResolver(resolver *net.Resolver, cnames func(context.Context, string) []string) {
+	next := &upstreamDNS{cnames: cnames}
+	if resolver != nil {
+		next.dialer = &net.Dialer{
+			Timeout: dialTimeout, KeepAlive: dialKeepAlive, Control: dialControl, Resolver: resolver,
+		}
+	}
+	if p.dns.Swap(next) != nil {
+		p.requestTransport.CloseIdleConnections()
+	}
 }
 
 func newRequestClient(transport *http.Transport) *http.Client {
@@ -428,7 +440,7 @@ func (p *Proxy) proxyConnect(w http.ResponseWriter, connReq *http.Request, proce
 	if isLocal {
 		// The local endpoint is served directly, not round-tripped: its
 		// requests deliberately skip the filter, so no filter-list rule can
-		// block Zen's own assets.
+		// block Rei's own assets.
 		handler = p.localHandler
 	} else {
 		handler = p.connectHandler(connReq, host, ln, processInfo, upstream)
@@ -555,10 +567,11 @@ func (p *Proxy) filterRequest(req *http.Request, processInfo process.Info) *http
 	if err != nil {
 		log.Printf("handling request for %q: %v", redacted.Redacted(req.URL), err)
 	}
-	if resp != nil || p.cnames == nil {
+	dns := p.dns.Load()
+	if resp != nil || dns == nil || dns.cnames == nil {
 		return resp
 	}
-	return p.filter.HandleCNAMEs(req, func() []string { return p.cnames(req.Context(), req.URL.Hostname()) }, processInfo)
+	return p.filter.HandleCNAMEs(req, func() []string { return dns.cnames(req.Context(), req.URL.Hostname()) }, processInfo)
 }
 
 // isLocalEndpoint reports whether host names the proxy's own local endpoint.

@@ -1,4 +1,4 @@
-// Package process provides the process information Zen needs for local HTTP requests.
+// Package process provides the process information Rei needs for local HTTP requests.
 package process
 
 import "errors"

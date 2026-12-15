@@ -7,6 +7,27 @@
     <meta http-equiv="Cache-Control" content="no-store" />
     <style>
       {{ .SharedStyle }}
+      {{if .FrameHost}}
+      body {
+        color-scheme: light dark;
+        background: light-dark(#f6f7fb, #16192a);
+        color: light-dark(#202536, #fff6e3);
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+      }
+      main {
+        display: flex;
+        gap: 18px;
+        align-items: center;
+        margin: 12px;
+        line-height: 1.35;
+      }
+      h1 { margin: 0; font-size: 16px; }
+      small { opacity: .8; overflow-wrap: anywhere; }
+      .btn { background: light-dark(#243652, #ffba80); color: light-dark(white, #171827); }
+      @media (max-width: 280px) { main { flex-direction: column; gap: 8px; } }
+      {{else}}
       details {
         margin-top: 16px;
       }
@@ -19,9 +40,19 @@
         white-space: pre-wrap;
         word-break: break-word;
       }
+      {{end}}
     </style>
   </head>
   <body>
+    {{if .FrameHost}}
+    <main>
+      <div>
+        <small>{{ .FrameHost }}</small>
+        <h1>{{ .Title }}</h1>
+      </div>
+      <a class="btn" href="">{{ .L.T "errorPage.retry" }}</a>
+    </main>
+    {{else}}
     <div class="wrap">
       <div class="card">
         <h1>{{ .Title }}</h1>
@@ -43,5 +74,6 @@
     <script>
       document.getElementById('url').textContent = window.location.toString();
     </script>
+    {{end}}
   </body>
 </html>

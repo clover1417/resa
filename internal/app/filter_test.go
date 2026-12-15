@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/irbis-sh/zen-desktop/internal/filter"
-	"github.com/irbis-sh/zen-desktop/internal/filterliststore"
+	"github.com/clover1417/rei/internal/filter"
+	"github.com/clover1417/rei/internal/filterliststore"
 )
 
 func TestRunBuildPasses(t *testing.T) {

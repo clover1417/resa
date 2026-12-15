@@ -15,11 +15,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/irbis-sh/zen-desktop/internal/fetchmeta"
-	"github.com/irbis-sh/zen-desktop/internal/filterliststore"
-	"github.com/irbis-sh/zen-desktop/internal/networkrules/rule"
-	"github.com/irbis-sh/zen-desktop/internal/process"
-	"github.com/irbis-sh/zen-desktop/internal/redacted"
+	"github.com/clover1417/rei/internal/fetchmeta"
+	"github.com/clover1417/rei/internal/filterliststore"
+	"github.com/clover1417/rei/internal/networkrules/rule"
+	"github.com/clover1417/rei/internal/process"
+	"github.com/clover1417/rei/internal/redacted"
 	"golang.org/x/net/publicsuffix"
 )
 
@@ -80,6 +80,10 @@ type Filter struct {
 var (
 	// ignoreLineRegex matches comments and [Adblock Plus 2.0]-style headers.
 	ignoreLineRegex = regexp.MustCompile(`^(?:!|\[|#[^#%@$])`)
+	// A banner size can also be a podcast player or a live example. Ignore
+	// subscription rules with no positive signal beyond element type and
+	// dimensions. A :not(...) exclusion adds no evidence of an ad.
+	genericEmbed = regexp.MustCompile(`(?i)^##(?:iframe|frame|video|audio|object|embed)(?:\[\s*(?:width|height)\s*=\s*(?:"[0-9]+%?"|'[0-9]+%?'|[0-9]+%?)\s*\])*(?::not\([^()]+\))*$`)
 )
 
 // NewFilter creates and initializes a new filter.
@@ -162,7 +166,8 @@ func (f *Filter) AddURL(ctx context.Context, listURL string, listName string, li
 	var countsMu sync.Mutex
 
 	addRuleLine := func(line string) {
-		if len(line) == 0 || ignoreLineRegex.MatchString(line) {
+		if len(line) == 0 || ignoreLineRegex.MatchString(line) ||
+			(strings.HasPrefix(line, "##") && genericEmbed.MatchString(line)) {
 			return
 		}
 		if isException, err := f.addRule(line, &listName, listTrusted); err != nil { // nolint:revive
@@ -239,6 +244,12 @@ func (f *Filter) AddURL(ctx context.Context, listURL string, listName string, li
 		scanner := bufio.NewScanner(contents)
 		scanner.Buffer(nil, maxRuleLength)
 		for scanner.Scan() {
+			// A stop cancels cached parsing too. A network timeout, on the
+			// other hand, still needs to finish the cache-only pass.
+			if ctx.Err() == context.Canceled {
+				record(Outcome{Failed: true, Err: context.Canceled})
+				return
+			}
 			line := strings.TrimSpace(scanner.Text())
 			// Before the !#include branch: an include in a false block must
 			// not be fetched.
@@ -356,7 +367,7 @@ func (f *Filter) addRule(rule string, filterListName *string, filterListTrusted 
 	if handled, err := f.injector.AddRule(rule, filterListTrusted); err != nil {
 		return false, err
 	} else if handled {
-		return false, nil
+		return strings.HasPrefix(rule, "@@"), nil
 	}
 
 	// Dedupe only after the injector declines the line: network rules ignore
@@ -549,7 +560,7 @@ func isDocumentNavigation(req *http.Request, res *http.Response) bool {
 	// Note: Although not explicitly stated in the spec, Fetch Metadata Request Headers are only included in requests sent to HTTPS endpoints.
 	if req.URL.Scheme == "https" {
 		dest := req.Header.Get("Sec-Fetch-Dest")
-		isPageLoad := dest == "document" || dest == "iframe" || fetchmeta.IsServiceWorkerNavigation(req)
+		isPageLoad := dest == "document" || dest == "iframe" || dest == "frame" || fetchmeta.IsServiceWorkerNavigation(req)
 		if !isPageLoad {
 			return false
 		}

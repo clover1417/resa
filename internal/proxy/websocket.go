@@ -2,14 +2,16 @@ package proxy
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/tls"
+	"fmt"
 	"io"
 	"log"
 	"net"
 	"net/http"
 
-	"github.com/irbis-sh/zen-desktop/internal/redacted"
+	"github.com/clover1417/rei/internal/redacted"
 )
 
 func (p *Proxy) proxyWebsocketTLS(w http.ResponseWriter, req *http.Request) {
@@ -27,19 +29,7 @@ func (p *Proxy) proxyWebsocketTLS(w http.ResponseWriter, req *http.Request) {
 
 	// Not tls.Dialer: its NetDialer field takes a *net.Dialer, which would skip p.dial.
 	p.hijackAndTunnelWebsocket(w, req, func(ctx context.Context, network, addr string) (net.Conn, error) {
-		rawConn, err := p.dial(ctx, network, addr)
-		if err != nil {
-			return nil, err
-		}
-		conn := tls.Client(rawConn, config)
-
-		ctx, cancel := context.WithTimeout(ctx, tlsHandshakeTimeout)
-		defer cancel()
-		if err := conn.HandshakeContext(ctx); err != nil {
-			rawConn.Close()
-			return nil, err
-		}
-		return conn, nil
+		return dialStandardTLS(ctx, network, addr, p.dial, config)
 	})
 }
 
@@ -99,7 +89,14 @@ func websocketHandshake(req *http.Request, targetConn io.ReadWriter, clientConn 
 	}
 	defer resp.Body.Close()
 
-	err = resp.Write(clientConn)
+	// Each Write on TLS can become a separate record. Some WebSocket clients
+	// reject a handshake fragmented across many small records.
+	var handshake bytes.Buffer
+	var dst io.Writer = clientConn
+	if resp.StatusCode == http.StatusSwitchingProtocols {
+		dst = &handshake
+	}
+	err = resp.Write(dst)
 	if err != nil {
 		log.Printf("writing websocket response to client(%s): %v", redacted.Redacted(req.URL.Host), err)
 		return err
@@ -107,12 +104,17 @@ func websocketHandshake(req *http.Request, targetConn io.ReadWriter, clientConn 
 
 	if n := targetReader.Buffered(); n > 0 {
 		buffered, _ := targetReader.Peek(n)
-		if _, err := clientConn.Write(buffered); err != nil {
+		if _, err := dst.Write(buffered); err != nil {
 			log.Printf("writing buffered websocket data to client(%s): %v", redacted.Redacted(req.URL.Host), err)
 			return err
 		}
 	}
 
+	if handshake.Len() > 0 {
+		if _, err := handshake.WriteTo(clientConn); err != nil {
+			return fmt.Errorf("writing websocket handshake: %w", err)
+		}
+	}
 	return nil
 }
 

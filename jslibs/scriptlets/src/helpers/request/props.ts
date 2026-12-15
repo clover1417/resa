@@ -15,7 +15,7 @@ const REQUEST_PROPS = [
   'mode',
 ] as const;
 
-// Request properties that upstream lists use but Zen can't match yet. A rule using one is rejected rather than
+// Request properties that upstream lists use but Rei can't match yet. A rule using one is rejected rather than
 // run without the condition, which would make it match more requests than its author intended.
 const UNSUPPORTED_PROPS = ['body', 'headers', 'keepalive', 'signal'];
 

@@ -19,6 +19,7 @@ func TestFromRequest(t *testing.T) {
 		{"frame", http.Header{"Sec-Fetch-Dest": {"frame"}}, Subdocument},
 		{"iframe", http.Header{"Sec-Fetch-Dest": {"iframe"}}, Subdocument},
 		{"image", http.Header{"Sec-Fetch-Dest": {"image"}}, Image},
+		{"embed", http.Header{"Sec-Fetch-Dest": {"embed"}}, Object},
 		{"object", http.Header{"Sec-Fetch-Dest": {"object"}}, Object},
 		{"script", http.Header{"Sec-Fetch-Dest": {"script"}}, Script},
 		{"style", http.Header{"Sec-Fetch-Dest": {"style"}}, Stylesheet},

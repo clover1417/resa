@@ -1,8 +1,0 @@
-version: '3'
-
-tasks:
-  prod:
-    desc: Build zen-core and zen-qt.
-    aliases: [prod-noupdate]
-    cmds:
-      - make

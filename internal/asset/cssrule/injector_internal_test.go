@@ -53,3 +53,5 @@ func (s *spyStore) AddExceptionRule(hostnamePatterns string, css string) error {
 }
 
 func (s *spyStore) Get(string) []string { return nil }
+
+func (s *spyStore) GetSpecific(string) []string { return nil }

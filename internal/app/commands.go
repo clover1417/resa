@@ -9,9 +9,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/irbis-sh/zen-desktop/internal/autostart"
-	"github.com/irbis-sh/zen-desktop/internal/config"
-	"github.com/irbis-sh/zen-desktop/internal/logger"
+	"github.com/clover1417/rei/internal/autostart"
+	"github.com/clover1417/rei/internal/config"
+	"github.com/clover1417/rei/internal/logger"
 )
 
 var ErrMethod = errors.New("method not found")
@@ -35,6 +35,8 @@ func (a *App) Call(method string, raw json.RawMessage) (any, error) {
 	switch method {
 	case "Status":
 		return a.Status(), nil
+	case "GetRecentActivity":
+		return a.activity.latest(30), nil
 	case "GetActivity":
 		return a.activity.snapshot(), nil
 	case "GetConfig":
@@ -136,6 +138,31 @@ func (a *App) Call(method string, raw json.RawMessage) (any, error) {
 		err = a.UninstallCA()
 	case "SetCAKeyStorage":
 		err = set(p.Value, a.SetCAKeyStorage)
+	case "SetRouting", "SetDNSServer", "SetDNSCustomURL", "SetDNSSystemDomains":
+		a.proxyMu.Lock()
+		defer a.proxyMu.Unlock()
+		switch method {
+		case "SetRouting":
+			err = set(p.Value, func(r config.RoutingConfig) error {
+				if r.Mode != config.RoutingModeBlocklist && r.Mode != config.RoutingModeAllowlist {
+					return ErrParams
+				}
+				return c.SetRouting(r)
+			})
+		case "SetDNSServer":
+			err = set(p.Value, c.SetDNSServer)
+		case "SetDNSCustomURL":
+			err = set(p.Value, c.SetDNSCustomURL)
+		case "SetDNSSystemDomains":
+			err = set(p.Value, c.SetDNSSystemDomains)
+		}
+		if err == nil && a.proxy != nil {
+			if method == "SetRouting" {
+				a.refreshRouting()
+			} else {
+				a.refreshResolver()
+			}
+		}
 	default:
 		if !a.proxyMu.TryLock() {
 			return nil, errors.New("proxy busy")
@@ -151,19 +178,6 @@ func (a *App) Call(method string, raw json.RawMessage) (any, error) {
 			err = set(p.Value, c.SetPACPort)
 		case "SetIgnoredHosts":
 			err = set(p.Value, c.SetIgnoredHosts)
-		case "SetRouting":
-			err = set(p.Value, func(r config.RoutingConfig) error {
-				if r.Mode != config.RoutingModeBlocklist && r.Mode != config.RoutingModeAllowlist {
-					return ErrParams
-				}
-				return c.SetRouting(r)
-			})
-		case "SetDNSServer":
-			err = set(p.Value, c.SetDNSServer)
-		case "SetDNSCustomURL":
-			err = set(p.Value, c.SetDNSCustomURL)
-		case "SetDNSSystemDomains":
-			err = set(p.Value, c.SetDNSSystemDomains)
 		default:
 			return nil, ErrMethod
 		}
@@ -171,7 +185,7 @@ func (a *App) Call(method string, raw json.RawMessage) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if reload && a.Status().State != "off" {
+	if reload {
 		a.reload()
 	}
 	a.notify("config")

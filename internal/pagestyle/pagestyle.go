@@ -1,4 +1,4 @@
-// Package pagestyle holds the stylesheet shared by the HTML pages Zen serves in
+// Package pagestyle holds the stylesheet shared by the HTML pages Rei serves in
 // place of content (the block page and the proxy error page), so their look
 // cannot drift apart.
 package pagestyle
@@ -11,6 +11,6 @@ import (
 //go:embed style.css
 var css string
 
-// Shared is the stylesheet shared by Zen-served pages, typed for direct
+// Shared is the stylesheet shared by Rei-served pages, typed for direct
 // interpolation into a <style> element.
 var Shared = template.CSS(css) // #nosec G203 -- css is a compile-time embedded asset, not user input.

@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/irbis-sh/zen-desktop/internal/redacted"
+	"github.com/clover1417/rei/internal/redacted"
 )
 
 // Handler serves injected page assets. It is mounted on the proxy under
@@ -25,11 +25,13 @@ func NewHandler(engine *Engine) *Handler {
 // assetContentTypes maps the asset paths the handler answers for to their
 // content types; any other path is a 404.
 var assetContentTypes = map[string]string{
-	cosmeticCSSPath: "text/css; charset=utf-8",
-	cssRulePath:     "text/css; charset=utf-8",
-	scriptletsPath:  "application/javascript; charset=utf-8",
-	extendedCSSPath: "application/javascript; charset=utf-8",
-	jsRulePath:      "application/javascript; charset=utf-8",
+	cosmeticCSSPath:                  "text/css; charset=utf-8",
+	specificPrefix + cosmeticCSSPath: "text/css; charset=utf-8",
+	specificPrefix + cssRulePath:     "text/css; charset=utf-8",
+	cssRulePath:                      "text/css; charset=utf-8",
+	scriptletsPath:                   "application/javascript; charset=utf-8",
+	extendedCSSPath:                  "application/javascript; charset=utf-8",
+	jsRulePath:                       "application/javascript; charset=utf-8",
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {

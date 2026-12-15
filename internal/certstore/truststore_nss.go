@@ -100,12 +100,12 @@ func (cs *DiskCertStore) installNSS(systemTrustMissing bool) error {
 
 	installed := 0
 	install := func(profile string) {
-		cmd := exec.Command(certutilPath, "-A", "-d", profile, "-t", "C,,", "-n", certCommonName, "-i", cs.certPath)
+		cmd := exec.Command(certutilPath, "-A", "-d", profile, "-t", "C,,", "-n", cs.trustName(), "-i", cs.certPath)
 		out, err := execCertutil(cmd)
 		if err != nil {
 			log.Printf("failed to install cert in %s: %v (%q)", profile, err, out)
 		}
-		if exec.Command(certutilPath, "-V", "-d", profile, "-u", "L", "-n", certCommonName).Run() == nil {
+		if exec.Command(certutilPath, "-V", "-d", profile, "-u", "L", "-n", cs.trustName()).Run() == nil {
 			installed++
 		}
 	}
@@ -157,10 +157,10 @@ func (cs *DiskCertStore) refreshNSS() error {
 	}
 
 	cs.forEachNSSProfile(func(profile string) {
-		if exec.Command(certutilPath, "-V", "-d", profile, "-u", "L", "-n", certCommonName).Run() == nil {
+		if exec.Command(certutilPath, "-V", "-d", profile, "-u", "L", "-n", cs.trustName()).Run() == nil {
 			return
 		}
-		out, err := exec.Command(certutilPath, "-A", "-d", profile, "-t", "C,,", "-n", certCommonName, "-i", cs.certPath).CombinedOutput()
+		out, err := exec.Command(certutilPath, "-A", "-d", profile, "-t", "C,,", "-n", cs.trustName(), "-i", cs.certPath).CombinedOutput()
 		if err != nil {
 			log.Printf("failed to install cert in %s: %v (%q)", profile, err, out)
 		}
@@ -176,11 +176,11 @@ func (cs *DiskCertStore) uninstallNSS() error {
 	}
 
 	if cs.forEachNSSProfile(func(profile string) {
-		err := exec.Command(certutilPath, "-V", "-d", profile, "-u", "L", "-n", certCommonName).Run()
+		err := exec.Command(certutilPath, "-V", "-d", profile, "-u", "L", "-n", cs.trustName()).Run()
 		if err != nil {
 			return
 		}
-		cmd := exec.Command(certutilPath, "-D", "-d", profile, "-n", certCommonName)
+		cmd := exec.Command(certutilPath, "-D", "-d", profile, "-n", cs.trustName())
 		out, err := execCertutil(cmd)
 		if err != nil {
 			log.Printf("failed to uninstall cert from %s: %v (%q)", profile, err, out)

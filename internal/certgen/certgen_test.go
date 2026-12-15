@@ -18,10 +18,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/irbis-sh/zen-desktop/internal/certstore"
+	"github.com/clover1417/rei/internal/certstore"
 )
 
-const testOrgName = "Zen Test"
+const testOrgName = "Rei Test"
 
 func TestRootIssuerSignsLeavesDirectly(t *testing.T) {
 	t.Parallel()
@@ -289,7 +289,7 @@ func newTestCA(t *testing.T, hardwareBacked bool) (certstore.CA, *countingSigner
 
 	tpl := &x509.Certificate{
 		SerialNumber:          big.NewInt(1),
-		Subject:               pkix.Name{Organization: []string{testOrgName}, CommonName: "Zen Test CA"},
+		Subject:               pkix.Name{Organization: []string{testOrgName}, CommonName: "Rei Test CA"},
 		NotBefore:             time.Now().Add(-time.Hour),
 		NotAfter:              time.Now().AddDate(1, 0, 0),
 		KeyUsage:              x509.KeyUsageCertSign,

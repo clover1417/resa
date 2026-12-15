@@ -45,7 +45,7 @@ const (
 // can't resolve other names, such as a forwarder whose upstream is down, still passes.
 // Each name then waits out DoH's share of the time before it goes to the OS. And any
 // fixed question can hit a quirk of an untested custom server, which then stays in
-// fallback mode until Zen restarts.
+// fallback mode until Rei restarts.
 var probeQuestion = dnsmessage.Question{
 	Name:  dnsmessage.MustNewName("a.root-servers.net."),
 	Type:  dnsmessage.TypeA,
@@ -87,7 +87,7 @@ type Status struct {
 // countFailure counts a DoH query that says the server isn't working, and starts the
 // loop when enough have come in a row. A probe then decides whether the server is
 // working, because whoever runs a domain's DNS can make lookups of it fail, and a web
-// page could otherwise push Zen onto the OS resolver.
+// page could otherwise push Rei onto the OS resolver.
 func (r *Resolver) countFailure() {
 	if r.failures.Add(1) < failureLimit {
 		return

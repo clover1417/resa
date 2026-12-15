@@ -24,8 +24,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/irbis-sh/zen-desktop/internal/process"
-	"github.com/irbis-sh/zen-desktop/internal/routing"
+	"github.com/clover1417/rei/internal/process"
+	"github.com/clover1417/rei/internal/routing"
 )
 
 // TestNetDialerIsBounded pins the property every outbound path leans on: the shared
@@ -42,8 +42,8 @@ func TestNetDialerIsBounded(t *testing.T) {
 	if p.netDialer.Timeout <= 0 {
 		t.Fatalf("netDialer.Timeout = %v, want > 0: an unbounded dial leaves the wait to the OS connect timeout", p.netDialer.Timeout)
 	}
-	if p.dnsDialer.Timeout <= 0 {
-		t.Fatalf("dnsDialer.Timeout = %v, want > 0: an unbounded dial leaves the wait to the OS connect timeout", p.dnsDialer.Timeout)
+	if p.dns.Load().dialer.Timeout <= 0 {
+		t.Fatalf("dnsDialer.Timeout = %v, want > 0: an unbounded dial leaves the wait to the OS connect timeout", p.dns.Load().dialer.Timeout)
 	}
 }
 
@@ -577,12 +577,12 @@ func TestCNAMEBlock(t *testing.T) {
 	addr := startTestProxy(t, func(p *Proxy) {
 		p.filter = &cnameFilter{}
 		p.certGenerator = selfSignedCertGenerator{}
-		p.cnames = func(_ context.Context, host string) []string {
+		p.SetResolver(nil, func(_ context.Context, host string) []string {
 			if host == "tracked.test" {
 				return []string{"tracker.example"}
 			}
 			return nil
-		}
+		})
 	})
 
 	t.Run("plain HTTP", func(t *testing.T) {
@@ -883,7 +883,7 @@ func (f *cnameFilter) HandleCNAMEs(_ *http.Request, cnames func() []string, _ pr
 const blockedBody = "blocked by test filter"
 
 // blockEverythingFilter blocks every request with a canned response, standing in
-// for a filter list rule that happens to match Zen's own assets.
+// for a filter list rule that happens to match Rei's own assets.
 type blockEverythingFilter struct {
 	noopFilter
 }

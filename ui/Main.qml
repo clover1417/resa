@@ -1,45 +1,159 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import org.kde.kirigami as K
+import QtCore as Core
 
 ApplicationWindow {
     id: win
-    title: "Zen Qt"
-    width: 900
-    height: 690
+    title: "Rei"
+    width: 1024
+    height: 720
     minimumWidth: 480
     minimumHeight: 600
     property int page: 0
     readonly property bool wide: width >= 810
-    readonly property var cfg: zen.config
-    readonly property var stateInfo: zen.status
+    readonly property var cfg: core.config
+    readonly property var stateInfo: core.status
     readonly property bool ready: cfg.version !== undefined && stateInfo.state !== undefined
     readonly property bool intro: ready && !!cfg.firstLaunch
     readonly property bool running: stateInfo.state === "on"
     readonly property bool stopped: stateInfo.state === "off"
     readonly property string dns: stateInfo.dnsStatus?.mode || ""
     readonly property var names: [t("qt.overview"), t("qt.activity"), t("qt.filters"), t("app.tabs.rules"), t("app.tabs.settings")]
-    readonly property var symbols: ["view-statistics", "view-list-details", "view-filter", "code-context", "configure"]
+    readonly property var symbols: ["overview", "activity", "filters", "rules", "settings"]
     readonly property var files: ["Overview.qml", "Activity.qml", "Filters.qml", "Rules.qml", "Settings.qml"]
+    readonly property var enabledLists: (cfg.lists || []).filter(l => l.enabled)
     readonly property int margin: wide ? 32 : 18
-    readonly property bool dark: palette.window.hslLightness < 0.5
-    readonly property color accent: dark ? "#8abaff" : "#2256a0"
-    readonly property color good: dark ? "#62dbb0" : "#087456"
-    readonly property color bad: dark ? "#ff9b93" : "#b43437"
-    readonly property color ink: palette.windowText
-    readonly property color muted: Qt.alpha(ink, 0.73)
-    readonly property color borderColor: Qt.alpha(ink, 0.14)
-    readonly property color surface: palette.base
+
+    readonly property bool dark: cfg.theme === "dark" || (cfg.theme !== "light" && Qt.styleHints.colorScheme !== Qt.Light)
+    readonly property color bg: dark ? "#101222" : "#f6f1e5"
+    readonly property color chrome: dark ? "#151728" : "#f9f5ed"
+    readonly property color surface: dark ? "#1c1e32" : "#f9f5ed"
+    readonly property color hover: dark ? "#282b44" : "#ece1ce"
+    readonly property color borderColor: dark ? "#333549" : "#dcd3bf"
+    readonly property color ink: dark ? "#fff5e3" : "#202139"
+    readonly property color muted: dark ? "#bbbbd1" : "#505268"
+    readonly property color faint: dark ? "#999cb9" : "#676476"
+    readonly property color accent: dark ? "#ffa66e" : "#ac3f1b"
+    readonly property color lilac: dark ? "#c3adff" : "#6846a0"
+    readonly property color good: dark ? "#77e2c4" : "#006956"
+    readonly property color bad: dark ? "#ff8689" : "#b52641"
+    readonly property color warn: dark ? "#ffd887" : "#8f5100"
+
+    Core.Settings {
+        id: prefs
+        category: "Appearance"
+        property bool reduceMotion: false
+        property bool showPicture: true
+        property string pictureOn
+        property string pictureOff
+        property int pictureSize: 1
+        property int pictureFrame: 0
+        property bool animatePicture: true
+    }
+    property alias reduceMotion: prefs.reduceMotion
+    property alias showPicture: prefs.showPicture
+    property alias pictureOn: prefs.pictureOn
+    property alias pictureOff: prefs.pictureOff
+    property alias pictureSize: prefs.pictureSize
+    property alias pictureFrame: prefs.pictureFrame
+    property alias animatePicture: prefs.animatePicture
+    function pictureFor(on) {
+        const chosen = on ? pictureOn : pictureOff;
+        return chosen && core.readablePicture(chosen) ? chosen : core.mascot(on ? "on" : "off");
+    }
+    readonly property bool motion: active && visible && visibility !== Window.Minimized && !reduceMotion
+    FontLoader {
+        id: codeFace
+        source: "fonts/JetBrainsMono.ttf"
+    }
+    FontLoader {
+        id: interfaceFace
+        source: "fonts/Geist.ttf"
+    }
+    FontLoader {
+        id: pixelFace
+        source: "fonts/DepartureMonoViet-Regular.otf"
+    }
+    readonly property string mono: pixel
+    readonly property string codeFont: codeFace.name
+    readonly property string pixel: pixelFace.name
+    readonly property string bodyFont: interfaceFace.name
+    font.family: pixel
+    font.pixelSize: 14
+    color: bg
+    background: Item {
+        Grain {}
+    }
+    palette {
+        window: win.surface
+        windowText: win.ink
+        base: win.bg
+        alternateBase: win.chrome
+        text: win.ink
+        button: win.chrome
+        buttonText: win.ink
+        highlight: win.accent
+        highlightedText: win.bg
+        placeholderText: win.faint
+        mid: win.borderColor
+        midlight: win.hover
+        light: win.hover
+        dark: win.borderColor
+        toolTipBase: win.surface
+        toolTipText: win.ink
+    }
+
     property string notice
     property bool isError
     property bool dismissed: false
-    property bool goDNS: false
+
+    function watch() {
+        core.watchActivity(ready && !intro && page <= 1, page === 0);
+    }
+    onPageChanged: watch()
+    onReadyChanged: watch()
+    onIntroChanged: watch()
+    readonly property string protectionAction: t(stopped ? "qt.enable" : running ? "qt.disable"
+                                                      : stateInfo.state === "starting" ? "qt.cancelStart" : "qt.stopping")
+    readonly property var commands: [
+        {
+            symbol: "power",
+            text: protectionAction,
+            keys: "Ctrl+Space",
+            run: () => core.toggle()
+        }
+    ].concat(names.map((name, index) => ({
+                symbol: symbols[index],
+                text: name,
+                keys: "Ctrl+" + (index + 1),
+                run: () => navigate(index)
+            }))).concat([
+        {
+            symbol: "plus",
+            text: t("createFilterList.addList"),
+            run: () => {
+                navigate(2);
+                body.item?.openAdd();
+            }
+        },
+        {
+            symbol: "logs",
+            text: t("exportLogsButton.tooltip"),
+            run: () => core.call("OpenLogsDirectory")
+        },
+        {
+            symbol: "quit",
+            text: t("qt.quit"),
+            keys: "Ctrl+Q",
+            run: () => core.quit()
+        }
+    ])
     function t(key) {
-        return zen.strings[key] || key;
+        return core.strings[key] || key;
     }
     function set(method, value) {
-        zen.call(method, {
+        core.call(method, {
             value: value
         });
     }
@@ -49,8 +163,13 @@ ApplicationWindow {
         win.page = index;
         body.forceActiveFocus();
     }
+    function openActivity(blockedOnly, entry) {
+        navigate(1);
+        body.item.filterBlocked(blockedOnly);
+        if (entry)
+            body.item.showRequest(entry);
+    }
     function dnsSettings() {
-        goDNS = true;
         navigate(4);
         if (page === 4 && body.item)
             body.item.openDNS();
@@ -84,23 +203,35 @@ ApplicationWindow {
         onTriggered: win.notice = ""
     }
     Connections {
-        target: zen
+        target: core
         function onMessage(msg, error) {
             win.showMessage(msg, error);
         }
         function onStatusChanged() {
-            if (zen.status.error)
-                win.showMessage(zen.status.error, true);
+            if (core.status.error)
+                win.showMessage(core.status.error, true);
         }
     }
     Shortcut {
         sequence: "Ctrl+Q"
-        onActivated: zen.quit()
+        onActivated: core.quit()
     }
     Shortcut {
         sequence: "Ctrl+Space"
+        autoRepeat: false
         enabled: win.ready && !win.intro
-        onActivated: zen.toggle()
+        onActivated: core.toggle()
+    }
+    readonly property bool cyclePages: ready && !intro && !commandPalette.visible && !docs.visible
+    Shortcut {
+        sequence: "Tab"
+        enabled: win.cyclePages
+        onActivated: win.navigate((win.page + 1) % win.files.length)
+    }
+    Shortcut {
+        sequence: "Shift+Tab"
+        enabled: win.cyclePages
+        onActivated: win.navigate((win.page + win.files.length - 1) % win.files.length)
     }
     Shortcut {
         sequence: "Ctrl+1"
@@ -123,206 +254,159 @@ ApplicationWindow {
         onActivated: win.navigate(4)
     }
 
-    Rectangle {
-        id: rail
-        visible: win.ready && !win.intro
-        width: win.wide ? 202 : parent.width
-        height: win.wide ? parent.height : 68
-        anchors.bottom: parent.bottom
-        color: win.surface
-        Row {
-            visible: win.wide
-            x: 22
-            y: 29
-            spacing: 10
-            K.Icon {
-                source: "qrc:/logo.svg"
-                isMask: true
-                color: win.accent
-                width: 32
-                height: 32
-            }
+    Shortcut {
+        sequence: "Ctrl+K"
+        enabled: win.ready && !win.intro
+        onActivated: commandPalette.visible ? commandPalette.close() : commandPalette.open()
+    }
+    Commands {
+        id: commandPalette
+        actions: win.commands
+        onClosed: body.forceActiveFocus()
+    }
+
+    function guide(rules = false) {
+        docs.rules = rules;
+        docs.open();
+    }
+    Dialog {
+        id: docs
+        property bool rules: false
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(660, win.width - 36)
+        height: Math.min(570, win.height - 50)
+        modal: true
+        title: win.t(rules ? "rules.help" : "settings.about.docs")
+        standardButtons: Dialog.Close
+        contentItem: ScrollColumn {
             Label {
-                text: "Zen Qt"
-                font.pixelSize: 23
-                font.bold: true
-                anchors.verticalCenter: parent.verticalCenter
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: win.ink
+                linkColor: win.accent
+                textFormat: Text.MarkdownText
+                text: docs.visible && core.locale ? core.help(docs.rules) : ""
+                onLinkActivated: link => Qt.openUrlExternally(link)
             }
-        }
-        GridLayout {
-            x: win.wide ? 12 : 4
-            y: win.wide ? 96 : 4
-            width: parent.width - x * 2
-            columns: win.wide ? 1 : 5
-            rowSpacing: 6
-            columnSpacing: 2
-            Repeater {
-                model: 5
-                delegate: AbstractButton {
-                    id: nav
-                    required property int index
-                    objectName: "nav" + index
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    Layout.preferredHeight: win.wide ? 46 : 60
-                    text: win.names[index]
-                    checked: win.page === index
-                    onClicked: win.navigate(index)
-                    background: Rectangle {
-                        radius: 9
-                        color: nav.checked ? Qt.alpha(win.accent, 0.13) : nav.hovered ? Qt.alpha(win.ink, 0.07) : "transparent"
-                        border.color: nav.visualFocus ? win.accent : "transparent"
-                    }
-                    contentItem: Item {
-                        K.Icon {
-                            id: icon
-                            source: win.symbols[nav.index]
-                            isMask: true
-                            color: nav.checked ? win.accent : win.muted
-                            width: 21
-                            height: 21
-                            x: win.wide ? 14 : (parent.width - width) / 2
-                            y: win.wide ? (parent.height - height) / 2 : 7
-                        }
-                        Label {
-                            text: nav.text
-                            x: win.wide ? 48 : 0
-                            y: win.wide ? 0 : 29
-                            width: parent.width - x
-                            height: parent.height - y
-                            horizontalAlignment: win.wide ? Text.AlignLeft : Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            font.pixelSize: win.wide ? 15 : 12
-                            font.weight: nav.checked ? Font.DemiBold : Font.Normal
-                            color: nav.checked ? win.accent : win.ink
-                            wrapMode: Text.Wrap
-                        }
-                    }
-                }
-            }
-        }
-        Button {
-            visible: win.wide
-            anchors {
-                bottom: parent.bottom
-                left: parent.left
-                margins: 16
-            }
-            icon.name: "application-exit"
-            flat: true
-            text: win.t("qt.quit")
-            onClicked: zen.quit()
-        }
-        Rectangle {
-            color: win.borderColor
-            anchors.right: parent.right
-            width: win.wide ? 1 : parent.width
-            height: win.wide ? parent.height : 1
         }
     }
 
-    Item {
-        id: area
-        anchors.fill: parent
-        anchors.leftMargin: rail.visible && win.wide ? rail.width : 0
-        anchors.bottomMargin: rail.visible && !win.wide ? rail.height : 0
-        ColumnLayout {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.topMargin: win.wide ? 28 : 16
-            anchors.bottomMargin: 14
-            width: Math.max(444, Math.min(parent.width - 2 * win.margin, 884))
-            spacing: win.wide ? 18 : 12
-            RowLayout {
-                visible: !win.intro && win.ready
-                Layout.fillWidth: true
-                K.Heading {
-                    level: 1
-                    Layout.fillWidth: true
-                    color: win.ink
-                    font.pointSize: win.wide ? 21 : 17
-                    text: win.names[win.page]
+    Navigation {
+        id: nav
+        width: parent.width
+        visible: win.ready && !win.intro
+        height: visible ? implicitHeight : 0
+        onCommandsRequested: commandPalette.open()
+    }
+    StatusLine {
+        id: statusBar
+        anchors.bottom: parent.bottom
+        width: parent.width
+        visible: nav.visible
+        height: visible ? implicitHeight : 0
+    }
+    PageStage {
+        id: body
+        objectName: "body"
+        anchors.top: nav.bottom
+        anchors.bottom: statusBar.top
+        width: parent.width
+        route: !win.ready ? -2 : win.intro ? -1 : win.page
+        frame: pageFrame
+        Keys.onSpacePressed: event => {
+            if (!win.intro && !event.isAutoRepeat)
+                core.toggle();
+        }
+    }
+    Component {
+        id: pageFrame
+        FocusScope {
+            id: screen
+            required property int number
+            readonly property alias pageItem: content.item
+            readonly property bool retiring: body.outgoing === screen
+            width: retiring ? body.width - body.cut : body.width
+            height: body.height
+            enabled: !retiring
+            clip: retiring
+            z: retiring ? 1 : 0
+            x: retiring && body.direction < 0 ? body.cut : 0
+            Rectangle {
+                visible: screen.retiring
+                anchors.fill: parent
+                color: win.bg
+                Grain {}
+            }
+            ColumnLayout {
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                readonly property bool full: screen.number === 0
+                width: full ? body.width : Math.min(body.width - 2 * win.margin, screen.number === -1 ? 720 : 1080)
+                readonly property real drift: screen.retiring ? -18 * body.progress : 26 * Math.pow(1 - body.progress, 3)
+                x: Math.round((body.width - width) / 2 + body.direction * drift) - screen.x
+                anchors.topMargin: full ? 0 : win.wide ? 24 : 14
+                anchors.bottomMargin: full ? 0 : 14
+                spacing: 12
+                Station {
+                    number: screen.number
                 }
-                Label {
-                    visible: win.page !== 0
-                    text: win.t(zen.connected ? "qt." + (win.stateInfo.state || "off") : "qt.connecting")
-                    color: win.running ? win.good : win.muted
-                }
-                ToolButton {
-                    visible: !win.wide
-                    icon.name: "overflow-menu"
-                    Accessible.name: win.t("filterLists.more")
-                    onClicked: options.open()
-                    Menu {
-                        id: options
-                        y: parent.height
-                        MenuItem {
-                            text: win.t("qt.quit")
-                            onTriggered: zen.quit()
+                Notice {
+                    objectName: "connectionNotice"
+                    readonly property bool failed: core.startupError !== ""
+                    visible: win.notice !== "" || !core.connected
+                    tone: failed || win.isError ? "error" : "info"
+                    text: failed ? core.startupError : core.connected ? win.notice : win.t("qt.connecting")
+                    actions: [
+                        {
+                            text: win.t(core.connected ? "qt.close" : "qt.retry"),
+                            visible: core.connected || core.startupError !== "",
+                            run: () => {
+                                if (core.connected)
+                                    win.notice = "";
+                                else
+                                    core.retryStartup();
+                            }
                         }
-                    }
+                    ]
+                }
+                Notice {
+                    objectName: "dnsWarning"
+                    visible: win.dns === "failing" && !win.dismissed && screen.number !== 4
+                    tone: "warn"
+                    text: win.t("dnsStatusBar.failing")
+                    actions: [
+                        {
+                            text: win.t("dnsStatusBar.open"),
+                            run: () => win.dnsSettings()
+                        },
+                        {
+                            text: win.t("dnsStatusBar.close"),
+                            run: () => win.dismissed = true
+                        }
+                    ]
+                }
+                Loader {
+                    id: content
+                    Layout.fillHeight: true
+                    Layout.fillWidth: true
+                    Layout.minimumHeight: 0
+                    Layout.minimumWidth: 400
+                    enabled: core.connected
+                    active: screen.number >= -1
+                    source: screen.number === -1 ? "Intro.qml" : win.files[screen.number] || ""
+                    focus: true
+                    onLoaded: if (win.stateInfo.error)
+                        win.showMessage(win.stateInfo.error, true)
                 }
             }
-            K.InlineMessage {
-                Layout.fillWidth: true
-                objectName: "connectionNotice"
-                readonly property bool failed: zen.startupError !== ""
-                visible: win.notice !== "" || !zen.connected
-                type: failed || win.isError ? K.MessageType.Error : K.MessageType.Information
-                text: failed ? zen.startupError : zen.connected ? win.notice : win.t("qt.connecting")
-                actions: K.Action {
-                    icon.name: zen.connected ? "dialog-close" : "view-refresh"
-                    text: win.t(zen.connected ? "qt.close" : "qt.retry")
-                    visible: zen.connected || zen.startupError !== ""
-                    onTriggered: {
-                        if (zen.connected)
-                            win.notice = "";
-                        else
-                            zen.retryStartup();
-                    }
-                }
-            }
-            K.InlineMessage {
-                Layout.fillWidth: true
-                objectName: "dnsWarning"
-                visible: win.dns === "failing" && !win.dismissed && win.page !== 4
-                type: K.MessageType.Warning
-                text: win.t("dnsStatusBar.failing")
-                actions: [
-                    K.Action {
-                        icon.name: "configure"
-                        text: win.t("dnsStatusBar.open")
-                        onTriggered: win.dnsSettings()
-                    },
-                    K.Action {
-                        icon.name: "dialog-close"
-                        text: win.t("dnsStatusBar.close")
-                        onTriggered: win.dismissed = true
-                    }
-                ]
-            }
-            Loader {
-                id: body
-                objectName: "body"
-                Layout.fillHeight: true
-                Layout.fillWidth: true
-                Layout.minimumHeight: 0
-                Layout.minimumWidth: 400
-                enabled: zen.connected
-                active: win.ready
-                source: win.intro ? "Intro.qml" : win.files[win.page]
-                focus: true
-                Keys.onSpacePressed: event => {
-                    if (!win.intro && !event.isAutoRepeat)
-                        zen.toggle();
-                }
-                onLoaded: {
-                    if (win.goDNS && win.page === 4)
-                        item.openDNS();
-                    if (win.stateInfo.error)
-                        win.showMessage(win.stateInfo.error, true);
-                }
+            Rectangle {
+                visible: screen.retiring
+                x: body.direction > 0 ? parent.width - width : 0
+                width: 2
+                height: parent.height
+                color: win.accent
+                opacity: 0.65 * Math.sin(body.progress * Math.PI)
             }
         }
     }

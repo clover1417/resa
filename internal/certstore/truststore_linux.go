@@ -63,7 +63,7 @@ const (
 	// caFolderName defines the name of the folder where the root CA certificate and key are stored.
 	caFolderName = "certs"
 	// systemTrustFilename is the name of the file that contains the system trust settings.
-	systemTrustFilename = "zen-rootCA"
+	systemTrustFilename = "rei-rootCA"
 	// hardwareKeyName is unused: Linux has no hardware key support yet, so the store always
 	// keeps the key on disk.
 	hardwareKeyName = ""
@@ -105,9 +105,17 @@ func systemTrustAvailable() bool {
 	return err == nil
 }
 
+func (cs *DiskCertStore) trustInfo() (string, []string, error) {
+	certFilename, command, err := getSystemTrustInfo()
+	if err == nil && cs.trustName() != certCommonName {
+		certFilename = filepath.Join(filepath.Dir(certFilename), "zen-rootCA"+filepath.Ext(certFilename))
+	}
+	return certFilename, command, err
+}
+
 // installCATrust installs the CA into the system trust store.
 func (cs *DiskCertStore) installCATrust() error {
-	certFilename, systemTrustCommand, err := getSystemTrustInfo()
+	certFilename, systemTrustCommand, err := cs.trustInfo()
 	if err != nil {
 		return fmt.Errorf("failed to get system trust store: %w", err)
 	}
@@ -130,7 +138,7 @@ func (cs *DiskCertStore) installCATrust() error {
 
 // uninstallCATrust uninstalls the CA from the system trust store.
 func (cs *DiskCertStore) uninstallCATrust() error {
-	certFilename, systemTrustCommand, err := getSystemTrustInfo()
+	certFilename, systemTrustCommand, err := cs.trustInfo()
 	if err != nil {
 		return fmt.Errorf("failed to get system trust store: %w", err)
 	}

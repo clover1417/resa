@@ -1,10 +1,10 @@
 .PHONY: all core ui test ui-shots install
-VERSION ?= $(shell git describe --always --tags --dirty 2>/dev/null || echo qt)
+VERSION ?= $(shell git describe --always --dirty 2>/dev/null || echo local)
 PREFIX ?= $(HOME)/.local
 all: core ui
 
 core:
-	go build -tags prod -ldflags "-s -w -X github.com/irbis-sh/zen-desktop/internal/config.Version=$(VERSION)" -o build/bin/zen-core ./cmd/zen-core
+	go build -tags prod -ldflags "-s -w -X github.com/clover1417/rei/internal/config.Version=$(VERSION)" -o build/bin/rei-core ./cmd/rei-core
 
 ui:
 	cmake -S ui -B build/ui -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="$(CURDIR)/build/bin"
@@ -13,16 +13,18 @@ ui:
 test: all
 	scripts/isolated go test ./...
 	scripts/isolated python3 tests/e2e.py
-	scripts/isolated build/bin/zen-ui-test --no-tray
-	scripts/isolated build/bin/zen-ui-test --bad-config
-	scripts/isolated build/bin/zen-ui-test
+	scripts/isolated python3 tests/e2e.py migration zen
+	scripts/isolated python3 tests/e2e.py migration zen-qt
+	scripts/isolated build/bin/rei-ui-test --no-tray
+	scripts/isolated build/bin/rei-ui-test --bad-config
+	scripts/isolated build/bin/rei-ui-test
 
 ui-shots: ui
-	scripts/isolated build/bin/zen-ui-test --shots "$(CURDIR)/build/shots"
+	scripts/isolated build/bin/rei-ui-test --shots "$(CURDIR)/build/shots"
 
 install: all
-	install -Dm755 build/bin/zen-core "$(PREFIX)/bin/zen-core"
-	install -Dm755 build/bin/zen-qt "$(PREFIX)/bin/zen-qt"
-	install -Dm644 assets/logo.svg "$(PREFIX)/share/icons/hicolor/scalable/apps/zen-qt.svg"
+	install -Dm755 build/bin/rei-core "$(PREFIX)/bin/rei-core"
+	install -Dm755 build/bin/rei "$(PREFIX)/bin/rei"
+	install -Dm644 assets/rei/app.svg "$(PREFIX)/share/icons/hicolor/scalable/apps/rei.svg"
 	install -d "$(PREFIX)/share/applications"
-	sed 's|@BINDIR@|$(PREFIX)/bin|g' ui/zen-qt.desktop.in > "$(PREFIX)/share/applications/zen-qt.desktop"
+	sed 's|@BINDIR@|$(PREFIX)/bin|g' ui/rei.desktop.in > "$(PREFIX)/share/applications/rei.desktop"

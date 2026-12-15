@@ -1,4 +1,5 @@
 """Run only under scripts/isolated. All HTTP fixtures and the PAC peer are local."""
+import hashlib
 import http.client
 import http.server
 import json
@@ -18,15 +19,15 @@ from urllib.parse import urlsplit
 
 home = Path.home()
 runtime = Path(os.environ['XDG_RUNTIME_DIR'])
-if not __debug__ or home.parent != Path('/tmp') or not home.name.startswith('zen-qt-test.'):
+if not __debug__ or home.parent != Path('/tmp') or not home.name.startswith('rei-test.'):
     raise SystemExit('Run scripts/isolated python3 tests/e2e.py with assertions enabled')
 assert runtime == home / 'runtime' and Path(os.environ['XDG_CONFIG_HOME']) == home / '.config'
 for name in ('kwriteconfig6', 'kreadconfig6', 'gsettings', 'pkexec', 'certutil', 'xdg-open', 'sudo', 'trust'):
     assert Path(shutil.which(name)).resolve() == Path('scripts/desktop-stub').resolve()
-path = runtime / 'zen-qt.sock'
-cfg = Path(os.environ['XDG_CONFIG_HOME']) / 'zen/config.json'
+path = runtime / 'rei.sock'
+cfg = Path(os.environ['XDG_CONFIG_HOME']) / 'rei/config.json'
 calls = runtime / 'desktop.calls'
-program = 'build/bin/zen-core'
+program = 'build/bin/rei-core'
 kde, gnome = runtime / 'kde.Proxy Config Script', runtime / 'gnome.autoconfig-url'
 topics = set()
 
@@ -136,6 +137,60 @@ def cleared():
     assert (runtime / 'gnome.mode').read_text() == 'none'
 
 
+def resume_filter():
+    seed(['list'])
+    launch()
+
+    def start(builds):
+        call('StartProxy')
+        state = running()
+        assert state['builds'] == builds, state
+        return http.client.HTTPConnection('127.0.0.1', state['activePort'], timeout=4)
+
+    def pause():
+        conn.close()
+        call('StopProxy')
+        cleared()
+
+    def check(path, expected):
+        conn.request('GET', base + path)
+        resp = conn.getresponse()
+        resp.read()
+        assert resp.status == expected, (path, resp.status)
+
+    conn = start(1)
+    check('blocked', 403)
+    pause()
+    conn = start(0)
+    check('blocked', 403)
+    check('allowed', 200)
+    pause()
+    call('SetRules', value=['/extra^$all'])
+    conn = start(1)
+    check('extra', 403)
+    pause()
+    conn = start(0)
+    conn.request('GET', base + 'extra', headers={'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Mode': 'navigate'})
+    page = conn.getresponse().read()
+    port = int(re.search(rb'127[.]0[.]0[.]1:(\d+)/allow-rule', page)[1])
+    allow = http.client.HTTPConnection('127.0.0.1', port, timeout=4)
+    allow.request('GET', '/allow-rule?rule=%2Fextra%5E&returnTo=' + base)
+    assert allow.getresponse().status == 303
+    allow.close()
+    check('extra', 200)
+    pause()
+    conn = start(1)
+    check('extra', 403)
+    call('ToggleFilterList', url=base + 'list', enabled=False)
+    pause()
+    conn = start(1)
+    check('blocked', 200)
+    check('extra', 403)
+    pause()
+    end()
+    print('PASS: rapid resume, rule and list edits, new listener, session exceptions cleared')
+
+
 def exercise():
     launch()
     fresh = call('GetConfig', languages=['vi-VN'])
@@ -152,7 +207,7 @@ def exercise():
     assert call('Status')['state'] == 'off'
     call('SetPort', True, value=-1)
     call('SetDNSCustomURL', True, value='http://invalid.test')
-    launcher = cfg.parents[1] / 'autostart/Zen-autostart.desktop'
+    launcher = cfg.parents[1] / 'autostart/Rei-autostart.desktop'
     launcher.parent.mkdir(exist_ok=True)
     launcher.write_text(f'[Desktop Entry]\nExec="{home}/.local/bin/zen" --start --hidden\n')
     assert not call('GetConfig')['autostart']
@@ -161,7 +216,7 @@ def exercise():
                      ('DNSSystemDomains', ['*.Work.', 'work']), ('IgnoredHosts', ['ignore.test']),
                      ('Routing', dict(mode='blocklist', appPaths=['/app', '/app'])), ('Autostart', True)]:
         call('Set' + key, value=val)
-    qt = Path('build/bin/zen-qt').resolve()
+    qt = Path('build/bin/rei').resolve()
     assert f'Exec="{qt}" --start --hidden' in launcher.read_text().splitlines()
     assert call('GetConfig')['autostart']
     call('SetAutostart', value=False)
@@ -181,7 +236,7 @@ def exercise():
     body = pac_conn.getresponse().read().decode()
     assert 'ignore.test' in body and 'PROXY 127.0.0.1:%d' % first['activePort'] in body
     pac_conn.close()
-    cert = home / '.local/share/zen/certs/rootCA.pem'
+    cert = home / '.local/share/rei/certs/rootCA.pem'
     ca = cert.read_bytes()
     assert ca.startswith(b'-----BEGIN CERTIFICATE-----')
     call('UninstallCA', True)
@@ -198,6 +253,21 @@ def exercise():
 
     assert request('blocked') == 403
     original_socket = conn.sock
+    for server in ('cloudflare', 'quad9', 'system'):
+        call('SetDNSServer', value=server)
+        assert call('GetConfig')['dns']['server'] == server
+        state = running()
+        assert state['activePort'] == first['activePort'] and state['pac'] == first['pac']
+        assert bool(state['dnsStatus']['mode']) == (server != 'system'), state['dnsStatus']
+    call('SetDNSSystemDomains', value=['example.test'])
+    assert call('GetConfig')['dns']['systemDomains'] == ['example.test']
+    call('SetDNSServer', True, value='invalid')
+    assert call('GetConfig')['dns']['server'] == 'system'
+    call('SetRouting', value=dict(mode='allowlist', appPaths=[]))
+    assert request('blocked') == 200
+    call('SetRouting', value=dict(mode='blocklist', appPaths=['/app']))
+    assert conn.sock is original_socket and running()['pac'] == first['pac']
+    print('PASS: live DNS and app routing on the same proxy connection')
     assert request('allowed') == 200
     assert call('Status')['seen'] == 2 and call('Status')['blocked'] == 1
     assert [r['kind'] for r in call('GetActivity')] == ['allow', 'block']
@@ -267,7 +337,7 @@ def exercise():
     peer = base + 'proxy.pac?v=42'
     kde.write_text(peer)
     (runtime / 'kde.ProxyType').write_text('2')
-    assert 'another live Zen' in call('StartProxy', True)
+    assert 'another live Rei' in call('StartProxy', True)
     assert kde.read_text() == peer
     end()
     kde.write_text('')
@@ -301,6 +371,72 @@ def exercise():
     release.set()
     assert call_count('pkexec tee') == 1
     print('PASS: stop during initial download before CA installation')
+
+
+def migration(executable):
+    old = cfg.parents[1] / 'zen'
+    old.mkdir(parents=True)
+    old_data = home / '.local/share/zen/certs'
+    old_data.mkdir(parents=True)
+    old_cache = home / '.cache/zen/filters'
+    old_cache.mkdir(parents=True)
+    url = base + 'list'
+    key = hashlib.md5(url.encode(), usedforsecurity=False).hexdigest()
+    entry = dict(expiresAt='2099-01-01T00:00:00Z', ttl=86400000000000)
+    (old_cache / 'index.json').write_text(json.dumps({key: entry}))
+    cached = old_cache / (key + '.cache.txt')
+    cached.write_text('/from-cache^')
+    lists = [dict(url=url, name='Cached', enabled=True, type='custom')]
+    (old / 'config.json').write_text(json.dumps(dict(
+        theme='dark', locale='vi-VN', filter=dict(rules=['||ads.test^'], filterLists=lists),
+        dns=dict(server='system'), certmanager=dict(caInstalled=True, keyStorage='disk'))))
+    if executable == 'zen-qt':
+        (old / 'applied_migrations').write_text('1')
+    subprocess.run(['openssl', 'req', '-new', '-x509', '-nodes', '-newkey', 'rsa:2048',
+                    '-subj', '/O=Irbis/CN=Zen Personal CA', '-days', '2',
+                    '-keyout', old_data / 'rootCA-key.pem', '-out', old_data / 'rootCA.pem'],
+                   check=True, stderr=subprocess.DEVNULL)
+    launcher = cfg.parents[1] / 'autostart/Zen-autostart.desktop'
+    launcher.parent.mkdir()
+    launcher.write_text(f'[Desktop Entry]\nExec="/My Apps/{executable}" --start --hidden\n')
+    nss = home / '.pki/nssdb'
+    nss.mkdir(parents=True)
+    (nss / 'cert9.db').touch()
+    launch('--start')
+    running()
+    c = call('GetConfig')
+    assert c['caInstalled'] and c['theme'] == 'dark' and c['locale'] == 'vi-VN' and not c['firstLaunch']
+    assert c['rules'] == ['||ads.test^'] and [f['url'] for f in c['lists']] == [url]
+    assert not launcher.exists() and c['autostart']
+    assert 'pkexec' not in calls.read_text()
+    data = home / '.local/share/rei/certs'
+    for f in old_data.iterdir():
+        assert (data / f.name).read_bytes() == f.read_bytes()
+        assert not (data / f.name).stat().st_mode & 0o077
+    cache = home / '.cache/rei/filters' / cached.name
+    assert cache.read_text() == cached.read_text() == '/from-cache^'
+    conn = http.client.HTTPConnection('127.0.0.1', call('Status')['activePort'], timeout=4)
+    try:
+        conn.request('GET', base + 'from-cache')
+        assert conn.getresponse().status == 403
+    finally:
+        conn.close()
+    call('StopProxy')
+    end()
+    launch()
+    call('UninstallCA')
+    call('SetTheme', value='light')
+    call('SetAutostart', value=False)
+    end()
+    assert 'zen-rootCA' in calls.read_text() and '-n Zen Personal CA' in calls.read_text()
+    assert 'pkexec tee' not in calls.read_text()
+    cache.unlink(missing_ok=True)
+    launch()
+    c = call('GetConfig')
+    assert not c['autostart'] and not c['caInstalled'] and c['theme'] == 'light'
+    assert not cache.exists() and not data.exists() and (old_data / 'rootCA.pem').exists()
+    end()
+    print('PASS: migrated', executable, 'settings, CA reuse, cache, launcher and uninstall')
 
 
 def kde_without_gnome_schema():
@@ -341,7 +477,7 @@ def kde_without_gnome_schema():
     gnome.write_text(peer)
     (runtime / 'gnome.mode').write_text('auto')
     launch()
-    assert 'another live Zen' in call('StartProxy', True)
+    assert 'another live Rei' in call('StartProxy', True)
     assert gnome.read_text() == peer
     end()
     print('PASS: KDE tolerates secondary GSettings read and reset errors; live PAC and primary GNOME checks still apply')
@@ -350,7 +486,7 @@ def kde_without_gnome_schema():
 def desktop():
     global client, stream
     seed([])
-    ui = subprocess.Popen(['build/bin/zen-qt', '--hidden', '--start'], stderr=subprocess.PIPE, text=True)
+    ui = subprocess.Popen(['build/bin/rei', '--hidden', '--start'], stderr=subprocess.PIPE, text=True)
     client = None
 
     def attach():
@@ -377,7 +513,7 @@ def desktop():
         wait_for(attach)
         running()
         first = owned_pid()
-        subprocess.run(['build/bin/zen-qt'], check=True, timeout=8)
+        subprocess.run(['build/bin/rei'], check=True, timeout=8)
         assert ui.poll() is None and owned_pid() == first
         os.kill(first, signal.SIGTERM)
         for line in stream:
@@ -387,9 +523,9 @@ def desktop():
         wait_for(attach)
         assert owned_pid() != first
         cleared()
-        subprocess.run(['build/bin/zen-qt', '--start'], check=True, timeout=8)
+        subprocess.run(['build/bin/rei', '--start'], check=True, timeout=8)
         running()
-        print('PASS: zen-qt --hidden --start launches core without a tray, second launch, reconnect and forwarded --start')
+        print('PASS: rei --hidden --start launches core without a tray, second launch, reconnect and forwarded --start')
     finally:
         ui.terminate()
         ui.wait(6)
@@ -413,7 +549,22 @@ def tray():
     finally:
         conn.close()
     assert call('Status')['seen'] == 205
-    subprocess.run(['build/bin/zen-ui-test', '--live'], check=True, timeout=20)
+    cycles = subprocess.run(['build/bin/rei-ui-test', '--cycles'], capture_output=True, text=True, timeout=20)
+    assert cycles.returncode == 0 and cycles.stderr.startswith('PASS: five'), cycles.stderr
+    print(cycles.stderr.strip())
+    subprocess.run(['build/bin/rei-ui-test', '--live'], check=True, timeout=20)
+    assert core.wait(5) == 0 and not path.exists()
+    cleared()
+    stream.close()
+    client.close()
+
+
+def native_tray():
+    seed([])
+    launch('--start')
+    running()
+    subprocess.run(['dbus-run-session', '--config-file=tests/session.conf', '--',
+                    'build/bin/rei-ui-test', '--status-notifier'], check=True, timeout=25)
     assert core.wait(5) == 0 and not path.exists()
     cleared()
     stream.close()
@@ -429,20 +580,30 @@ def memory():
     program = sys.argv[2]
     launch()
     end()
-    names = ['hosts-%02d' % i for i in range(16)]
-    for i, name in enumerate(names):
-        with (home / name).open('w') as out:
-            for j in range(65536):
-                host = f'ads-{j:05d}.region-{i:02d}.test'
-                if j % 5 == 0:
-                    line = host + '$image'
-                elif j % 5 == 1:
-                    line = '0.0.0.0 ' + host
-                else:
-                    line = '||' + host + '^'
-                out.write(line + '\n')
-    seed(names + ['easylist', 'easyprivacy', 'list'])
-    log = home / '.local/share/zen/logs/application.log'
+    cache = Path(sys.argv[3]) if len(sys.argv) > 3 else None
+    if cache:
+        names = []
+        for i, file in enumerate(sorted(cache.glob('*.cache.txt'))):
+            name = 'hosts-%02d' % i
+            names.append(name)
+            shutil.copyfile(file, home / name)
+        assert names, 'No cached filters found'
+        seed(names + ['list'])
+    else:
+        names = ['hosts-%02d' % i for i in range(16)]
+        for i, name in enumerate(names):
+            with (home / name).open('w') as out:
+                for j in range(65536):
+                    host = f'ads-{j:05d}.region-{i:02d}.test'
+                    if j % 5 == 0:
+                        line = host + '$image'
+                    elif j % 5 == 1:
+                        line = '0.0.0.0 ' + host
+                    else:
+                        line = '||' + host + '^'
+                    out.write(line + '\n')
+        seed(names + ['easylist', 'easyprivacy', 'list'])
+    log = home / '.local/share/rei/logs/application.log'
 
     def sample(stage):
         status = Path('/proc/%d/status' % core.pid).read_text()
@@ -459,6 +620,12 @@ def memory():
         call('ToggleFilterList', url=base + 'list', enabled=bool(i % 2))
         wait_for(lambda: call('Status')['builds'] == i + 2, 90)
         sample(f'reload {i + 1} ({time.monotonic() - start:.2f}s)')
+    if cache:
+        counts = re.findall(r'filter: added (\d+) rules, (\d+) exceptions from hosts-', log.read_text())
+        assert len(counts) == 9 * len(names), counts
+        print(f'{len(names)} lists, {sum(int(n) for row in counts[-len(names):] for n in row):,} rules and exceptions')
+        end()
+        return
     counts = re.findall(r'filter: added (\d+) rules, 0 exceptions from hosts-', log.read_text())
     assert len(counts) == 16 * 9 and set(counts) == {'65536'}, counts
     print('Verified 1,048,576 unique network rules in all nine builds, plus EasyList and EasyPrivacy', flush=True)
@@ -470,14 +637,18 @@ def memory():
 
 
 try:
-    if sys.argv[1:2] == ['kde']:
+    if sys.argv[1:2] == ['migration']:
+        migration(sys.argv[2])
+    elif sys.argv[1:2] == ['kde']:
         kde_without_gnome_schema()
     elif sys.argv[1:2] == ['memory']:
         memory()
     else:
         exercise()
+        resume_filter()
         desktop()
         tray()
+        native_tray()
         kde_without_gnome_schema()
 finally:
     if 'core' in globals() and core.poll() is None:

@@ -66,7 +66,7 @@ func TestRunMigrations(t *testing.T) {
 }
 
 // TestFirstLaunchConfigSkipsMigrations checks that a process exiting between
-// New and RunMigrations, as zen --uninstall-ca does, doesn't make the next
+// New and RunMigrations, as rei-core --uninstall-ca does, doesn't make the next
 // launch run the migrations over the default config.
 func TestFirstLaunchConfigSkipsMigrations(t *testing.T) {
 	prevConfigDir, prevLegacyMigrations, prevMigrations := ConfigDir, legacyMigrations, migrations

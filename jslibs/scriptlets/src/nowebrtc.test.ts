@@ -43,6 +43,6 @@ describe('nowebrtc', () => {
     const cfg = { iceServers: [] };
     new RTCPeerConnection(cfg);
 
-    expect(log).toHaveBeenCalledWith(expect.stringContaining('Zen (nowebrtc)'), cfg);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('Rei (nowebrtc)'), cfg);
   });
 });

@@ -1,27 +1,57 @@
+#include "endpoints.h"
 #include "desktop.h"
-#include <KIconTheme>
+#include "statusnotifier.h"
+#include <memory>
 #include <QApplication>
 #include <QDeadlineTimer>
 #include <QLocalServer>
+#ifdef Q_OS_WIN
+#include <QScopeGuard>
+#include <qt_windows.h>
+#else
 #include <QLockFile>
+#endif
 #include <QQuickStyle>
 #include <QThread>
 
 int main(int argc, char **argv) {
-    KIconTheme::initTheme();
-    QQuickStyle::setStyle("org.kde.desktop");
-    QApplication app(argc, argv);
-    app.setApplicationName("zen-qt");
-    app.setDesktopFileName("zen-qt");
-    const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
-    if (!runtime.startsWith('/'))
-        qFatal("XDG_RUNTIME_DIR must be set");
+    const bool window = argc == 3 && QByteArrayView(argv[1]) == "--window";
+    const bool nativeTray = !window && hasStatusNotifierHost();
+    std::unique_ptr<QCoreApplication> application;
+    if (nativeTray) {
+        application = std::make_unique<QCoreApplication>(argc, argv);
+    } else {
+        QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+        QQuickStyle::setStyle("Basic");
+        application = std::make_unique<QApplication>(argc, argv);
+        QGuiApplication::setDesktopFileName("rei");
+    }
+    auto &app = *application;
+    app.setApplicationName("rei");
+    app.setOrganizationName("clover1417");
+    const auto channels = endpoints();
     const bool start = app.arguments().contains("--start") || app.arguments().contains("-start");
     const bool hidden = app.arguments().contains("--hidden") || app.arguments().contains("-hidden");
-    const QString path = runtime + "/zen-qt-ui.sock";
-    QLockFile lock(path + ".lock");
+    if (window)
+        return WindowProcess::run(app.arguments()[2], channels.core);
+    const QString path = channels.activation;
+#ifdef Q_OS_WIN
+    // A PID in a stale lock file may already belong to this launch after a restart.
+    const auto lock = CreateFileW(reinterpret_cast<LPCWSTR>(channels.lock.utf16()), GENERIC_WRITE, 0,
+                                  nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    const bool primary = lock != INVALID_HANDLE_VALUE;
+    if (!primary && GetLastError() != ERROR_SHARING_VIOLATION)
+        qFatal("Cannot open the desktop instance lock");
+    const auto release = qScopeGuard([lock] {
+        if (lock != INVALID_HANDLE_VALUE)
+            CloseHandle(lock);
+    });
+#else
+    QLockFile lock(channels.lock);
     lock.setStaleLockTime(0);
-    if (!lock.tryLock()) {
+    const bool primary = lock.tryLock();
+#endif
+    if (!primary) {
         QLocalSocket peer;
         // The first instance takes the lock just before it starts listening.
         QDeadlineTimer deadline(2000);
@@ -42,8 +72,21 @@ int main(int argc, char **argv) {
     QLocalServer::removeServer(path);
     if (!instance.listen(path))
         qFatal("Cannot listen for another launch");
-    Bridge bridge(runtime + "/zen-qt.sock", app.applicationDirPath() + "/zen-core");
-    Desktop desktop(bridge);
+    Bridge bridge(channels.core, executable("rei-core"));
+    WindowProcess windows(bridge);
+    const bool tray = nativeTray || QSystemTrayIcon::isSystemTrayAvailable();
+    std::unique_ptr<Desktop> desktop;
+    if (nativeTray)
+        registerStatusNotifier(bridge, windows);
+    else
+        desktop = std::make_unique<Desktop>(bridge, QSystemTrayIcon::isSystemTrayAvailable,
+                                            tray ? &windows : nullptr);
+    auto show = [&] {
+        if (tray)
+            windows.show();
+        else
+            desktop->show();
+    };
     QObject::connect(&instance, &QLocalServer::newConnection, &app, [&] {
         auto peer = instance.nextPendingConnection();
         QObject::connect(peer, &QLocalSocket::disconnected, peer, &QObject::deleteLater);
@@ -52,18 +95,18 @@ int main(int argc, char **argv) {
                 return;
             if (peer->readLine() == "start\n")
                 bridge.start();
-            desktop.show();
+            show();
             peer->write("ok\n");
             peer->disconnectFromServer();
         };
         QObject::connect(peer, &QLocalSocket::readyRead, peer, activate);
         activate();
     });
-    QObject::connect(&bridge, &Bridge::finished, &app, &QApplication::quit);
+    QObject::connect(&bridge, &Bridge::finished, &app, &QCoreApplication::quit);
     if (start)
         bridge.start();
     bridge.connectCore();
-    if (!hidden || !QSystemTrayIcon::isSystemTrayAvailable())
-        desktop.show();
+    if (!hidden || !tray)
+        show();
     return app.exec();
 }

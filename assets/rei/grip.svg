@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 30" width="76" height="30">
+  <defs>
+    <linearGradient id="enamel" x2="0" y2="1">
+      <stop stop-color="#ffdfa1"/><stop offset=".15" stop-color="#ff9760"/><stop offset=".22" stop-color="#ff5839"/><stop offset=".6" stop-color="#ef3823"/><stop offset=".76" stop-color="#c32f26"/><stop offset=".8" stop-color="#862130"/><stop offset="1" stop-color="#661c33"/>
+    </linearGradient>
+    <linearGradient id="cap" x2="0" y2="1">
+      <stop stop-color="#fff8d2"/><stop offset=".28" stop-color="#ababb9"/><stop offset=".56" stop-color="#696684"/><stop offset="1" stop-color="#242238"/>
+    </linearGradient>
+  </defs>
+  <path fill="#070818" d="M0 6L5 0H71L76 6V25L71 30H5L0 25Z"/>
+  <rect x="2" y="2" width="72" height="25" rx="5" fill="url(#cap)"/>
+  <rect x="7" y="1" width="62" height="27" rx="3" fill="url(#enamel)" stroke="#32172b"/>
+  <path stroke="#ffcc83" stroke-width="2" d="M12 5H27"/>
+  <path stroke="#7c1a27" stroke-width="2" d="M13 8V22M17 8V22M21 8V22M55 8V22M59 8V22M63 8V22"/>
+  <path stroke="#ff9d65" d="M15 8V19M19 8V19M23 8V19M57 8V19M61 8V19M65 8V19"/>
+  <path fill="none" stroke="#842332" stroke-linecap="round" stroke-width="4" d="M38 6v8M33 9a7.5 7.5 0 1 0 10 0"/>
+  <path fill="none" stroke="#fff6d1" stroke-linecap="round" stroke-width="2.6" d="M38 6v8M33 9a7.5 7.5 0 1 0 10 0"/>
+</svg>

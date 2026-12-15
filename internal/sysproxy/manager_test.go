@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/irbis-sh/zen-desktop/internal/routing"
+	"github.com/clover1417/rei/internal/routing"
 )
 
 // These tests bind real ports and are deliberately not parallel: parallel runs

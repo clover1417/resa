@@ -6,14 +6,15 @@ import (
 	"log"
 	"strings"
 
-	"github.com/irbis-sh/zen-desktop/internal/hostmatch"
-	"github.com/irbis-sh/zen-desktop/internal/redacted"
+	"github.com/clover1417/rei/internal/hostmatch"
+	"github.com/clover1417/rei/internal/redacted"
 )
 
 type store interface {
 	AddPrimaryRule(hostnamePatterns string, selector string) error
 	AddExceptionRule(hostnamePatterns string, selector string) error
 	Get(hostname string) []string
+	GetSpecific(hostname string) []string
 }
 
 type Injector struct {
@@ -49,8 +50,12 @@ func (inj *Injector) AddRule(rule string) error {
 }
 
 // GetAsset returns the CSS asset for the given hostname.
-func (inj *Injector) GetAsset(hostname string) []byte {
-	selectors := inj.store.Get(hostname)
+func (inj *Injector) GetAsset(hostname string, specificOnly bool) []byte {
+	get := inj.store.Get
+	if specificOnly {
+		get = inj.store.GetSpecific
+	}
+	selectors := get(hostname)
 	log.Printf("got %d cosmetic rules for %q", len(selectors), redacted.Redacted(hostname))
 	if len(selectors) == 0 {
 		return nil

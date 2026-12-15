@@ -6,12 +6,12 @@ import (
 	"encoding/json"
 	"text/template"
 
-	"github.com/irbis-sh/zen-desktop/internal/constants"
+	"github.com/clover1417/rei/internal/constants"
 )
 
 var (
 	// The local endpoint check comes before the exclusions so that excluding a
-	// parent domain (e.g. irbis.sh) cannot route it DIRECT, where nothing
+	// parent domain (e.g. rei.invalid) cannot route it DIRECT, where nothing
 	// answers for it. Its branch also carries no "; DIRECT" fallback: a direct
 	// connection to the endpoint can only fail, and failing fast beats a
 	// doomed dial.

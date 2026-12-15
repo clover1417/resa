@@ -3,7 +3,7 @@ package ruletree
 import (
 	"strings"
 
-	"github.com/irbis-sh/zen-desktop/internal/ruletree/byteset"
+	"github.com/clover1417/rei/internal/ruletree/byteset"
 )
 
 type Data comparable
@@ -162,36 +162,14 @@ func (t *Tree[T]) Get(url string) []T {
 	}
 
 	addUnique(t.anchorRoot.traverse(url))
-	addUnique(t.root.traverse(url))
-
-	var (
-		traverseNext = false
-
-		schemeEnd = strings.Index(url, "://")
-		hostStart = schemeEnd + 3
-		hostEnd   = strings.IndexAny(url[hostStart:], "/?")
-	)
-	for i := 1; i < len(url); i++ {
-		c := url[i]
-
-		if traverseNext {
-			addUnique(t.root.traverse(url[i:]))
-			traverseNext = isTraversalMarker(c)
-		} else if isTraversalMarker(c) {
-			addUnique(t.root.traverse(url[i:]))
-			traverseNext = true
+	VisitStarts(url, func(s string, plain, domain bool) {
+		if plain {
+			addUnique(t.root.traverse(s))
 		}
-
-		if i == hostStart {
-			t.matchDomainBoundary(url[i:], data)
+		if domain {
+			t.matchDomainBoundary(s, data)
 		}
-		if i > hostStart && (hostEnd == -1 || i < hostStart+hostEnd) {
-			if c == '.' {
-				t.matchDomainBoundary(url[i+1:], data)
-			}
-		}
-	}
-
+	})
 	result := make([]T, len(data))
 	var i int
 	for d := range data {
@@ -284,3 +262,28 @@ func init() {
 func isTraversalMarker(char byte) bool {
 	return traversalMarkers.Has(char)
 }
+
+// VisitStarts enumerates the positions where unanchored and domain-boundary
+// patterns may start. A literal can also match inside a path or query.
+func VisitStarts(url string, visit func(s string, plain, domain bool)) {
+	start := strings.Index(url, "://") + 3
+	end := len(url)
+	if start <= end {
+		if n := strings.IndexAny(url[start:], "/?"); n >= 0 {
+			end = start + n
+		}
+	}
+	visit(url, true, false)
+	previous := false
+	for i := 1; i < len(url); i++ {
+		marker := isTraversalMarker(url[i])
+		domain := i == start || (i > start+1 && i <= end && url[i-1] == '.')
+		if previous || marker || domain {
+			visit(url[i:], previous || marker, domain)
+		}
+		previous = marker
+	}
+}
+
+// IsSeparator reports whether a byte matches the ^ token.
+func IsSeparator(c byte) bool { return isSeparator(c) }

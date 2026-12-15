@@ -5,7 +5,7 @@
   },
   "blockPage": {
     "title": "Yêu cầu bị chặn",
-    "heading": "Bị chặn bởi Zen",
+    "heading": "Bị chặn bởi Rei",
     "rule": "Quy tắc:",
     "filterList": "Danh sách bộ lọc:",
     "allow": "Cho phép"
@@ -19,7 +19,7 @@
     },
     "notFound": {
       "title": "Không tìm thấy máy chủ",
-      "message": "Zen không tìm thấy máy chủ tại địa chỉ này. Hãy kiểm tra xem địa chỉ có lỗi chính tả không, hoặc thử lại sau giây lát."
+      "message": "Rei không tìm thấy máy chủ tại địa chỉ này. Hãy kiểm tra xem địa chỉ có lỗi chính tả không, hoặc thử lại sau giây lát."
     },
     "refused": {
       "title": "Kết nối bị từ chối",
@@ -31,15 +31,15 @@
     },
     "tls": {
       "title": "Kết nối bảo mật thất bại",
-      "message": "Zen không thể thiết lập kết nối bảo mật tới trang web này. Khi thử lại, trang web này có thể được kết nối mà không có bộ lọc của Zen."
+      "message": "Rei không thể thiết lập kết nối bảo mật tới trang web này. Khi thử lại, trang web này có thể được kết nối mà không có bộ lọc của Rei."
     },
     "unreachable": {
       "title": "Không thể truy cập trang web này",
-      "message": "Zen không thể kết nối tới máy chủ. Hãy kiểm tra kết nối của bạn, hoặc thử lại sau giây lát."
+      "message": "Rei không thể kết nối tới máy chủ. Hãy kiểm tra kết nối của bạn, hoặc thử lại sau giây lát."
     },
     "internal": {
       "title": "Đã xảy ra lỗi",
-      "message": "Zen gặp lỗi nội bộ khi xử lý trang này. Thử lại có thể giúp khắc phục."
+      "message": "Rei gặp lỗi nội bộ khi xử lý trang này. Thử lại có thể giúp khắc phục."
     }
   }
 }

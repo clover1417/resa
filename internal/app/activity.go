@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"strings"
 
-	nrule "github.com/irbis-sh/zen-desktop/internal/networkrules/rule"
-	"github.com/irbis-sh/zen-desktop/internal/process"
+	nrule "github.com/clover1417/rei/internal/networkrules/rule"
+	"github.com/clover1417/rei/internal/process"
 )
 
 type filterEventKind string

@@ -6,15 +6,15 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/irbis-sh/zen-desktop/internal/constants"
+	"github.com/clover1417/rei/internal/constants"
 )
 
 const desktopTemplate = `[Desktop Entry]
-Name=Zen Qt
-Comment=Automatically start Zen Qt at user login
+Name=Rei
+Comment=Automatically start Rei at user login
 Type=Application
 Exec=%s
-Icon=zen-qt
+Icon=rei
 X-GNOME-Autostart-enabled=true
 `
 
@@ -80,7 +80,7 @@ func (m Manager) Enable() error {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return fmt.Errorf("create autostart dir: %w", err)
 	}
-	f, err := os.CreateTemp(dir, ".zen-qt-*")
+	f, err := os.CreateTemp(dir, ".rei-*")
 	if err != nil {
 		return fmt.Errorf("create autostart file: %w", err)
 	}
@@ -119,4 +119,72 @@ func getDesktopPath() (string, error) {
 		return "", fmt.Errorf("get config directory: %w", err)
 	}
 	return filepath.Join(dir, "autostart", constants.AppName+"-autostart.desktop"), nil
+}
+
+// ImportLauncher leaves disabled entries, desktop actions and unrelated
+// executables alone. Write the replacement before retiring the old entry.
+func ImportLauncher() error {
+	dst, err := getDesktopPath()
+	if err != nil {
+		return err
+	}
+	old := filepath.Join(filepath.Dir(dst), "Zen-autostart.desktop")
+	data, err := os.ReadFile(old)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var main, match bool
+	for line := range strings.Lines(string(data)) {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "[") {
+			main = line == "[Desktop Entry]"
+			continue
+		}
+		if !main {
+			continue
+		}
+		key, value, _ := strings.Cut(line, "=")
+		switch key {
+		case "Hidden":
+			if value == "true" {
+				return nil
+			}
+		case "X-GNOME-Autostart-enabled":
+			if value == "false" {
+				return nil
+			}
+		case "Exec":
+			value = strings.TrimSpace(value)
+			var executable string
+			if strings.HasPrefix(value, `"`) {
+				path, rest, ok := strings.Cut(value[1:], `"`)
+				if !ok || rest != "" && rest[0] != ' ' && rest[0] != '\t' {
+					return nil
+				}
+				executable = path
+			} else if fields := strings.Fields(value); len(fields) > 0 {
+				executable = fields[0]
+			}
+			name := filepath.Base(executable)
+			match = name == "zen" || name == "zen-qt"
+		}
+	}
+	if !match {
+		return nil
+	}
+	m := Manager{}
+	if _, err := os.Lstat(dst); err == nil {
+		if enabled, err := m.IsEnabled(); err != nil || !enabled {
+			return err
+		}
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	if err := m.Enable(); err != nil {
+		return fmt.Errorf("import autostart: %w", err)
+	}
+	return os.Remove(old)
 }

@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"github.com/irbis-sh/zen-desktop/internal/config"
-	"github.com/irbis-sh/zen-desktop/internal/constants"
+	"github.com/clover1417/rei/internal/config"
+	"github.com/clover1417/rei/internal/constants"
 )
 
 func OpenLogsDirectory() error {

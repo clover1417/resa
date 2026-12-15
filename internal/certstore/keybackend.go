@@ -12,8 +12,8 @@ import (
 	"os"
 	"runtime"
 
+	"github.com/clover1417/rei/internal/hwkey"
 	"github.com/hectane/go-acl"
-	"github.com/irbis-sh/zen-desktop/internal/hwkey"
 )
 
 // keyBackend generates, opens and removes the root's private key.
@@ -96,7 +96,7 @@ func (k hardwareKey) Generate() (crypto.Signer, error) {
 func (k hardwareKey) Load() (crypto.Signer, error) {
 	signer, err := hwkey.Open(k.name)
 	if errors.Is(err, hwkey.ErrNotFound) {
-		return nil, fmt.Errorf("%w. The CA's hardware key is gone. Uninstall the CA in Settings and start Zen again to create a new one", err)
+		return nil, fmt.Errorf("%w. The CA's hardware key is gone. Uninstall the CA in Settings and start Rei again to create a new one", err)
 	}
 	return signer, err
 }

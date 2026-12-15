@@ -11,8 +11,8 @@ import (
 	"strings"
 
 	"github.com/blang/semver"
-	"github.com/irbis-sh/zen-desktop/internal/autostart"
-	"github.com/irbis-sh/zen-desktop/internal/constants"
+	"github.com/clover1417/rei/internal/autostart"
+	"github.com/clover1417/rei/internal/constants"
 )
 
 type legacyMigration struct {
@@ -36,14 +36,12 @@ var legacyMigrations = []legacyMigration{
 		return nil
 	}},
 	{"v0.6.0", func(c *Config) error {
-		// https://github.com/irbis-sh/zen-desktop/issues/146
 		if err := c.ToggleFilterList("https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_2_Base/filter.txt", true); err != nil {
 			return err
 		}
 		return nil
 	}},
 	{"v0.7.0", func(c *Config) error {
-		// https://github.com/irbis-sh/zen-desktop/issues/147#issuecomment-2521317897
 		return c.update(func() error {
 			for i, list := range c.Filter.FilterLists {
 				if list.URL == "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_2_Base/filter.txt" || list.URL == "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_3_Spyware/filter.txt" {
@@ -419,9 +417,7 @@ var legacyMigrations = []legacyMigration{
 	{"v0.27.0", func(c *Config) error {
 		// Move the AdGuard lists from their unbuilt sources to AdGuard's builds
 		// for its Windows app. The unbuilt lists mark platform-specific rules
-		// with !+ PLATFORM hints, which only AdGuard's compiler applies. The
-		// desktop build is the one Zen grows into as it gains the desktop apps'
-		// features, such as $replace and HTML filtering.
+		// with !+ PLATFORM hints, which only AdGuard's compiler applies.
 		newURLs := map[string]string{
 			"https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_2_Base/filter.txt":    "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/platforms/windows/filters/2.txt",
 			"https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_3_Spyware/filter.txt": "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/platforms/windows/filters/3.txt",

@@ -16,7 +16,7 @@ const uboWrappers = new Map([
 /**
  * Parses the arguments that follow the value.
  *
- * Zen passes the same argument list for both rule syntaxes, but the two engines
+ * Rei passes the same argument list for both rule syntaxes, but the two engines
  * read these arguments differently. AdGuard reads a positional stack, value
  * wrapper and setProxyTrap. uBO reads name-value pairs, for example
  * `as, function`. The first argument tells them apart: uBO's pairs start with
@@ -215,7 +215,6 @@ function trap(property: string, value: string, fakeValue: any, stackRe: RegExp |
       ) {
         // Native functions frequently expect to be bounded to their original, **unproxied** object.
         // See https://stackoverflow.com/a/57580096 for more details.
-        // Fixes https://github.com/irbis-sh/zen-desktop/issues/201
         if (boundFnCache !== undefined && boundFnCache[key]) {
           // Like with proxyCache, store the bound function to ensure object equality between different access operations.
           link = boundFnCache[key];
@@ -233,7 +232,6 @@ function trap(property: string, value: string, fakeValue: any, stackRe: RegExp |
 
       if (proxyCache?.link === link) {
         // Ensure object equality between different access operations.
-        // Fixes https://github.com/irbis-sh/zen-desktop/issues/224
         return proxyCache.proxy;
       }
       const proxy = new Proxy(link, {
@@ -302,7 +300,6 @@ function trap(property: string, value: string, fakeValue: any, stackRe: RegExp |
           }
           if (proxyCache?.capturedValue === capturedValue) {
             // Ensure object equality between different access operations.
-            // Fixes https://github.com/irbis-sh/zen-desktop/issues/224
             return proxyCache.proxy;
           }
           const proxy = new Proxy(capturedValue, {
@@ -333,7 +330,7 @@ function trap(property: string, value: string, fakeValue: any, stackRe: RegExp |
  * Reports whether a property can't take a getter but can still be assigned.
  * A page's top-level var or function declaration makes such a property on
  * window, and a runAt rule can run after the page has declared it. uBO then
- * sets the value once, without a trap, and so does Zen. The page can
+ * sets the value once, without a trap, and so does Rei. The page can
  * overwrite it later.
  *
  * Without a trap, the value can't depend on the caller's stack. A rule with a

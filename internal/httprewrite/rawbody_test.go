@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/synctest"
 
-	"github.com/irbis-sh/zen-desktop/internal/httprewrite"
+	"github.com/clover1417/rei/internal/httprewrite"
 	"github.com/klauspost/compress/zstd"
 )
 

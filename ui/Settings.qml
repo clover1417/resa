@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Dialogs as Dialogs
-import org.kde.kirigami as K
 
 ScrollColumn {
     id: settings
@@ -12,7 +11,6 @@ ScrollColumn {
     property var dnsConfig: win.cfg.dns || ({})
     property bool regenerate
     function openDNS() {
-        win.goDNS = false;
         Qt.callLater(function () {
             settings.contentItem.contentY = dnsPanel.y;
             servers.forceActiveFocus();
@@ -25,10 +23,7 @@ ScrollColumn {
         });
     }
     Preferences {}
-    Note {
-        visible: !win.stopped
-        text: win.t("common.stopProxyToModify")
-    }
+    PictureSettings {}
     Panel {
         id: dnsPanel
         gap: win.wide ? 16 : 10
@@ -48,12 +43,12 @@ ScrollColumn {
             text: win.stateInfo.dnsStatus?.error || ""
             color: win.bad
         }
-        ComboBox {
+        Select {
             id: servers
             objectName: "server"
+            Accessible.name: win.t("dnsSettings.label")
             Layout.fillWidth: true
             Layout.maximumWidth: 400
-            enabled: win.stopped
             property var values: ["system", "quad9", "quad9ecs", "cloudflare", "google", "opendns", "custom"]
             model: [win.t("qt.system"), "Quad9", "Quad9 ECS", "Cloudflare", "Google", "OpenDNS", win.t("dnsSettings.custom")]
             currentIndex: Math.max(0, values.indexOf(settings.dnsConfig.server))
@@ -63,7 +58,6 @@ ScrollColumn {
             id: custom
             Layout.fillWidth: true
             visible: servers.currentIndex === 6
-            enabled: win.stopped
             Accessible.name: win.t("dnsSettings.customURLLabel")
             placeholderText: "https://dns.example.org/dns-query"
             text: settings.dnsConfig.customURL || ""
@@ -84,12 +78,15 @@ ScrollColumn {
             text: win.t("dnsSettings.systemDomainsDescription")
         }
         Lines {
-            enabled: win.stopped
             Layout.topMargin: win.wide ? 0 : 14
             lines: settings.dnsConfig.systemDomains
             command: "SetDNSSystemDomains"
             label: win.t("dnsSettings.systemDomainsHelper")
         }
+    }
+    Note {
+        visible: !win.stopped
+        text: win.t("common.stopProxyToModify")
     }
     Panel {
         Section {
@@ -109,7 +106,7 @@ ScrollColumn {
                         text: win.t(modelData + "Input.description")
                     }
                 }
-                SpinBox {
+                Spin {
                     objectName: modelData
                     Accessible.name: win.t(modelData + "Input.label")
                     enabled: win.stopped
@@ -125,8 +122,10 @@ ScrollColumn {
         Note {
             text: win.t("portInput.helper")
         }
-        K.Separator {
+        Rectangle {
             Layout.fillWidth: true
+            implicitHeight: 1
+            color: win.borderColor
         }
         Note {
             text: win.t("ignoredHostsInput.label")
@@ -150,9 +149,9 @@ ScrollColumn {
         Note {
             text: win.t("appRoutingSettings.description")
         }
-        ComboBox {
+        Select {
             objectName: "routing"
-            enabled: win.stopped
+            Accessible.name: win.t("appRoutingSettings.label")
             Layout.fillWidth: true
             Layout.maximumWidth: 480
             model: [win.t("appRoutingSettings.blocklistMode"), win.t("appRoutingSettings.allowlistMode")]
@@ -174,18 +173,17 @@ ScrollColumn {
                 Note {
                     text: modelData
                 }
-                ToolButton {
-                    enabled: win.stopped
-                    icon.name: "edit-delete"
+                Btn {
+                    ghost: true
+                    symbol: "trash"
                     Accessible.name: win.t("appRoutingSettings.removeApp")
                     onClicked: settings.setRouting(settings.paths.filter(s => s !== modelData))
                 }
             }
         }
-        Button {
-            enabled: win.stopped
+        Btn {
             text: win.t("appRoutingSettings.addApp")
-            icon.name: "list-add"
+            symbol: "plus"
             onClicked: browse.open()
         }
     }
@@ -201,7 +199,7 @@ ScrollColumn {
                 text: win.t("settings.caKeyStorage.label")
                 color: win.ink
             }
-            CheckBox {
+            Check {
                 enabled: win.stopped && (!win.cfg.hardwareUnavailable || checked)
                 checked: win.cfg.keyStorage === "hardware"
                 nextCheckState: () => checkState
@@ -219,7 +217,7 @@ ScrollColumn {
         Flow {
             Layout.fillWidth: true
             spacing: 8
-            Button {
+            Btn {
                 text: win.t("settings.ca.uninstallButton")
                 enabled: win.stopped && !!win.cfg.caInstalled
                 onClicked: {
@@ -227,10 +225,10 @@ ScrollColumn {
                     confirm.open();
                 }
             }
-            Button {
-                flat: true
+            Btn {
+                ghost: true
                 text: win.t("settings.caKeyStorage.learnMore")
-                onClicked: Qt.openUrlExternally("https://docs.irbis.sh/docs/zen/explanation/hardware-ca-key/")
+                onClicked: win.guide()
             }
         }
     }
@@ -241,13 +239,13 @@ ScrollColumn {
         Flow {
             Layout.fillWidth: true
             spacing: 8
-            Button {
+            Btn {
                 text: win.t("exportLogsButton.label")
-                onClicked: zen.call("OpenLogsDirectory")
+                onClicked: core.call("OpenLogsDirectory")
             }
-            Button {
+            Btn {
                 text: win.t("exportDebugDataButton.label")
-                onClicked: zen.call("ExportDebugData")
+                onClicked: core.call("ExportDebugData")
             }
         }
         Links {}
@@ -255,7 +253,7 @@ ScrollColumn {
     Dialogs.FileDialog {
         id: browse
         title: win.t("appRoutingSettings.addApp")
-        onAccepted: settings.setRouting(settings.paths.concat([zen.filePath(selectedFile)]))
+        onAccepted: settings.setRouting(settings.paths.concat([core.filePath(selectedFile)]))
     }
     Dialog {
         id: confirm
@@ -276,7 +274,7 @@ ScrollColumn {
             if (settings.regenerate)
                 win.set("SetCAKeyStorage", win.cfg.keyStorage === "hardware" ? "disk" : "hardware");
             else
-                zen.call("UninstallCA");
+                core.call("UninstallCA");
         }
     }
 }

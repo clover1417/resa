@@ -17,8 +17,44 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/irbis-sh/zen-desktop/internal/routing"
+	"github.com/clover1417/rei/internal/routing"
 )
+
+func TestSwitchingResolverUsesNewDNSOnSameClient(t *testing.T) {
+	t.Parallel()
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer upstream.Close()
+	old := &fakeDNS{}
+	next := &fakeDNS{rcode: dnsmessage.RCodeNameError}
+	p := newTestProxy(t, old.resolver())
+	client := proxyClient(t, serveTestProxy(t, p))
+	target := strings.Replace(upstream.URL, "127.0.0.1", "news.example", 1)
+	request := func(want int) {
+		t.Helper()
+		resp, err := client.Get(target)
+		if err != nil {
+			t.Fatalf("get through proxy: %v", err)
+		}
+		io.Copy(io.Discard, resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != want {
+			t.Fatalf("response = %d, want %d", resp.StatusCode, want)
+		}
+	}
+	request(http.StatusNoContent)
+	p.SetResolver(next.resolver(), nil)
+	request(http.StatusBadGateway)
+	want := []string{"A news.example.", "AAAA news.example."}
+	for _, dns := range []*fakeDNS{old, next} {
+		if got := dns.asked(); !slices.Equal(got, want) {
+			t.Errorf("queries = %v, want %v", got, want)
+		}
+	}
+	p.SetResolver(old.resolver(), nil)
+	request(http.StatusNoContent)
+}
 
 func TestDialSendsDottedNamesToResolver(t *testing.T) {
 	t.Parallel()
@@ -259,9 +295,9 @@ func TestUpstreamPathsUseResolver(t *testing.T) {
 }
 
 // TestUnfilteredPathsUseOSResolver sends each kind of upstream connection for traffic
-// Zen doesn't filter to a name that only the OS resolver knows. A fake stands in for
+// Rei doesn't filter to a name that only the OS resolver knows. A fake stands in for
 // the OS resolver, so the test doesn't depend on the machine's DNS. A path that dials
-// through p.dial asks the resolver chosen for Zen, which knows no names, and fails.
+// through p.dial asks the resolver chosen for Rei, which knows no names, and fails.
 func TestUnfilteredPathsUseOSResolver(t *testing.T) {
 	t.Parallel()
 
@@ -271,13 +307,13 @@ func TestUnfilteredPathsUseOSResolver(t *testing.T) {
 	target := net.JoinHostPort("upstream.example", port)
 
 	p := newTestProxy(t, (&fakeDNS{rcode: dnsmessage.RCodeNameError}).resolver())
-	// dnsDialer is a copy made in NewProxy, so this reaches only netDialer.
+	// The DNS dialer is separate, so this reaches only netDialer.
 	p.netDialer.Resolver = (&fakeDNS{}).resolver()
 	p.route = func(string) routing.Route { return routing.Tunnel }
 	proxyAddr := serveTestProxy(t, p)
 
 	if _, err := p.dial(t.Context(), "tcp", target); err == nil {
-		t.Fatal("p.dial succeeded, want the resolver chosen for Zen to fail it")
+		t.Fatal("p.dial succeeded, want the resolver chosen for Rei to fail it")
 	}
 
 	t.Run("plain request", func(t *testing.T) {

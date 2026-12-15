@@ -5,15 +5,15 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/irbis-sh/zen-desktop/internal/fetchmeta"
-	"github.com/irbis-sh/zen-desktop/internal/networkrules/contenttype"
-	"github.com/irbis-sh/zen-desktop/internal/networkrules/exceptionrule"
-	"github.com/irbis-sh/zen-desktop/internal/networkrules/rule"
-	"github.com/irbis-sh/zen-desktop/internal/networkrules/rulemodifiers"
+	"github.com/clover1417/rei/internal/fetchmeta"
+	"github.com/clover1417/rei/internal/networkrules/contenttype"
+	"github.com/clover1417/rei/internal/networkrules/exceptionrule"
+	"github.com/clover1417/rei/internal/networkrules/rule"
+	"github.com/clover1417/rei/internal/networkrules/rulemodifiers"
 )
 
 type NetworkRules struct {
-	primaryStore   *ruleStore[*rule.Rule]
+	primaryStore   *primaryStore
 	exceptionStore *ruleStore[*exceptionrule.ExceptionRule]
 	// interner is nil after Compact.
 	interner *rule.ModifierInterner
@@ -22,7 +22,7 @@ type NetworkRules struct {
 
 func New() *NetworkRules {
 	return &NetworkRules{
-		primaryStore:   newRuleStore[*rule.Rule](),
+		primaryStore:   &primaryStore{ruleStore: newRuleStore[*rule.Rule]()},
 		exceptionStore: newRuleStore[*exceptionrule.ExceptionRule](),
 		interner:       rule.NewModifierInterner(),
 	}

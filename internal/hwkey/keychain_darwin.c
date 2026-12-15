@@ -44,7 +44,7 @@ static CFDataRef make_tag(const char *tag, size_t tagLen) {
 
 // make_enclave_access returns the access control for an Enclave key. The CA key signs
 // unattended, so private-key usage has no user-presence (biometric/passcode) requirement.
-// "After first unlock" is the strictest class that still lets Zen sign after an autostart at
+// "After first unlock" is the strictest class that still lets Rei sign after an autostart at
 // login and while the screen is locked. ThisDeviceOnly keeps the key out of backups.
 static SecAccessControlRef make_enclave_access(CFErrorRef *cfErr) {
     return SecAccessControlCreateWithFlags(
@@ -62,7 +62,7 @@ static CFMutableDictionaryRef make_query(const char *tag, size_t tagLen) {
     CFDictionarySetValue(q, kSecClass, kSecClassKey);
     CFDictionarySetValue(q, kSecAttrKeyClass, kSecAttrKeyClassPrivate);
     CFDictionarySetValue(q, kSecAttrKeyType, kSecAttrKeyTypeECSECPrimeRandom);
-#ifdef ZEN_SECURE_ENCLAVE
+#ifdef REI_SECURE_ENCLAVE
     CFDictionarySetValue(q, kSecAttrTokenID, kSecAttrTokenIDSecureEnclave);
     CFDictionarySetValue(q, kSecUseDataProtectionKeychain, kCFBooleanTrue);
 #endif
@@ -132,7 +132,7 @@ int hwkey_create_key(const char *tag, size_t tagLen, void **outPrivRef, char *er
     CFDictionarySetValue(privAttrs, kSecAttrIsPermanent, kCFBooleanTrue);
     CFDictionarySetValue(privAttrs, kSecAttrApplicationTag, tagData);
 
-#ifdef ZEN_SECURE_ENCLAVE
+#ifdef REI_SECURE_ENCLAVE
     SecAccessControlRef access = make_enclave_access(&cfErr);
     if (access == NULL) {
         CFRelease(privAttrs);
@@ -148,7 +148,7 @@ int hwkey_create_key(const char *tag, size_t tagLen, void **outPrivRef, char *er
     int bits = 256;
     CFNumberRef bitsNum = CFNumberCreate(kCFAllocatorDefault, kCFNumberIntType, &bits);
     CFDictionarySetValue(attrs, kSecAttrKeySizeInBits, bitsNum);
-#ifdef ZEN_SECURE_ENCLAVE
+#ifdef REI_SECURE_ENCLAVE
     // Hardware-backed key in the data protection keychain. Without these two attributes the key
     // is an ordinary software key in the login keychain, which is how development builds
     // exercise this code without the keychain-access-groups entitlement or a signing identity.
@@ -163,7 +163,7 @@ int hwkey_create_key(const char *tag, size_t tagLen, void **outPrivRef, char *er
     CFRelease(attrs);
     CFRelease(privAttrs);
     CFRelease(tagData);
-#ifdef ZEN_SECURE_ENCLAVE
+#ifdef REI_SECURE_ENCLAVE
     CFRelease(access);
 #endif
 

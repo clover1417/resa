@@ -5,7 +5,6 @@ import (
 )
 
 // ThirdPartyModifier implements the third-party modifier:
-// https://docs.irbis.sh/docs/zen/reference/filter-list-syntax/network-rules/#third-party
 type ThirdPartyModifier struct {
 	inverted bool
 }

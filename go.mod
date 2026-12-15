@@ -1,4 +1,4 @@
-module github.com/irbis-sh/zen-desktop
+module github.com/clover1417/rei
 
 // Note: Always set the patch version when updating the Go version.
 // Omitting the patch version may cause some Go commands to fail.
@@ -6,6 +6,7 @@ module github.com/irbis-sh/zen-desktop
 go 1.27.3
 
 require (
+	github.com/Microsoft/go-winio v0.6.4
 	github.com/andybalholm/brotli v1.2.7
 	github.com/blang/semver v3.5.1+incompatible
 	github.com/getlantern/elevate v0.0.0-20220903142053-479ab992b264

@@ -3,7 +3,7 @@ package exceptionrule
 import (
 	"testing"
 
-	"github.com/irbis-sh/zen-desktop/internal/networkrules/rule"
+	"github.com/clover1417/rei/internal/networkrules/rule"
 )
 
 func TestExceptionRule(t *testing.T) {

@@ -27,7 +27,7 @@ var routeSeq atomic.Int32
 //
 // It asks the routing table rather than dialling. macOS counts a connect to an address on
 // the local network as local network access, and the first DNS server is usually the
-// router, so a dial would make macOS ask the user to allow Zen to find devices on local
+// router, so a dial would make macOS ask the user to allow Rei to find devices on local
 // networks.
 func viaTunnel(addr netip.Addr) bool {
 	index, err := routeInterface(addr)

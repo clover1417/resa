@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/irbis-sh/zen-desktop/internal/config"
+	"github.com/clover1417/rei/internal/config"
 )
 
 func TestInitInstallsCA(t *testing.T) {
@@ -294,7 +294,7 @@ func (m *fakeCAStatusManager) GetKeyStorage() config.KeyStorageType {
 func newTestStore(t *testing.T, mgr *fakeCAStatusManager) *DiskCertStore {
 	t.Helper()
 
-	cs, err := NewDiskCertStore(mgr, t.TempDir(), "Zen Test")
+	cs, err := NewDiskCertStore(mgr, t.TempDir(), "Rei Test")
 	if err != nil {
 		t.Fatalf("NewDiskCertStore: %v", err)
 	}

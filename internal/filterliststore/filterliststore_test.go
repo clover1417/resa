@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/irbis-sh/zen-desktop/internal/filterliststore/diskcache"
+	"github.com/clover1417/rei/internal/filterliststore/diskcache"
 )
 
 const (
@@ -22,6 +22,35 @@ const (
 	// staleListContent is what seedStaleEntry installs.
 	staleListContent = "||stale.example.com^\n"
 )
+
+func TestSnapshotRequiresFreshIncludes(t *testing.T) {
+	t.Parallel()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		io.WriteString(w, testListContent)
+	}))
+	defer server.Close()
+	store := newTestStore(t, t.TempDir())
+	snapshot := store.Snapshot()
+	for _, path := range []string{"/index", "/include"} {
+		r, _, err := snapshot.Get(t.Context(), server.URL+path, ModeDefault)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = io.Copy(io.Discard, r)
+		r.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	seedStaleEntry(t, store, server.URL+"/disabled")
+	if !snapshot.Fresh() {
+		t.Fatal("an unrelated stale list invalidated the snapshot")
+	}
+	seedStaleEntry(t, store, server.URL+"/include")
+	if snapshot.Fresh() {
+		t.Fatal("snapshot ignored an expired include")
+	}
+}
 
 func TestFetchStreamsAndCaches(t *testing.T) {
 	t.Parallel()
