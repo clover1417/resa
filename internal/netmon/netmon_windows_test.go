@@ -178,7 +178,7 @@ func TestRegistryChangeReachesSettings(t *testing.T) {
 	// Windows doesn't read this key. It sits right under the watched key: under
 	// Windows NT, the test would create that parent on a PC without it, and leave it
 	// behind empty.
-	const path = policiesKey + `\zen-netmon-test`
+	const path = policiesKey + `\rei-netmon-test`
 	k, _, err := registry.CreateKey(registry.LOCAL_MACHINE, path, registry.SET_VALUE)
 	if errors.Is(err, windows.ERROR_ACCESS_DENIED) {
 		t.Skip("creating a key under HKLM needs administrator rights")

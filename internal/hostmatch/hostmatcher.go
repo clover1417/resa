@@ -82,17 +82,30 @@ func (hm *HostMatcher[T]) AddExceptionRule(hostnamePatterns string, data T) erro
 }
 
 func (hm *HostMatcher[T]) Get(hostname string) []T {
+	return hm.get(hostname, true)
+}
+
+// GetSpecific omits generic rules but still honors all selector exceptions.
+func (hm *HostMatcher[T]) GetSpecific(hostname string) []T {
+	return hm.get(hostname, false)
+}
+
+func (hm *HostMatcher[T]) get(hostname string, includeGeneric bool) []T {
 	primary := hm.primaryStore.Get(hostname)
 	exceptions := hm.exceptionStore.Get(hostname)
 
 	hm.mu.RLock()
 	defer hm.mu.RUnlock()
 
+	var generic []T
+	if includeGeneric {
+		generic = hm.generic
+	}
 	if len(hm.genericExceptions) == 0 && len(exceptions) == 0 {
 		// Optimize the most common case.
-		res := make([]T, len(hm.generic)+len(primary))
-		copy(res, hm.generic)
-		copy(res[len(hm.generic):], primary)
+		res := make([]T, len(generic)+len(primary))
+		copy(res, generic)
+		copy(res[len(generic):], primary)
 		return res
 	}
 
@@ -105,7 +118,7 @@ func (hm *HostMatcher[T]) Get(hostname string) []T {
 	}
 
 	var res []T
-	for _, r := range hm.generic {
+	for _, r := range generic {
 		if _, excluded := exceptionMap[r]; !excluded {
 			res = append(res, r)
 		}

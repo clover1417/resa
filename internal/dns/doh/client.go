@@ -120,7 +120,7 @@ func newClient(
 func (c *Client) newTransport() *http.Transport {
 	return &http.Transport{
 		// Proxy is nil, as in any new Transport: the client must not go through
-		// the system proxy, which is Zen itself.
+		// the system proxy, which is Rei itself.
 		DialTLSContext: c.dialTLS,
 		// A custom dialler turns off automatic HTTP/2.
 		ForceAttemptHTTP2: true,

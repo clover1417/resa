@@ -9,13 +9,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/irbis-sh/zen-desktop/internal/config"
-	"github.com/irbis-sh/zen-desktop/internal/hwkey"
+	"github.com/clover1417/rei/internal/config"
+	"github.com/clover1417/rei/internal/hwkey"
 )
 
 // These tests use the platform key store: in development builds that is the login keychain on
 // macOS and the software key storage provider on Windows. Each test uses its own key name, so
-// they cannot touch Zen's real key.
+// they cannot touch Rei's real key.
 
 func TestHardwareInitCreatesAndReloadsCA(t *testing.T) {
 	cs, mgr, _ := newHardwareTestStore(t)
@@ -146,7 +146,7 @@ func newHardwareTestStore(t *testing.T) (*DiskCertStore, *fakeCAStatusManager, s
 
 	mgr := &fakeCAStatusManager{storage: config.KeyStorageHardware}
 	cs := newTestStore(t, mgr)
-	name := "net.zenprivacy.zen.test." + rand.Text()
+	name := "com.github.clover1417.rei.test." + rand.Text()
 	cs.hardwareKeyName = name
 	t.Cleanup(func() { _ = hwkey.Delete(name) })
 	return cs, mgr, name

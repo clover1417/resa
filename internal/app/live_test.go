@@ -8,13 +8,13 @@ import (
 	"testing"
 	"weak"
 
-	"github.com/irbis-sh/zen-desktop/internal/asset"
-	"github.com/irbis-sh/zen-desktop/internal/constants"
-	"github.com/irbis-sh/zen-desktop/internal/filter"
-	"github.com/irbis-sh/zen-desktop/internal/filter/whitelistserver"
-	"github.com/irbis-sh/zen-desktop/internal/filterliststore"
-	"github.com/irbis-sh/zen-desktop/internal/networkrules"
-	"github.com/irbis-sh/zen-desktop/internal/process"
+	"github.com/clover1417/rei/internal/asset"
+	"github.com/clover1417/rei/internal/constants"
+	"github.com/clover1417/rei/internal/filter"
+	"github.com/clover1417/rei/internal/filter/whitelistserver"
+	"github.com/clover1417/rei/internal/filterliststore"
+	"github.com/clover1417/rei/internal/networkrules"
+	"github.com/clover1417/rei/internal/process"
 )
 
 func TestRecentActivityBounded(t *testing.T) {
@@ -102,6 +102,18 @@ func TestActionHistoryWrapsOncePerRequest(t *testing.T) {
 	}
 }
 
+func TestSealedFilterRejectsLateSessionExceptions(t *testing.T) {
+	t.Parallel()
+	l := &liveFilter{activity: &activity{changed: func() {}}}
+	l.publish(testGeneration(t, l))
+	if !l.seal() {
+		t.Fatal("clean filter was discarded")
+	}
+	if _, err := l.ParseRule("@@||example.test^", nil); err == nil {
+		t.Fatal("old listener modified a sealed filter")
+	}
+}
+
 func TestFilterGenerationPinnedPerRequest(t *testing.T) {
 	t.Parallel()
 	l := &liveFilter{activity: &activity{changed: func() {}}}
@@ -177,4 +189,26 @@ func testGeneration(t *testing.T, l *liveFilter) *generation {
 	}
 	f.Finalize()
 	return &generation{f, nr, asset.NewHandler(assets)}
+}
+
+func TestOverviewIncludesRecentActionsAfterWrap(t *testing.T) {
+	t.Parallel()
+	a := activity{changed: func() {}}
+	if got := len(a.latest(30)); got != 0 {
+		t.Fatalf("empty overview has %d rows", got)
+	}
+	req := httptest.NewRequest(http.MethodGet, "http://example.test/", nil)
+	for range historySize + 4 {
+		a.begin(req, process.Info{})
+	}
+	e := a.begin(req, process.Info{})
+	r := req.WithContext(context.WithValue(req.Context(), requestKey{}, &requestState{event: e}))
+	a.record(r, filterEventBlock, "", "", nil)
+	rows := a.latest(30)
+	if len(rows) != 30 || rows[0].Kind != filterEventBlock || rows[29].ID != e.ID-29 {
+		t.Fatal("overview did not retain the last 30 requests in reverse arrival order")
+	}
+	if got := len(a.latest(1000)); got != historySize {
+		t.Fatalf("overview has %d rows, want %d", got, historySize)
+	}
 }

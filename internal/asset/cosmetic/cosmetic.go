@@ -3,7 +3,7 @@ package cosmetic
 import (
 	"regexp"
 
-	"github.com/irbis-sh/zen-desktop/internal/asset/extendedcss"
+	"github.com/clover1417/rei/internal/asset/extendedcss"
 )
 
 var (

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Rei
+Comment=Filter ads and trackers
+Exec="@BINDIR@/rei"
+Icon=rei
+Type=Application
+Categories=Network;Qt;
+Terminal=false
+StartupNotify=true

@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+export FILTER_CACHE=$(realpath "${1:?pass the read-only filter cache directory}")
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+base=3dc48f3964515989f490c38bf9bb948fe1c6d8cf
+git archive "$base" go.mod go.sum internal | tar -xC "$work"
+testfile=internal/networkrules/differential_test.go
+module=$(awk '/^module /{print $2}' "$work/go.mod")
+sed "s|github.com/clover1417/rei|$module|" "$testfile" > "$work/$testfile"
+for rev in before after; do
+    dir=$PWD
+    if [[ $rev == before ]]; then dir=$work; fi
+    DECISION_OUTPUT=$work/$rev scripts/isolated go -C "$dir" test -buildvcs=false -count=1 -v -run '^TestDecisionCorpus$' ./internal/networkrules
+done
+python3 - "$work" <<'PY'
+from pathlib import Path
+import sys
+root = Path(sys.argv[1])
+with (root/'before').open() as before, (root/'after').open() as after:
+    count = sum(a != b for a,b in zip(before, after, strict=True))
+print(f'{count} different decisions')
+sys.exit(bool(count))
+PY

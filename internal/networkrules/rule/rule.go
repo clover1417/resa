@@ -8,9 +8,9 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/irbis-sh/zen-desktop/internal/networkrules/contenttype"
-	"github.com/irbis-sh/zen-desktop/internal/networkrules/rulemodifiers"
-	"github.com/irbis-sh/zen-desktop/internal/networkrules/rulemodifiers/removejsconstant"
+	"github.com/clover1417/rei/internal/networkrules/contenttype"
+	"github.com/clover1417/rei/internal/networkrules/rulemodifiers"
+	"github.com/clover1417/rei/internal/networkrules/rulemodifiers/removejsconstant"
 )
 
 // Rule represents modifiers of a rule.

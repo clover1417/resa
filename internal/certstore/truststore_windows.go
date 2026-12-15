@@ -48,7 +48,7 @@ import (
 const caFolderName = "Certs"
 
 // hardwareKeyName names the root's hardware key in the per-user store of the key storage provider.
-const hardwareKeyName = "Zen Root CA"
+const hardwareKeyName = "Rei Root CA"
 
 var firefoxProfiles = []string{os.Getenv("USERPROFILE") + "\\AppData\\Roaming\\Mozilla\\Firefox\\Profiles"}
 
@@ -58,7 +58,6 @@ var (
 	procCertCloseStore                   = modcrypt32.NewProc("CertCloseStore")
 	procCertDeleteCertificateFromStore   = modcrypt32.NewProc("CertDeleteCertificateFromStore")
 	procCertDuplicateCertificateContext  = modcrypt32.NewProc("CertDuplicateCertificateContext")
-	procCertEnumCertificatesInStore      = modcrypt32.NewProc("CertEnumCertificatesInStore")
 	procCertOpenSystemStoreW             = modcrypt32.NewProc("CertOpenSystemStoreW")
 )
 
@@ -148,16 +147,16 @@ func (w windowsRootStore) deleteCertsWithSerial(serial *big.Int) (bool, error) {
 	var cert *syscall.CertContext
 	deletedAny := false
 	for {
-		// Next enum
-		certPtr, _, err := procCertEnumCertificatesInStore.Call(uintptr(w), uintptr(unsafe.Pointer(cert)))
-		if cert = (*syscall.CertContext)(unsafe.Pointer(certPtr)); /* #nosec G115 -- Copied from mkcert */ cert == nil {
+		var err error
+		cert, err = syscall.CertEnumCertificatesInStore(syscall.Handle(w), cert)
+		if cert == nil {
 			if errno, ok := err.(syscall.Errno); ok && errno == 0x80092004 {
 				break
 			}
 			return deletedAny, fmt.Errorf("enum certs: %v", err)
 		}
 		// Parse cert
-		certBytes := (*[1 << 20]byte)(unsafe.Pointer(cert.EncodedCert))[:cert.Length]
+		certBytes := unsafe.Slice(cert.EncodedCert, cert.Length)
 		parsedCert, err := x509.ParseCertificate(certBytes)
 		// We'll just ignore parse failures for now
 		if err == nil && parsedCert.SerialNumber != nil && parsedCert.SerialNumber.Cmp(serial) == 0 {

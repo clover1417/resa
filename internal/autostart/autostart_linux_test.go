@@ -9,7 +9,7 @@ import (
 
 func TestEnableReplacesUpstreamLauncher(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("ZEN_EXEC_PATH", "/home/user/My Apps/zen-qt")
+	t.Setenv("REI_EXEC_PATH", "/home/user/My Apps/rei")
 	p, err := getDesktopPath()
 	if err != nil {
 		t.Fatal(err)
@@ -29,7 +29,7 @@ func TestEnableReplacesUpstreamLauncher(t *testing.T) {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(p)
-	if err != nil || !strings.Contains(string(data), `Exec="/home/user/My Apps/zen-qt" --start --hidden`) {
+	if err != nil || !strings.Contains(string(data), `Exec="/home/user/My Apps/rei" --start --hidden`) {
 		t.Fatalf("entry=%q err=%v", data, err)
 	}
 	if on, err := m.IsEnabled(); err != nil || !on {
@@ -46,23 +46,23 @@ func TestAutostartChecksDesktopEntry(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(p), 0700); err != nil {
 		t.Fatal(err)
 	}
-	const command = "Exec=/bin/zen-qt --start --hidden"
+	const command = "Exec=/bin/rei --start --hidden"
 	tests := []struct {
 		name        string
 		path        string
 		entry       string
 		wantEnabled bool
 	}{
-		{"unquoted path", "/bin/zen-qt", command, true},
-		{"unquoted space", "/My Apps/zen-qt", "Exec=/My Apps/zen-qt --start --hidden", false},
-		{"missing flags", "/bin/zen-qt", "Exec=/bin/zen-qt", false},
-		{"disabled", "/bin/zen-qt", command + "\nHidden=true", false},
-		{"disabled in gnome", "/bin/zen-qt", command + "\nX-GNOME-Autostart-enabled=false", false},
-		{"desktop action", "/bin/zen-qt", "[Desktop Action Show]\n" + command, false},
+		{"unquoted path", "/bin/rei", command, true},
+		{"unquoted space", "/My Apps/rei", "Exec=/My Apps/rei --start --hidden", false},
+		{"missing flags", "/bin/rei", "Exec=/bin/rei", false},
+		{"disabled", "/bin/rei", command + "\nHidden=true", false},
+		{"disabled in gnome", "/bin/rei", command + "\nX-GNOME-Autostart-enabled=false", false},
+		{"desktop action", "/bin/rei", "[Desktop Action Show]\n" + command, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Setenv("ZEN_EXEC_PATH", tt.path)
+			t.Setenv("REI_EXEC_PATH", tt.path)
 			data := "[Desktop Entry]\n" + tt.entry + "\n"
 			if err := os.WriteFile(p, []byte(data), 0600); err != nil {
 				t.Fatal(err)
@@ -82,6 +82,39 @@ func TestAutostartChecksDesktopEntry(t *testing.T) {
 			}
 			if got, err := os.ReadFile(p); err != nil || string(got) != data {
 				t.Errorf("entry=%q err=%v, want unchanged %q", got, err, data)
+			}
+		})
+	}
+}
+
+func TestImportLauncherLeavesOtherEntriesAlone(t *testing.T) {
+	tests := []struct{ name, entry string }{
+		{"unrelated", "Exec=/opt/zen-browser --hidden"},
+		{"argument", "Exec=/usr/bin/editor zen"},
+		{"action", "[Desktop Action Start]\nExec=zen"},
+		{"disabled", "Exec=zen-qt\nHidden=true"},
+		{"disabled in gnome", "Exec=zen\nX-GNOME-Autostart-enabled=false"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := t.TempDir()
+			t.Setenv("XDG_CONFIG_HOME", root)
+			path := filepath.Join(root, "autostart", "Zen-autostart.desktop")
+			if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+				t.Fatal(err)
+			}
+			data := "[Desktop Entry]\n" + tt.entry + "\n"
+			if err := os.WriteFile(path, []byte(data), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if err := ImportLauncher(); err != nil {
+				t.Fatal(err)
+			}
+			if got, err := os.ReadFile(path); err != nil || string(got) != data {
+				t.Fatalf("old entry=%q err=%v, want unchanged", got, err)
+			}
+			if enabled, err := (Manager{}).IsEnabled(); err != nil || enabled {
+				t.Errorf("enabled=%t err=%v, want false, nil", enabled, err)
 			}
 		})
 	}

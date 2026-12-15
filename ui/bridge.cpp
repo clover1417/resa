@@ -1,9 +1,14 @@
+#include <QDesktopServices>
 #include "bridge.h"
-#include <KColorSchemeManager>
+#include <QGuiApplication>
+#include <QStandardPaths>
+#include <QStyleHints>
 #include <QApplication>
 #include <QClipboard>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QImageReader>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
@@ -31,7 +36,7 @@ Bridge::Bridge(QString path, QString binary) : socketPath(std::move(path)), core
         call("GetConfig");
         call("Status");
         if (watching)
-            call("GetActivity");
+            call(historyMethod);
         if (startPending)
             start();
         flushRules();
@@ -70,7 +75,14 @@ Bridge::~Bridge() {
     socket.disconnect(this);
     core.disconnect(this);
     if (core.state() != QProcess::NotRunning) {
+#ifdef Q_OS_WIN
+        if (online && !quitting) {
+            quit();
+            socket.flush();
+        }
+#else
         core.terminate();
+#endif
         core.waitForFinished(5000);
     }
 }
@@ -82,11 +94,15 @@ void Bridge::failStartup(const QString &reason) {
         emit finished();
         return;
     }
-    failure = "zen-core: " + reason;
+    failure = "rei-core: " + reason;
     emit connectionChanged();
 }
 
 void Bridge::retryStartup() {
+    if (windowClient) {
+        emit retryRequested();
+        return;
+    }
     if (failure.isEmpty())
         return;
     failure.clear();
@@ -114,7 +130,7 @@ void Bridge::lostConnection() {
     // Only Stop and Quit turn protection off, so a core that goes away while it
     // is on gets it back. Once a minute, in case protecting is what kills it.
     const auto phase = state.value("state").toString();
-    if (phase == "on" || phase == "starting") {
+    if (!windowClient && (phase == "on" || phase == "starting")) {
         if (!resumed.isValid() || resumed.hasExpired(60000)) {
             startPending = true;
             resumed.start();
@@ -178,7 +194,7 @@ void Bridge::receive() {
                 state = result.toMap();
                 emit statusChanged();
             }
-        } else if (method == "GetActivity" && watching) {
+        } else if (watching && method == historyMethod) {
             recent = result.toList();
             emit historyChanged();
         } else if (method == "ExportDebugData") {
@@ -201,14 +217,15 @@ void Bridge::refresh() {
     if (needStatus)
         call("Status");
     if (watching && needHistory)
-        call("GetActivity");
+        call(historyMethod);
     needStatus = needHistory = false;
 }
 
-void Bridge::watchActivity(bool enabled) {
+void Bridge::watchActivity(bool enabled, bool overview) {
+    historyMethod = overview ? "GetRecentActivity" : "GetActivity";
     watching = enabled;
     if (enabled)
-        call("GetActivity");
+        call(historyMethod);
     else {
         recent.clear();
         emit historyChanged();
@@ -230,6 +247,10 @@ void Bridge::toggle() {
 }
 
 void Bridge::quit() {
+    if (windowClient) {
+        emit quitRequested();
+        return;
+    }
     if (quitting)
         return;
     if (!online) {
@@ -277,10 +298,10 @@ void Bridge::loadConfig(const QVariantMap &data) {
     const auto oldTheme = settings.value("theme");
     settings = next;
     const auto theme = settings.value("theme");
-    if (oldTheme != theme) {
-        auto manager = KColorSchemeManager::instance();
-        manager->setAutosaveChanges(false);
-        manager->activateSchemeId(theme == "dark" ? "BreezeDark" : theme == "light" ? "BreezeLight" : "");
+    if (oldTheme != theme && qobject_cast<QApplication *>(QCoreApplication::instance())) {
+        QGuiApplication::styleHints()->setColorScheme(theme == "dark"    ? Qt::ColorScheme::Dark
+                                                     : theme == "light" ? Qt::ColorScheme::Light
+                                                                        : Qt::ColorScheme::Unknown);
     }
     const QString stored = settings.value("locale").toString();
     if (stored.isEmpty())
@@ -342,4 +363,63 @@ void Bridge::setLanguage(QString tag) {
 
 QString Bridge::text(const QString &key) const {
     return catalog.value(key, key).toString();
+}
+
+void Bridge::setOwnerError(const QString &error) {
+    failure = error;
+    if (failure.isEmpty())
+        connectCore();
+    else
+        retry.stop();
+    emit connectionChanged();
+}
+
+QString Bridge::drain() {
+    flushRules();
+    if (!online)
+        return draft;
+    socket.flush();
+    QDeadlineTimer deadline(3000);
+    while (online && saving && !deadline.hasExpired())
+        if (!socket.waitForReadyRead(deadline.remainingTime()))
+            break;
+    return draft;
+}
+
+// Pictures the user drops into the data directory, shown for each protection state.
+static QString pictureDirectory() {
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/rei/mascot";
+}
+
+bool Bridge::readablePicture(const QUrl &url) const {
+    if (!url.isLocalFile() || !QFileInfo(url.toLocalFile()).isFile())
+        return false;
+    QImageReader reader(url.toLocalFile());
+    const auto format = reader.format().toLower();
+    return (format == "png" || format == "webp" || format == "gif") && reader.canRead();
+}
+
+QUrl Bridge::mascot(const QString &state) const {
+    const auto base = pictureDirectory() + "/" + state;
+    for (const auto *extension : {".webp", ".gif", ".png"}) {
+        const auto file = QUrl::fromLocalFile(base + extension);
+        if (readablePicture(file))
+            return file;
+    }
+    return {};
+}
+
+void Bridge::openPictures() const {
+    const auto dir = pictureDirectory();
+    if (QDir().mkpath(dir))
+        QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
+}
+
+QString Bridge::help(bool rules) const {
+    const QString name = rules ? "external/how-to-rules" : "usage";
+    const QString suffix = language == "vi-VN" ? ".vi-VN.md" : ".md";
+    QFile file(":/help/docs/" + name + suffix);
+    if (!file.open(QIODevice::ReadOnly))
+        return file.errorString();
+    return QString::fromUtf8(file.readAll());
 }

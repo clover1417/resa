@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/irbis-sh/zen-desktop/internal/hostmatch"
-	"github.com/irbis-sh/zen-desktop/internal/redacted"
+	"github.com/clover1417/rei/internal/hostmatch"
+	"github.com/clover1417/rei/internal/redacted"
 )
 
 var (

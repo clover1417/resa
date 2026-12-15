@@ -282,7 +282,7 @@ func parse(sys system) State {
 // VPN or a DNS tool on this machine.
 //
 // Windows doesn't choose DNS servers by the default route: each adapter has its own, and
-// which one gets a name depends on settings Zen can't see. So a VPN adapter with servers
+// which one gets a name depends on settings Rei can't see. So a VPN adapter with servers
 // counts whether it tunnels everything or not. A VPN whose adapter says it is Ethernet,
 // as some company clients' do, is missed.
 func (a adapter) handlesAll() bool {

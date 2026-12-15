@@ -6,13 +6,14 @@ import (
 	_ "embed"
 	"errors"
 	"html/template"
+	"io"
 	"log"
 	"net"
 	"net/http"
 
-	"github.com/irbis-sh/zen-desktop/internal/fetchmeta"
-	"github.com/irbis-sh/zen-desktop/internal/i18n"
-	"github.com/irbis-sh/zen-desktop/internal/pagestyle"
+	"github.com/clover1417/rei/internal/fetchmeta"
+	"github.com/clover1417/rei/internal/i18n"
+	"github.com/clover1417/rei/internal/pagestyle"
 )
 
 //go:embed errorpage.html
@@ -23,6 +24,7 @@ var errorPageTmpl = template.Must(template.New("errorpage").Parse(errorPageHTML)
 type errorPageData struct {
 	SharedStyle template.CSS
 	L           *i18n.Catalogue
+	FrameHost   string
 	Title       string
 	Message     string
 	// Detail is the raw error string, shown in a collapsed section for debugging.
@@ -62,7 +64,7 @@ func writeUpstreamError(w http.ResponseWriter, req *http.Request, err error) {
 		return
 	}
 
-	writeErrorPage(w, classifyUpstreamError(err), err.Error())
+	writeErrorPage(w, req, classifyUpstreamError(err), err.Error())
 }
 
 // writeFilterError responds to an internal filtering failure: a friendly HTML error
@@ -73,7 +75,7 @@ func writeFilterError(w http.ResponseWriter, req *http.Request, err error) {
 		return
 	}
 
-	writeErrorPage(w, errorKindInternal, err.Error())
+	writeErrorPage(w, req, errorKindInternal, err.Error())
 }
 
 // classifyUpstreamError maps an upstream request error to the kind of error
@@ -91,7 +93,7 @@ func classifyUpstreamError(err error) errorKind {
 		return errorKindNotFound
 	case errorsIsAny(err, connRefusedErrs):
 		return errorKindRefused
-	case errorsIsAny(err, connResetErrs):
+	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF), errorsIsAny(err, connResetErrs):
 		return errorKindReset
 	case isTLSError(err):
 		// writeUpstreamError closes the client connection on TLS errors, and
@@ -115,11 +117,17 @@ func errorsIsAny(err error, targets []error) bool {
 	return false
 }
 
-func writeErrorPage(w http.ResponseWriter, kind errorKind, detail string) {
+func writeErrorPage(w http.ResponseWriter, req *http.Request, kind errorKind, detail string) {
+	var frameHost string
+	switch req.Header.Get("Sec-Fetch-Dest") {
+	case "iframe", "frame":
+		frameHost = req.URL.Hostname()
+	}
 	l := i18n.Current()
 	var buf bytes.Buffer
 	err := errorPageTmpl.Execute(&buf, errorPageData{
 		SharedStyle: pagestyle.Shared,
+		FrameHost:   frameHost,
 		L:           l,
 		Title:       l.T("errorPage." + string(kind) + ".title"),
 		Message:     l.T("errorPage." + string(kind) + ".message"),

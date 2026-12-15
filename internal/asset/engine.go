@@ -7,16 +7,18 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/irbis-sh/zen-desktop/internal/asset/cosmetic"
-	"github.com/irbis-sh/zen-desktop/internal/asset/cssrule"
-	"github.com/irbis-sh/zen-desktop/internal/asset/extendedcss"
-	"github.com/irbis-sh/zen-desktop/internal/asset/jsrule"
-	"github.com/irbis-sh/zen-desktop/internal/asset/scriptlet"
-	"github.com/irbis-sh/zen-desktop/internal/csp"
-	"github.com/irbis-sh/zen-desktop/internal/httprewrite"
+	"github.com/clover1417/rei/internal/asset/cosmetic"
+	"github.com/clover1417/rei/internal/asset/cssrule"
+	"github.com/clover1417/rei/internal/asset/extendedcss"
+	"github.com/clover1417/rei/internal/asset/jsrule"
+	"github.com/clover1417/rei/internal/asset/scriptlet"
+	"github.com/clover1417/rei/internal/csp"
+	"github.com/clover1417/rei/internal/httprewrite"
+	"github.com/clover1417/rei/internal/networkrules"
 )
 
 const (
+	specificPrefix  = "/specific"
 	cosmeticCSSPath = "/cosmetic.css"
 	cssRulePath     = "/cssrule.css"
 	scriptletsPath  = "/scriptlets.js"
@@ -32,11 +34,8 @@ type Engine struct {
 	jsRules     *jsrule.Injector
 	extendedCSS *extendedcss.Injector
 
-	scriptletsURL  string
-	jsRuleURL      string
-	extendedCSSURL string
-	cosmeticCSSURL string
-	cssRuleCSSURL  string
+	baseURL    string
+	exceptions *networkrules.CosmeticExceptions
 }
 
 // NewEngine constructs an Engine with default bundles and stores. host is the
@@ -64,16 +63,16 @@ func NewEngine(host string) (*Engine, error) {
 		jsRules:     jsrule.NewInjector(),
 		extendedCSS: extendedCSS,
 
-		scriptletsURL:  base + scriptletsPath,
-		jsRuleURL:      base + jsRulePath,
-		extendedCSSURL: base + extendedCSSPath,
-		cosmeticCSSURL: base + cosmeticCSSPath,
-		cssRuleCSSURL:  base + cssRulePath,
+		baseURL:    base,
+		exceptions: networkrules.NewCosmeticExceptions(),
 	}, nil
 }
 
 // AddRule attempts to add a non-network rule. Returns handled=true if consumed.
 func (e *Engine) AddRule(rule string, filterListTrusted bool) (handled bool, err error) {
+	if strings.HasPrefix(rule, "@@") {
+		return e.exceptions.AddRule(rule)
+	}
 	// Every marker handled below contains '#', and most lines are network
 	// rules without one. Rejecting those here skips four or five regexes per
 	// line, which took most of the time spent building the default lists.
@@ -113,30 +112,40 @@ func (e *Engine) AddRule(rule string, filterListTrusted bool) (handled bool, err
 }
 
 // Inject appends asset tags for the matching hostname into HTML responses.
-func (e *Engine) Inject(_ *http.Request, res *http.Response) error {
-	scriptletsNonce := csp.NewNonce()
-	jsRuleNonce := csp.NewNonce()
-	extendedCSSNonce := csp.NewNonce()
-	cosmeticCSSNonce := csp.NewNonce()
-	cssRuleNonce := csp.NewNonce()
-
+func (e *Engine) Inject(req *http.Request, res *http.Response) error {
 	operations := []csp.PatchOperation{
-		{Nonce: scriptletsNonce, Kind: csp.Script, ResourceURL: e.scriptletsURL},
-		{Nonce: jsRuleNonce, Kind: csp.Script, ResourceURL: e.jsRuleURL},
-		{Nonce: extendedCSSNonce, Kind: csp.Script, ResourceURL: e.extendedCSSURL},
-		{Nonce: cosmeticCSSNonce, Kind: csp.Style, ResourceURL: e.cosmeticCSSURL},
-		{Nonce: cssRuleNonce, Kind: csp.Style, ResourceURL: e.cssRuleCSSURL},
+		{Kind: csp.Script, ResourceURL: e.baseURL + scriptletsPath},
+		{Kind: csp.Script, ResourceURL: e.baseURL + jsRulePath},
+	}
+
+	// Cross-origin referrers normally omit the path. Select the stylesheet
+	// here, without sending the document URL to the asset endpoint.
+	exception := e.exceptions.Match(req.URL)
+	if exception != networkrules.ElemHide {
+		cssBase := e.baseURL
+		if exception == networkrules.GenericHide {
+			cssBase += specificPrefix
+		}
+		operations = append(operations,
+			csp.PatchOperation{Kind: csp.Script, ResourceURL: e.baseURL + extendedCSSPath},
+			csp.PatchOperation{Kind: csp.Style, ResourceURL: cssBase + cosmeticCSSPath},
+			csp.PatchOperation{Kind: csp.Style, ResourceURL: cssBase + cssRulePath},
+		)
+	}
+
+	var injection bytes.Buffer
+	for i := range operations {
+		op := &operations[i]
+		op.Nonce = csp.NewNonce()
+		if op.Kind == csp.Script {
+			injection.WriteString(scriptTag(op.ResourceURL, op.Nonce))
+		} else {
+			injection.WriteString(styleTag(op.ResourceURL, op.Nonce))
+		}
 	}
 	if err := csp.PatchHeadersBatch(res, operations); err != nil {
 		return fmt.Errorf("patch CSP headers: %w", err)
 	}
-
-	var injection bytes.Buffer
-	injection.WriteString(scriptTag(e.scriptletsURL, scriptletsNonce))
-	injection.WriteString(scriptTag(e.jsRuleURL, jsRuleNonce))
-	injection.WriteString(scriptTag(e.extendedCSSURL, extendedCSSNonce))
-	injection.WriteString(styleTag(e.cosmeticCSSURL, cosmeticCSSNonce))
-	injection.WriteString(styleTag(e.cssRuleCSSURL, cssRuleNonce))
 
 	if err := httprewrite.AppendHTMLHeadContents(res, injection.Bytes()); err != nil {
 		return fmt.Errorf("append head contents: %w", err)
@@ -148,10 +157,10 @@ func (e *Engine) Inject(_ *http.Request, res *http.Response) error {
 // assetBytes returns the asset content for a hostname and asset path.
 func (e *Engine) assetBytes(hostname, path string) ([]byte, error) {
 	switch path {
-	case cosmeticCSSPath:
-		return e.cosmetic.GetAsset(hostname), nil
-	case cssRulePath:
-		return e.cssRules.GetAsset(hostname), nil
+	case cosmeticCSSPath, specificPrefix + cosmeticCSSPath:
+		return e.cosmetic.GetAsset(hostname, path != cosmeticCSSPath), nil
+	case cssRulePath, specificPrefix + cssRulePath:
+		return e.cssRules.GetAsset(hostname, path != cssRulePath), nil
 	case scriptletsPath:
 		body, err := e.scriptlets.GetAsset(hostname)
 		if err != nil {

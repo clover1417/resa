@@ -20,7 +20,7 @@ import (
 
 // These tests run against the platform key store: in development builds that is the login
 // keychain on macOS and the software key storage provider on Windows. Each test uses its own
-// key name, so they cannot touch Zen's real key.
+// key name, so they cannot touch Rei's real key.
 
 func TestAvailable(t *testing.T) {
 	if err := Available(); err != nil {
@@ -100,7 +100,7 @@ func TestCloseDuringSign(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 	pub := s.Public().(*ecdsa.PublicKey)
-	digest := sha256.Sum256([]byte("zen"))
+	digest := sha256.Sum256([]byte("rei"))
 
 	var wg sync.WaitGroup
 	for range 4 {
@@ -125,7 +125,7 @@ func TestCloseDuringSign(t *testing.T) {
 	wg.Wait()
 }
 
-// TestCertificateChain uses the key the way Zen does: it self-signs a root CA with it, issues a
+// TestCertificateChain uses the key the way Rei does: it self-signs a root CA with it, issues a
 // leaf, and verifies the chain. A malformed signature surfaces as a verification error.
 func TestCertificateChain(t *testing.T) {
 	s, err := Create(testKeyName(t))
@@ -184,14 +184,14 @@ func TestCertificateChain(t *testing.T) {
 // testKeyName returns a key name unique to this test run and deletes the key when the test ends.
 func testKeyName(t *testing.T) string {
 	t.Helper()
-	name := "net.zenprivacy.zen.test." + t.Name() + "." + rand.Text()
+	name := "com.github.clover1417.rei.test." + t.Name() + "." + rand.Text()
 	t.Cleanup(func() { _ = Delete(name) })
 	return name
 }
 
 func assertSigns(t *testing.T, s crypto.Signer, pub *ecdsa.PublicKey) {
 	t.Helper()
-	digest := sha256.Sum256([]byte("zen"))
+	digest := sha256.Sum256([]byte("rei"))
 	sig, err := s.Sign(rand.Reader, digest[:], crypto.SHA256)
 	if err != nil {
 		t.Fatalf("Sign: %v", err)

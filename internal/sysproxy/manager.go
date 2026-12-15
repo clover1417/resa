@@ -19,14 +19,14 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/irbis-sh/zen-desktop/internal/process"
-	"github.com/irbis-sh/zen-desktop/internal/routing"
+	"github.com/clover1417/rei/internal/process"
+	"github.com/clover1417/rei/internal/routing"
 )
 
 var ErrUnsupportedDesktopEnvironment = errors.New("system proxy configuration is currently only supported on GNOME and KDE")
 
 // RouteFunc returns the route for traffic from processPath, which is empty for
-// a process Zen couldn't identify.
+// a process Rei couldn't identify.
 type RouteFunc func(processPath string) routing.Route
 
 type Manager struct {

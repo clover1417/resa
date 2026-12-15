@@ -3,7 +3,7 @@ set -eu
 if [ "$#" -eq 0 ]; then
     work=$(mktemp -d)
     trap 'rm -rf -- "$work"' EXIT
-    go build -tags prod -ldflags "-s -w -X github.com/irbis-sh/zen-desktop/internal/config.Version=measurement" -o "$work/zen-core" ./cmd/zen-core
-    set -- "$work/zen-core"
+    go build -tags prod -ldflags "-s -w -X github.com/clover1417/rei/internal/config.Version=measurement" -o "$work/rei-core" ./cmd/rei-core
+    set -- "$work/rei-core"
 fi
-scripts/isolated python3 tests/e2e.py memory "$1"
+scripts/isolated python3 tests/e2e.py memory "$@"

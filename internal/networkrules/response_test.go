@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/irbis-sh/zen-desktop/internal/networkrules/rule"
+	"github.com/clover1417/rei/internal/networkrules/rule"
 )
 
 func TestCreateBlockPageResponse(t *testing.T) {

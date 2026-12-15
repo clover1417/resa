@@ -1,16 +1,25 @@
+#include "rulecolors.h"
+#include "records.h"
+#include "skyline.h"
 #include "desktop.h"
 #include <QApplication>
 #include <QQmlContext>
 
-Desktop::Desktop(Bridge &b, std::function<bool()> available)
-    : bridge(b), trayAvailable(std::move(available)) {
-    QApplication::setWindowIcon(QIcon(":/logo.svg"));
+Desktop::Desktop(Bridge &b, std::function<bool()> available, WindowProcess *host)
+    : process(host), bridge(b), trayAvailable(std::move(available)) {
+    QApplication::setWindowIcon(QIcon(":/app.svg"));
     QApplication::setQuitOnLastWindowClosed(false);
-    tray.setIcon(QApplication::windowIcon());
+    if (bridge.isWindowClient())
+        return;
     showAction = trayMenu.addAction("", this, &Desktop::show);
     toggleAction = trayMenu.addAction("", &bridge, &Bridge::toggle);
     trayMenu.addSeparator();
-    quitAction = trayMenu.addAction("", &bridge, &Bridge::quit);
+    quitAction = trayMenu.addAction("", this, [this] {
+        if (process)
+            process->quit();
+        else
+            bridge.quit();
+    });
     tray.setContextMenu(&trayMenu);
     connect(&tray, &QSystemTrayIcon::activated, this, [this](auto reason) {
         if (reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick)
@@ -24,8 +33,8 @@ Desktop::Desktop(Bridge &b, std::function<bool()> available)
     });
     connect(&bridge, &Bridge::statusChanged, this, &Desktop::updateTray);
     connect(&bridge, &Bridge::message, this, [this](const QString &msg, bool error) {
-        if (!scene && error && tray.isVisible())
-            tray.showMessage("Zen Qt", msg, QSystemTrayIcon::Warning);
+        if (!scene && (!process || !process->running()) && error && tray.isVisible())
+            tray.showMessage("Rei", msg, QSystemTrayIcon::Warning);
     });
     updateTray();
     if (QGuiApplication::platformName() != "offscreen")
@@ -34,19 +43,33 @@ Desktop::Desktop(Bridge &b, std::function<bool()> available)
 
 void Desktop::updateTray() {
     const QString phase = bridge.status().value("state", "off").toString();
+    auto iconState = phase == "on" && bridge.connected() ? QStringLiteral("on") : QStringLiteral("off");
+    if (trayState != iconState) {
+        trayState = iconState;
+        tray.setIcon(QIcon(trayState == "on" ? ":/app.svg" : ":/tray-off.svg"));
+    }
     showAction->setText(bridge.text("qt.show"));
     toggleAction->setText(bridge.text(phase == "off" ? "startStopButton.start" : "startStopButton.stop"));
     toggleAction->setEnabled(bridge.connected() && phase != "stopping");
     const auto status = bridge.connected() ? "qt." + phase : "qt.connecting";
-    tray.setToolTip(bridge.startupError().isEmpty() ? "Zen Qt: " + bridge.text(status)
+    tray.setToolTip(bridge.startupError().isEmpty() ? "Rei: " + bridge.text(status)
                                                     : bridge.startupError());
     quitAction->setText(bridge.text("qt.quit"));
 }
 
 void Desktop::show() {
+    if (process) {
+        process->show();
+        return;
+    }
     if (!engine) {
+        static const auto recordsType = qmlRegisterType<Records>("Rei", 1, 0, "Records");
+        Q_UNUSED(recordsType)
+        static const auto colors = qmlRegisterType<RuleColors>("Rei", 1, 0, "RuleColors");
+        Q_UNUSED(colors)
         engine = new QQmlApplicationEngine(this);
-        engine->rootContext()->setContextProperty("zen", &bridge);
+        engine->addImageProvider("skyline", new Skyline);
+        engine->rootContext()->setContextProperty("core", &bridge);
         engine->load(QUrl("qrc:/Main.qml"));
         if (engine->rootObjects().isEmpty())
             qFatal("Cannot load Main.qml");
@@ -59,6 +82,7 @@ void Desktop::show() {
             engine->deleteLater();
             engine = nullptr;
             scene = nullptr;
+            emit closed();
             if (!trayAvailable())
                 bridge.quit();
         });

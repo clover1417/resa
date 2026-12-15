@@ -14,22 +14,22 @@
       "restart": "Yeniden başlat",
       "restartFailed": "Uygulama yeniden başlatılamadı: {{error}}",
       "restarting": "Yeniden başlatılıyor...",
-      "updateAvailable": "Zen'in yeni bir sürümü mevcut."
+      "updateAvailable": "Rei'in yeni bir sürümü mevcut."
     }
   },
   "appRoutingSettings": {
     "addApp": "Uygulama ekle",
     "allowlistMode": "Yalnızca seçili uygulamaları filtrele",
     "blocklistMode": "Seçilenler hariç tüm uygulamaları filtrele",
-    "description": "Zen'in hangi uygulamaları filtreleyeceğini seçin.",
-    "emptyAllowlistWarning": "Hiç uygulama seçilmedi. Zen hiçbir trafiği filtrelemeyecek.",
+    "description": "Rei'in hangi uygulamaları filtreleyeceğini seçin.",
+    "emptyAllowlistWarning": "Hiç uygulama seçilmedi. Rei hiçbir trafiği filtrelemeyecek.",
     "label": "Uygulama yönlendirme",
     "removeApp": "Uygulamayı kaldır",
     "saveError": "Uygulama yönlendirme ayarları kaydedilemedi: {{error}}",
     "selectError": "Uygulama seçilemedi: {{error}}"
   },
   "autoStartSwitch": {
-    "description": "Oturum açtığınızda Zen'i otomatik başlat",
+    "description": "Oturum açtığınızda Rei'i otomatik başlat",
     "disableError": "Otomatik başlatma devre dışı bırakılamadı: {{error}}",
     "enableError": "Otomatik başlatma etkinleştirilemedi: {{error}}",
     "label": "Otomatik başlatma"
@@ -54,9 +54,9 @@
     "label": "Şifreli DNS",
     "off": "Kapalı",
     "saveError": "DNS ayarları kaydedilemedi: {{error}}",
-    "statusFailing": "Şifreli DNS çalışmıyor. Zen şimdilik sistem DNS'ini kullanıyor.",
-    "statusNoIPv4": "Bu bilgisayarın IPv4 bağlantısı yok, bu nedenle Zen sistem DNS'ini kullanıyor.",
-    "statusVPN": "DNS'i bir VPN veya başka bir DNS uygulaması yönetiyor, bu nedenle Zen sistem DNS'ini kullanıyor.",
+    "statusFailing": "Şifreli DNS çalışmıyor. Rei şimdilik sistem DNS'ini kullanıyor.",
+    "statusNoIPv4": "Bu bilgisayarın IPv4 bağlantısı yok, bu nedenle Rei sistem DNS'ini kullanıyor.",
+    "statusVPN": "DNS'i bir VPN veya başka bir DNS uygulaması yönetiyor, bu nedenle Rei sistem DNS'ini kullanıyor.",
     "systemDomainsDescription": "Yalnızca şirket, okul veya yerel ağdaki bir site açılmıyorsa gerekir. Ağınızın veya VPN'inizin belirlediği alan adları zaten sistem DNS'ini kullanır.",
     "systemDomainsHelper": "Her satıra bir alan adı girin.",
     "systemDomainsLabel": "Sistem DNS'ini kullanan alan adları"
@@ -122,14 +122,14 @@
       "skip": "Tanıtımı atla"
     },
     "connect": {
-      "caNote": "İlk başlatmada Zen, yerel bir kök CA sertifikası yüklemenizi isteyebilir. Bu, HTTPS filtrelemeyi etkinleştirir ve Zen'in tüm sitelerdeki reklam ve izleyicileri engellemesini sağlar. Her şey yerel olarak gerçekleşir – <strong>hiçbir veri cihazınızdan çıkmaz</strong>.<br />Teknik detaylar için GitHub sayfamıza bakın.",
-      "description": "Başlamaya hazırsınız. Zen'in kapsamlı ağ korumasını etkinleştirmek için \"Başlat\"a basın.",
+      "caNote": "İlk başlatmada Rei, yerel bir kök CA sertifikası yüklemenizi isteyebilir. Bu, HTTPS filtrelemeyi etkinleştirir ve Rei'in tüm sitelerdeki reklam ve izleyicileri engellemesini sağlar. Her şey yerel olarak gerçekleşir – <strong>hiçbir veri cihazınızdan çıkmaz</strong>.<br />Teknik detaylar için GitHub sayfamıza bakın.",
+      "description": "Başlamaya hazırsınız. Rei'in kapsamlı ağ korumasını etkinleştirmek için \"Başlat\"a basın.",
       "donateText": "Ve bağış yapmayı düşünün:",
       "socialText": "İsterseniz sosyal medya hesaplarımıza göz atın:",
       "title": "Her şey hazır!"
     },
     "filterLists": {
-      "description": "Reklam engelleme ve gizlilik koruması için Zen, <strong>filtre listeleri</strong> kullanır. Bunları uygulamada daha sonra da ayarlayabilirsiniz.",
+      "description": "Reklam engelleme ve gizlilik koruması için Rei, <strong>filtre listeleri</strong> kullanır. Bunları uygulamada daha sonra da ayarlayabilirsiniz.",
       "recommendation": "Yerel ayarınıza göre aşağıdaki filtre listelerini etkinleştirmenizi öneririz:",
       "title": "Filtre listeleri"
     },
@@ -140,7 +140,7 @@
     },
     "welcome": {
       "description": "Dilinizi seçin:",
-      "title": "Zen'e Hoş Geldiniz!"
+      "title": "Rei'e Hoş Geldiniz!"
     }
   },
   "pacPortInput": {
@@ -185,9 +185,9 @@
       "errorMessage": "CA kaldırılamadı: {{error}}",
       "reasons": {
         "malfunctioning": "CA kurulumunuzun arızalandığından şüpheleniyorsunuz. Bu sorun, HTTPS web sitelerini ziyaret ederken tarayıcı hatası olarak veya diğer uygulamaların internete bağlanamaması şeklinde kendini gösterebilir.",
-        "uninstall": "Zen'i tamamen kaldırmak istiyorsunuz."
+        "uninstall": "Rei'i tamamen kaldırmak istiyorsunuz."
       },
-      "reinstallInfo": "Zen'i tekrar başlatırsanız yeni bir CA yüklenecektir.",
+      "reinstallInfo": "Rei'i tekrar başlatırsanız yeni bir CA yüklenecektir.",
       "stopProxyTooltip": "CA'yı kaldırmak için proxy'yi durdurun",
       "successMessage": "CA başarıyla kaldırıldı",
       "uninstallButton": "CA'yı kaldır",
@@ -197,7 +197,7 @@
     "caKeyStorage": {
       "cancel": "İptal",
       "confirm": "Yeniden oluştur",
-      "confirmBody": "Anahtarın saklandığı yeri değiştirmek, yeni bir sertifika yetkilisi oluşturmak anlamına gelir. Zen mevcut CA'yı şimdi kaldıracak, yenisini ise uygulamayı bir sonraki başlatışınızda yükleyecek. Bu nedenle sistemin yetkilendirme penceresini bir kez daha göreceksiniz.",
+      "confirmBody": "Anahtarın saklandığı yeri değiştirmek, yeni bir sertifika yetkilisi oluşturmak anlamına gelir. Rei mevcut CA'yı şimdi kaldıracak, yenisini ise uygulamayı bir sonraki başlatışınızda yükleyecek. Bu nedenle sistemin yetkilendirme penceresini bir kez daha göreceksiniz.",
       "confirmTitle": "CA yeniden oluşturulsun mu?",
       "descriptionMacOS": "CA'nın özel anahtarını bu Mac'teki Secure Enclave'de saklayın. Kötü amaçlı yazılımlar bile anahtarı cihazdan kopyalayamaz.",
       "descriptionWindows": "CA'nın özel anahtarını bu bilgisayardaki TPM'de saklayın. Kötü amaçlı yazılımlar bile anahtarı cihazdan kopyalayamaz.",
@@ -225,13 +225,13 @@
     },
     "updates": {
       "automaticUpdates": "Güncellemeleri otomatik indir",
-      "description": "Etkinleştirildiğinde Zen otomatik olarak güncellemeleri kontrol eder",
+      "description": "Etkinleştirildiğinde Rei otomatik olarak güncellemeleri kontrol eder",
       "disableError": "Otomatik güncellemeler devre dışı bırakılamadı: {{error}}",
       "enableError": "Otomatik güncellemeler etkinleştirilemedi: {{error}}"
     }
   },
   "startStopButton": {
-    "caSystemTrustUnavailableGuide": "Bu cihazda sistem sertifika deposu bulunamadı (NixOS'ta yaygındır), bu nedenle Zen'in kök sertifikası yalnızca tarayıcılarınızın sertifika veritabanlarına eklendi. Diğer uygulamalar sertifika hataları gösterebilir.<br />Ayrıntılar için <guide-link>bu kılavuza</guide-link> bakın.",
+    "caSystemTrustUnavailableGuide": "Bu cihazda sistem sertifika deposu bulunamadı (NixOS'ta yaygındır), bu nedenle Rei'in kök sertifikası yalnızca tarayıcılarınızın sertifika veritabanlarına eklendi. Diğer uygulamalar sertifika hataları gösterebilir.<br />Ayrıntılar için <guide-link>bu kılavuza</guide-link> bakın.",
     "start": "Başlat",
     "startError": "Proxy başlatılamadı: {{error}}",
     "stop": "Durdur",

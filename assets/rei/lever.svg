@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 144" width="80" height="144">
+  <defs>
+    <linearGradient id="bezel" x2="0" y2="1">
+      <stop stop-color="#9d9bb2"/><stop offset=".04" stop-color="#474762"/><stop offset=".62" stop-color="#2b2e4b"/><stop offset="1" stop-color="#535573"/>
+    </linearGradient>
+    <linearGradient id="steel" x2="0" y2="1">
+      <stop stop-color="#ede0c8"/><stop offset=".52" stop-color="#9795a5"/><stop offset="1" stop-color="#474560"/>
+    </linearGradient>
+    <radialGradient id="socket" cx=".38" cy=".27" r=".71">
+      <stop stop-color="#908897"/><stop offset=".48" stop-color="#504b62"/>
+      <stop offset=".85" stop-color="#211d34"/><stop offset="1" stop-color="#090a1b"/>
+    </radialGradient>
+  </defs>
+  <path fill="#090c1b" d="M0 9L9 0H71L80 9V135L71 144H9L0 135Z"/>
+  <path fill="url(#bezel)" d="M2 9L10 2H70L78 9V131L70 139H10L2 131Z"/>
+  <path fill="#202239" stroke="#101228" d="M6 11L11 6H69L74 11V129L69 135H11L6 129Z"/>
+  <path fill="#171a30" d="M19 9H61V132H19Z"/>
+  <path stroke="#595873" stroke-width="2" fill="#07091b" d="M30 29L35 24H45L50 29V112L45 117H35L30 112Z"/>
+  <path stroke="#9991a3" stroke-width="2" d="M14 34H25M14 70H25M14 106H25M55 34H66M55 70H66M55 106H66"/>
+  <path stroke="#5b5972" stroke-width="2" d="M19 43H25M19 52H25M19 61H25M19 79H25M19 88H25M19 97H25M55 43H61M55 52H61M55 61H61M55 79H61M55 88H61M55 97H61"/>
+  <g fill="url(#steel)" stroke="#0c0b1b">
+    <circle cx="13" cy="13" r="4"/><circle cx="67" cy="13" r="4"/><circle cx="13" cy="128" r="4"/><circle cx="67" cy="128" r="4"/>
+    <circle cx="40" cy="70" r="14"/><circle cx="40" cy="70" r="10" fill="url(#socket)"/>
+  </g>
+  <path stroke="#1c1e35" stroke-width="1.7" d="M11 15L15 11M65 11L69 15M11 126L15 130M65 130L69 126"/>
+</svg>

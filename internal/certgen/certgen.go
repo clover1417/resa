@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/irbis-sh/zen-desktop/internal/certstore"
+	"github.com/clover1417/rei/internal/certstore"
 )
 
 const (

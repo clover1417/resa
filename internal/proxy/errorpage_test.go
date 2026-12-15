@@ -3,6 +3,7 @@ package proxy
 import (
 	"context"
 	"errors"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -67,7 +68,7 @@ func TestClassifyUpstreamError(t *testing.T) {
 			}
 
 			rec := httptest.NewRecorder()
-			writeErrorPage(rec, got, "detail")
+			writeErrorPage(rec, newNavigationRequest(t), got, "detail")
 			checkNoRawKeys(t, rec.Body.String())
 		})
 	}
@@ -165,6 +166,21 @@ func TestWriteUpstreamError(t *testing.T) {
 			t.Error("body does not contain the escaped error detail")
 		}
 	})
+}
+
+func TestFrameConnectionClosed(t *testing.T) {
+	t.Parallel()
+	req := newNavigationRequest(t)
+	req.Header.Set("Sec-Fetch-Dest", "iframe")
+	req.URL.RawQuery = "private=example"
+	rec := httptest.NewRecorder()
+	writeUpstreamError(rec, req, wrapped(io.EOF))
+	body := rec.Body.String()
+	if rec.Code != http.StatusBadGateway || !strings.Contains(body, "example.com") ||
+		!strings.Contains(body, "Connection was reset") || !strings.Contains(body, "Retry") ||
+		strings.Contains(body, "history.back") || strings.Contains(body, "private=") {
+		t.Errorf("frame error = %d %s, want a connection failure with a frame-local retry", rec.Code, body)
+	}
 }
 
 func TestWriteFilterError(t *testing.T) {

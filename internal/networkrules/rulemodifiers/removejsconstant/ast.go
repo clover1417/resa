@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/irbis-sh/zen-desktop/internal/httprewrite"
+	"github.com/clover1417/rei/internal/httprewrite"
 	"github.com/tdewolff/parse/v2"
 	"github.com/tdewolff/parse/v2/js"
 )

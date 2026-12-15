@@ -17,7 +17,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/irbis-sh/zen-desktop/internal/filterliststore/diskcache"
+	"github.com/clover1417/rei/internal/filterliststore/diskcache"
 )
 
 const (
@@ -28,7 +28,7 @@ const (
 	// gains flatten past 4, while 1-2 serialise stall-watchdog waits. Since a
 	// slot is held while the caller consumes the stream, the cap also bounds
 	// parse parallelism for network-served lists (cache hits bypass it), so it
-	// should stay within the core count of the smallest machines Zen targets.
+	// should stay within the core count of the smallest machines Rei targets.
 	fetchConcurrency = 4
 
 	// defaultStallTimeout is how long a response body may go without yielding

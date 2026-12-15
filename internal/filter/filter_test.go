@@ -12,11 +12,12 @@ import (
 	"sync"
 	"testing"
 	"testing/iotest"
+	"time"
 
-	"github.com/irbis-sh/zen-desktop/internal/filterliststore"
-	"github.com/irbis-sh/zen-desktop/internal/networkrules"
-	"github.com/irbis-sh/zen-desktop/internal/networkrules/rule"
-	"github.com/irbis-sh/zen-desktop/internal/process"
+	"github.com/clover1417/rei/internal/filterliststore"
+	"github.com/clover1417/rei/internal/networkrules"
+	"github.com/clover1417/rei/internal/networkrules/rule"
+	"github.com/clover1417/rei/internal/process"
 )
 
 func TestAddURLThreadsCtxAndModeToEveryFetch(t *testing.T) {
@@ -702,6 +703,26 @@ func TestIsDocumentNavigation(t *testing.T) {
 				t.Errorf("isDocumentNavigation() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestCachedParsingHonorsCancellation(t *testing.T) {
+	t.Parallel()
+	const url = "https://lists.example/ads.txt"
+	store := &fakeStore{entries: map[string]listEntry{
+		url: {content: strings.Repeat("||ads.example^\n", 1024), src: filterliststore.SourceCache},
+	}}
+	f, _ := newTestFilter(t, store)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	got := f.AddURL(ctx, url, "ads", false, filterliststore.ModeCacheOnly)
+	if !errors.Is(got.Err, context.Canceled) || store.reachedEOF(url) {
+		t.Fatalf("canceled list = %+v, eof = %t, want early cancellation", got, store.reachedEOF(url))
+	}
+	ctx, cancel = context.WithDeadline(t.Context(), time.Time{})
+	defer cancel()
+	if got := f.AddURL(ctx, url, "ads", false, filterliststore.ModeCacheOnly); got.Err != nil || !store.reachedEOF(url) {
+		t.Fatalf("expired deadline = %+v, want complete cached list", got)
 	}
 }
 

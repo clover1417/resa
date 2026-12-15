@@ -15,17 +15,17 @@ import (
 	"slices"
 	"sync/atomic"
 
-	"github.com/irbis-sh/zen-desktop/internal/redacted"
+	"github.com/clover1417/rei/internal/redacted"
 	utls "github.com/refraction-networking/utls"
 )
 
-// Zen terminates the client's TLS and opens its own connection upstream. Made with
+// Rei terminates the client's TLS and opens its own connection upstream. Made with
 // crypto/tls, that connection carries Go's ClientHello under the browser's User-Agent.
 // Bot-detection services read the mismatch as a bot signal: DataDome, for one, answers
 // it with a hard "You have been blocked" page, where a direct visit from the same
 // browser gets a device check it passes. Replaying the client's own ClientHello
 // upstream through uTLS keeps the TLS fingerprint the server sees the same as without
-// Zen. The HTTP/2 fingerprint (SETTINGS, window sizes, header order) is still Go's.
+// Rei. The HTTP/2 fingerprint (SETTINGS, window sizes, header order) is still Go's.
 
 const (
 	recordHeaderLen     = 5
@@ -78,7 +78,7 @@ func clientHelloSpec(record []byte) (*utls.ClientHelloSpec, error) {
 		return nil, err
 	}
 
-	// A client resuming its session with Zen offers Zen's session ticket, which means
+	// A client resuming its session with Rei offers Rei's session ticket, which means
 	// nothing upstream. Without it the hello is the client's first-connection hello.
 	spec.Extensions = slices.DeleteFunc(spec.Extensions, func(ext utls.TLSExtension) bool {
 		_, ok := ext.(utls.PreSharedKeyExtension)
@@ -146,11 +146,11 @@ var errMirroring = errors.New("mirroring client hello")
 // mirroringDialer dials TLS connections that present a client's ClientHello.
 //
 // Once mirroring fails, it dials with Go's hello instead, for that dial and every later
-// one. uTLS cannot mirror every hello against every server, and Go's hello is what Zen
+// one. uTLS cannot mirror every hello against every server, and Go's hello is what Rei
 // sent before mirroring existed. Without the fallback, the failure would reach
-// connectHandler as a TLS error, which stops Zen filtering the host.
+// connectHandler as a TLS error, which stops Rei filtering the host.
 type mirroringDialer struct {
-	dialContext func(ctx context.Context, network, addr string) (net.Conn, error)
+	dialContext dialContextFunc
 	clientHello []byte
 	// rootCAs is nil outside of tests, which means the system roots. Tests set it to
 	// trust their upstream's certificate.
@@ -183,14 +183,24 @@ func (d *mirroringDialer) dialMirrored(ctx context.Context, network, addr, host 
 		return nil, fmt.Errorf("%w: parse: %w", errMirroring, err)
 	}
 
-	rawConn, err := d.dialContext(ctx, network, addr)
-	if err != nil {
-		return nil, err
-	}
+	return dialUpstreamTLS(ctx, network, addr, d.dialContext, func(ctx context.Context, raw net.Conn) (net.Conn, error) {
+		// ApplyPreset mutates the spec, so a second connection needs a fresh one.
+		if spec == nil {
+			next, err := clientHelloSpec(d.clientHello)
+			if err != nil {
+				return nil, fmt.Errorf("%w: parse: %w", errMirroring, err)
+			}
+			spec = next
+		}
+		current := spec
+		spec = nil
+		return d.handshakeMirrored(ctx, raw, host, current)
+	})
+}
 
+func (d *mirroringDialer) handshakeMirrored(ctx context.Context, rawConn net.Conn, host string, spec *utls.ClientHelloSpec) (net.Conn, error) {
 	conn := utls.UClient(rawConn, &utls.Config{ServerName: host, RootCAs: d.rootCAs}, utls.HelloCustom)
 	if err := conn.ApplyPreset(spec); err != nil {
-		rawConn.Close()
 		return nil, fmt.Errorf("%w: apply: %w", errMirroring, err)
 	}
 
@@ -198,16 +208,7 @@ func (d *mirroringDialer) dialMirrored(ctx context.Context, network, addr, host 
 	if keys := conn.HandshakeState.State13.KeyShareKeys; keys != nil && keys.Ecdhe == nil {
 		keys.Ecdhe = keys.MlkemEcdhe
 	}
-	// http.Transport applies TLSHandshakeTimeout only to handshakes it makes itself.
-	ctx, cancel := context.WithTimeout(ctx, tlsHandshakeTimeout)
-	defer cancel()
 	if err := conn.HandshakeContext(ctx); err != nil {
-		rawConn.Close()
-		if ctx.Err() != nil {
-			// A handshake cut short by the timeout or the request ending says nothing
-			// about the hello, and Go's would only wait as long again.
-			return nil, err
-		}
 		return nil, fmt.Errorf("%w: handshake: %w", errMirroring, err)
 	}
 
@@ -217,7 +218,6 @@ func (d *mirroringDialer) dialMirrored(ctx context.Context, network, addr, host 
 	// not carry over: uTLS predates Go 1.25 and accepts SHA-1 signatures in TLS 1.2, as
 	// browsers do.
 	if state := conn.ConnectionState(); state.Version < tls.VersionTLS12 || !isSecureCipherSuite(state.CipherSuite) {
-		rawConn.Close()
 		return nil, fmt.Errorf("%w: negotiated %s with %s", errMirroring, tls.VersionName(state.Version), tls.CipherSuiteName(state.CipherSuite))
 	}
 
@@ -234,25 +234,11 @@ func isSecureCipherSuite(id uint16) bool {
 
 // dialGo dials with Go's hello, configured as http.Transport configures its own.
 func (d *mirroringDialer) dialGo(ctx context.Context, network, addr, host string) (net.Conn, error) {
-	rawConn, err := d.dialContext(ctx, network, addr)
-	if err != nil {
-		return nil, err
-	}
-
-	conn := tls.Client(rawConn, &tls.Config{
+	return dialStandardTLS(ctx, network, addr, d.dialContext, &tls.Config{
 		ServerName: host,
 		NextProtos: []string{"h2", "http/1.1"},
 		RootCAs:    d.rootCAs,
 	})
-
-	ctx, cancel := context.WithTimeout(ctx, tlsHandshakeTimeout)
-	defer cancel()
-	if err := conn.HandshakeContext(ctx); err != nil {
-		rawConn.Close()
-		return nil, err
-	}
-
-	return conn, nil
 }
 
 // uconn adapts a uTLS connection to http.Transport. The transport only speaks HTTP/2

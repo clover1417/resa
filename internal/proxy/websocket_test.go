@@ -2,12 +2,42 @@ package proxy
 
 import (
 	"bufio"
+	"bytes"
 	"io"
 	"net"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 )
+
+func TestWebsocketHandshakeSingleWrite(t *testing.T) {
+	t.Parallel()
+
+	req, err := http.NewRequest(http.MethodGet, "https://example.org/chat", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Connection", "Upgrade")
+	req.Header.Set("Upgrade", "websocket")
+	const frame = "\x81\x05hello"
+	const response = "HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n"
+	headers := strings.Repeat("X-Extra: value\r\n", 24)
+	upstream := struct {
+		io.Reader
+		io.Writer
+	}{strings.NewReader(response + headers + "\r\n" + frame), io.Discard}
+	var client handshakeClient
+	if err := websocketHandshake(req, upstream, &client); err != nil {
+		t.Fatal(err)
+	}
+	if client.writes != 1 {
+		t.Errorf("handshake and first frame took %d writes, want 1", client.writes)
+	}
+	if got, want := client.data.String(), response+headers+"\r\n"+frame; got != want {
+		t.Errorf("handshake and first frame = %q, want %q", got, want)
+	}
+}
 
 // TestWebsocketForwardsFrameSentWithHandshake covers a server that speaks first, as
 // chat and live-update servers often do: its first frame goes out in the same write as
@@ -128,4 +158,15 @@ func websocketUpgrade(t *testing.T, conn io.ReadWriter, target string, viaProxy 
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusSwitchingProtocols)
 	}
 	return br
+}
+
+type handshakeClient struct {
+	io.Reader
+	data   bytes.Buffer
+	writes int
+}
+
+func (c *handshakeClient) Write(p []byte) (int, error) {
+	c.writes++
+	return c.data.Write(p)
 }

@@ -2,31 +2,33 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs as Dialogs
-import org.kde.kirigami as K
 
 ColumnLayout {
     id: lists
     objectName: "filters"
     spacing: 12
     property var selected: ({})
+    function openAdd() {
+        add.open();
+    }
     readonly property var order: ["custom", "general", "ads", "privacy", "malware", "digitalWellbeing", "regional"]
     RowLayout {
         Layout.fillWidth: true
-        K.SearchField {
+        Field {
             id: find
             objectName: "listSearch"
             Layout.fillWidth: true
             Layout.minimumWidth: 80
             placeholderText: win.t("qt.find")
         }
-        Button {
+        Btn {
             objectName: "newList"
             text: win.t("qt.add")
-            icon.name: "list-add"
+            symbol: "plus"
             onClicked: add.open()
         }
-        ToolButton {
-            icon.name: "overflow-menu"
+        Btn {
+            symbol: "more"
             Accessible.name: win.t("filterLists.more")
             onClicked: files.open()
             Menu {
@@ -34,12 +36,10 @@ ColumnLayout {
                 y: parent.height
                 MenuItem {
                     text: win.t("importFilterList.import")
-                    icon.name: "document-import"
                     onTriggered: load.open()
                 }
                 MenuItem {
                     text: win.t("exportFilterList.export")
-                    icon.name: "document-export"
                     onTriggered: save.open()
                 }
             }
@@ -47,44 +47,48 @@ ColumnLayout {
     }
     RecordList {
         id: view
+        spacing: 7
         objectName: "lists"
         identity: "url"
+        Layout.bottomMargin: win.wide ? 14 : 0
         rows: (win.cfg.lists || []).filter(l => (l.name + " " + l.url).toLowerCase().includes(find.text.toLowerCase())).sort((a, b) => lists.order.indexOf(a.type) - lists.order.indexOf(b.type))
-        K.PlaceholderMessage {
+        Note {
             anchors.centerIn: parent
+            width: parent.width - 32
+            horizontalAlignment: Text.AlignHCenter
             visible: !view.count
             text: win.t("qt.noLists")
-            icon.name: "view-filter"
         }
         delegate: ColumnLayout {
             id: listRow
             required property int index
-            required property var modelData
+            required property var record
             width: ListView.view.width - 14
             spacing: 6
             RowLayout {
-                visible: listRow.index === 0 || view.model[listRow.index - 1]?.type !== listRow.modelData.type
+                visible: listRow.index === 0 || view.rows[listRow.index - 1]?.type !== listRow.record.type
                 Layout.topMargin: 6
                 Layout.bottomMargin: 2
                 Section {
-                    text: win.t("filterTypes." + listRow.modelData.type)
+                    text: win.t("filterTypes." + listRow.record.type)
                 }
-                Button {
-                    visible: listRow.modelData.type === "digitalWellbeing"
+                Btn {
+                    visible: listRow.record.type === "digitalWellbeing"
                     text: win.t("filterLists.whatIsThis")
-                    flat: true
+                    ghost: true
                     onClicked: Qt.openUrlExternally("https://github.com/irbis-sh/filter-lists/blob/master/no-doomscroll/readme.md")
                 }
             }
             Panel {
                 inset: win.wide ? 9 : 7
+                highlightOnHover: true
                 RowLayout {
-                    Switch {
+                    Toggle {
                         objectName: "toggleList"
-                        Accessible.name: listRow.modelData.name
-                        checked: listRow.modelData.enabled
-                        onClicked: zen.call("ToggleFilterList", {
-                            url: listRow.modelData.url,
+                        Accessible.name: listRow.record.name
+                        checked: listRow.record.enabled
+                        onClicked: core.call("ToggleFilterList", {
+                            url: listRow.record.url,
                             enabled: checked
                         })
                     }
@@ -92,19 +96,20 @@ ColumnLayout {
                         spacing: 2
                         Note {
                             color: win.ink
-                            text: listRow.modelData.name
+                            text: listRow.record.name
                             font.weight: Font.Medium
                         }
                         Note {
-                            text: zen.host(listRow.modelData.url) + (listRow.modelData.trusted ? "   ·   " + win.t("filterLists.trusted") : "")
+                            text: core.host(listRow.record.url) + (listRow.record.trusted ? "   ·   " + win.t("filterLists.trusted") : "")
                             font.pixelSize: 12
                         }
                     }
-                    ToolButton {
-                        icon.name: "overflow-menu"
+                    Btn {
+                        ghost: true
+                        symbol: "more"
                         Accessible.name: win.t("filterLists.more")
                         onClicked: {
-                            lists.selected = listRow.modelData;
+                            lists.selected = listRow.record;
                             actions.popup(this, 0, height);
                         }
                     }
@@ -116,20 +121,17 @@ ColumnLayout {
         id: actions
         MenuItem {
             text: win.t("filterLists.copy")
-            icon.name: "edit-copy"
             onTriggered: {
-                zen.copy(lists.selected.url);
+                core.copy(lists.selected.url);
                 win.showMessage(win.t("filterLists.copied"), false);
             }
         }
         MenuItem {
             text: win.t("filterLists.goTo")
-            icon.name: "document-open"
             onTriggered: Qt.openUrlExternally(lists.selected.url)
         }
         MenuItem {
             text: win.t("filterLists.delete")
-            icon.name: "edit-delete"
             onTriggered: remove.open()
         }
     }
@@ -144,7 +146,7 @@ ColumnLayout {
             text: lists.selected.name || ""
         }
         standardButtons: Dialog.Yes | Dialog.No
-        onAccepted: zen.call("RemoveFilterList", {
+        onAccepted: core.call("RemoveFilterList", {
             url: lists.selected.url
         })
     }
@@ -171,7 +173,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 placeholderText: win.t("qt.name")
             }
-            CheckBox {
+            Check {
                 id: trust
                 text: win.t("filterLists.trusted")
             }
@@ -180,7 +182,8 @@ ColumnLayout {
             }
         }
         footer: DialogButtonBox {
-            Button {
+            Btn {
+                primary: true
                 objectName: "submitList"
                 enabled: /^https?:\/\/[^\s/]+/i.test(urlInput.text)
                 text: win.t("qt.add")
@@ -196,7 +199,7 @@ ColumnLayout {
                     add.close();
                 }
             }
-            Button {
+            Btn {
                 text: win.t("settings.caKeyStorage.cancel")
                 onClicked: add.close()
             }
@@ -205,8 +208,8 @@ ColumnLayout {
     Dialogs.FileDialog {
         id: load
         nameFilters: ["JSON (*.json)"]
-        onAccepted: zen.call("ImportCustomFilterLists", {
-            path: zen.filePath(selectedFile)
+        onAccepted: core.call("ImportCustomFilterLists", {
+            path: core.filePath(selectedFile)
         })
     }
     Dialogs.FileDialog {
@@ -214,8 +217,8 @@ ColumnLayout {
         fileMode: Dialogs.FileDialog.SaveFile
         nameFilters: ["JSON (*.json)"]
         defaultSuffix: "json"
-        onAccepted: zen.call("ExportCustomFilterLists", {
-            path: zen.filePath(selectedFile)
+        onAccepted: core.call("ExportCustomFilterLists", {
+            path: core.filePath(selectedFile)
         })
     }
 }

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/irbis-sh/zen-desktop/internal/networkrules/contenttype"
-	"github.com/irbis-sh/zen-desktop/internal/networkrules/rulemodifiers"
+	"github.com/clover1417/rei/internal/networkrules/contenttype"
+	"github.com/clover1417/rei/internal/networkrules/rulemodifiers"
 )
 
 func TestParseModifiers(t *testing.T) {

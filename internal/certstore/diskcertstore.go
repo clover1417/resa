@@ -19,8 +19,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/clover1417/rei/internal/config"
 	"github.com/hectane/go-acl"
-	"github.com/irbis-sh/zen-desktop/internal/config"
 )
 
 // ErrNoSystemTrustStore signals that no system-wide certificate trust store exists
@@ -34,7 +34,7 @@ const (
 	// keyFilename is the name of the file containing the root CA key.
 	keyFilename = "rootCA-key.pem"
 	// certCommonName is the common name for the root CA certificate.
-	certCommonName = "Zen Personal CA"
+	certCommonName = "Rei Personal CA"
 )
 
 type CAStatusManager interface {
@@ -400,4 +400,12 @@ func (cs *DiskCertStore) loadCert() error {
 func pathExists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
+}
+
+// The installed anchor and NSS nickname outlive the profile directory.
+func (cs *DiskCertStore) trustName() string {
+	if cs.cert != nil && cs.cert.Subject.CommonName == "Zen Personal CA" {
+		return "Zen Personal CA"
+	}
+	return certCommonName
 }

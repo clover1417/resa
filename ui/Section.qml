@@ -1,10 +1,12 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
-import org.kde.kirigami as K
 
-K.Heading {
+Label {
     Layout.fillWidth: true
-    level: 2
+    font.pixelSize: 16
+    font.weight: Font.Bold
     color: win.ink
     wrapMode: Text.Wrap
+    textFormat: Text.PlainText
 }

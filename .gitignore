@@ -1,5 +1,6 @@
 build/bin
 build/ui/
+build/windows/
 build/shots/
 .DS_Store
 *.dmg

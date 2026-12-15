@@ -3,7 +3,7 @@ package hostmatch_test
 import (
 	"testing"
 
-	"github.com/irbis-sh/zen-desktop/internal/hostmatch"
+	"github.com/clover1417/rei/internal/hostmatch"
 )
 
 func TestHostMatcherPublic(t *testing.T) {

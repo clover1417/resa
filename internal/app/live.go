@@ -3,16 +3,17 @@ package app
 import (
 	"cmp"
 	"context"
+	"errors"
 	"net/http"
 	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
 
-	"github.com/irbis-sh/zen-desktop/internal/filter"
-	"github.com/irbis-sh/zen-desktop/internal/networkrules"
-	nrule "github.com/irbis-sh/zen-desktop/internal/networkrules/rule"
-	"github.com/irbis-sh/zen-desktop/internal/process"
+	"github.com/clover1417/rei/internal/filter"
+	"github.com/clover1417/rei/internal/networkrules"
+	nrule "github.com/clover1417/rei/internal/networkrules/rule"
+	"github.com/clover1417/rei/internal/process"
 )
 
 type generation struct {
@@ -26,6 +27,7 @@ type liveFilter struct {
 	current    atomic.Pointer[generation]
 	mu         sync.Mutex
 	exceptions []string
+	sealed     bool
 	activity   *activity
 }
 
@@ -42,11 +44,22 @@ func (l *liveFilter) publish(g *generation) {
 func (l *liveFilter) ParseRule(rule string, name *string) (bool, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.sealed {
+		return false, errors.New("allowlist closed")
+	}
 	ok, err := l.current.Load().rules.ParseRule(rule, name)
 	if err == nil && ok {
 		l.exceptions = append(l.exceptions, rule)
 	}
 	return ok, err
+}
+
+// A handler already dispatched by the old listener can still run after Close.
+func (l *liveFilter) seal() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.sealed = true
+	return len(l.exceptions) == 0
 }
 
 func (l *liveFilter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -127,6 +140,18 @@ func (a *activity) record(req *http.Request, kind filterEventKind, to, cname str
 	e.Rules = append(e.Rules, payload...)
 	a.mu.Unlock()
 	a.changed()
+}
+
+// The overview follows requests in arrival order. It needs neither the older
+// retained actions nor a sort of the combined history on every refresh.
+func (a *activity) latest(limit uint64) []filterEvent {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	rows := make([]filterEvent, min(limit, a.seen, historySize))
+	for i := range rows {
+		rows[i] = *a.recent[(a.seen-uint64(i))%historySize]
+	}
+	return rows
 }
 
 func (a *activity) snapshot() []filterEvent {

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 39" width="20" height="39">
+  <defs>
+    <linearGradient id="steel">
+      <stop stop-color="#29263e"/><stop offset=".1" stop-color="#888193"/>
+      <stop offset=".26" stop-color="#fff3ce"/><stop offset=".36" stop-color="#fff8df"/>
+      <stop offset=".48" stop-color="#c5bdba"/><stop offset=".7" stop-color="#787789"/>
+      <stop offset=".88" stop-color="#35324e"/><stop offset="1" stop-color="#79738a"/>
+    </linearGradient>
+    <linearGradient id="collar">
+      <stop stop-color="#49455c"/><stop offset=".23" stop-color="#c5bcb9"/>
+      <stop offset=".4" stop-color="#8d8896"/><stop offset=".78" stop-color="#38364e"/>
+      <stop offset="1" stop-color="#605c79"/>
+    </linearGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop stop-color="#140f25" stop-opacity=".82"/><stop offset=".86" stop-color="#140f25" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <ellipse fill="#09091a" cx="10" cy="32" rx="9.5" ry="6.5"/>
+  <path fill="url(#collar)" stroke="#0a091b" d="M1 28a9 4.6 0 0 1 18 0v3.5a9 5 0 0 1-18 0Z"/>
+  <ellipse fill="#141327" stroke="#aaa1a6" stroke-width=".7" cx="10" cy="28.5" rx="8.5" ry="4.6"/>
+  <path fill="url(#steel)" stroke="#151227" d="M3.4 0h13.2v28a6.6 3.7 0 0 1-13.2 0Z"/>
+  <path fill="url(#shade)" d="M3.8 13h12.4v10q-6.2 5-12.4 0Z"/>
+  <path fill="none" stroke="#fff3d3" stroke-width=".9" stroke-linecap="round" d="M4 27.8q.4 2.7 5.3 3.3"/>
+</svg>

@@ -14,22 +14,22 @@
       "restart": "Restart",
       "restartFailed": "Failed to restart app: {{error}}",
       "restarting": "Restarting...",
-      "updateAvailable": "A new version of Zen is available."
+      "updateAvailable": "A new version of Rei is available."
     }
   },
   "appRoutingSettings": {
     "addApp": "Add app",
     "allowlistMode": "Filter only selected apps",
     "blocklistMode": "Filter all apps except selected",
-    "description": "Choose which apps Zen filters.",
-    "emptyAllowlistWarning": "No apps are selected. Zen will not filter any traffic.",
+    "description": "Choose which apps Rei filters.",
+    "emptyAllowlistWarning": "No apps are selected. Rei will not filter any traffic.",
     "label": "App routing",
     "removeApp": "Remove app",
     "saveError": "Failed to save app routing settings: {{error}}",
     "selectError": "Failed to select app: {{error}}"
   },
   "autoStartSwitch": {
-    "description": "Start Zen automatically when you log in",
+    "description": "Start Rei automatically when you log in",
     "disableError": "Failed to disable autostart: {{error}}",
     "enableError": "Failed to enable autostart: {{error}}",
     "label": "Autostart"
@@ -54,9 +54,9 @@
     "label": "Encrypted DNS",
     "off": "Off",
     "saveError": "Failed to save DNS settings: {{error}}",
-    "statusFailing": "Encrypted DNS isn't working. Zen is using system DNS for now.",
-    "statusNoIPv4": "This computer has no IPv4 connection, so Zen is using system DNS.",
-    "statusVPN": "A VPN or another DNS app is handling DNS, so Zen is using system DNS.",
+    "statusFailing": "Encrypted DNS isn't working. Rei is using system DNS for now.",
+    "statusNoIPv4": "This computer has no IPv4 connection, so Rei is using system DNS.",
+    "statusVPN": "A VPN or another DNS app is handling DNS, so Rei is using system DNS.",
     "systemDomainsDescription": "Only needed if a site on a work, school or local network doesn't load. Domains set by your network or VPN already use system DNS.",
     "systemDomainsHelper": "Enter one domain per line.",
     "systemDomainsLabel": "Domains that use system DNS"
@@ -122,14 +122,14 @@
       "skip": "Skip introduction"
     },
     "connect": {
-      "caNote": "On first start, Zen may prompt you to install a local root CA certificate. This enables HTTPS filtering so Zen can block ads and trackers on all sites. Everything happens locally – <strong>no data ever leaves your device</strong>.<br />See our GitHub for full technical details.",
-      "description": "You're ready to go. Press \"Start\" to enable Zen's comprehensive network protection.",
+      "caNote": "On first start, Rei may prompt you to install a local root CA certificate. This enables HTTPS filtering so Rei can block ads and trackers on all sites. Everything happens locally – <strong>no data ever leaves your device</strong>.<br />See our GitHub for full technical details.",
+      "description": "You're ready to go. Press \"Start\" to enable Rei's comprehensive network protection.",
       "donateText": "And consider donating on:",
       "socialText": "If you'd like, check out our socials:",
       "title": "All set!"
     },
     "filterLists": {
-      "description": "To enable ad-blocking and privacy protection, Zen uses <strong>filter lists</strong>. You can also set them up later in the app.",
+      "description": "To enable ad-blocking and privacy protection, Rei uses <strong>filter lists</strong>. You can also set them up later in the app.",
       "recommendation": "Based on your locale, we recommend enabling the following filter lists:",
       "title": "Filter lists"
     },
@@ -140,7 +140,7 @@
     },
     "welcome": {
       "description": "Select your language:",
-      "title": "Welcome to Zen!"
+      "title": "Welcome to Rei!"
     }
   },
   "pacPortInput": {
@@ -185,9 +185,9 @@
       "errorMessage": "Failed to uninstall CA: {{error}}",
       "reasons": {
         "malfunctioning": "You suspect that your CA installation is malfunctioning. This issue may manifest as a browser error when visiting HTTPS websites, or as other applications being unable to connect to the internet.",
-        "uninstall": "You want to uninstall Zen completely."
+        "uninstall": "You want to uninstall Rei completely."
       },
-      "reinstallInfo": "If you start Zen again, a new CA will be installed.",
+      "reinstallInfo": "If you start Rei again, a new CA will be installed.",
       "stopProxyTooltip": "Stop the proxy to uninstall the CA",
       "successMessage": "CA uninstalled successfully",
       "uninstallButton": "Uninstall CA",
@@ -197,7 +197,7 @@
     "caKeyStorage": {
       "cancel": "Cancel",
       "confirm": "Regenerate",
-      "confirmBody": "Changing where the key is stored means creating a new certificate authority. Zen will uninstall the current CA now and install a new one the next time you start it, so you'll see the system's authorization prompt once more.",
+      "confirmBody": "Changing where the key is stored means creating a new certificate authority. Rei will uninstall the current CA now and install a new one the next time you start it, so you'll see the system's authorization prompt once more.",
       "confirmTitle": "Regenerate the CA?",
       "descriptionMacOS": "Keep the CA's private key in this Mac's Secure Enclave. It can't be copied off the device, even by malware.",
       "descriptionWindows": "Keep the CA's private key in this PC's TPM. It can't be copied off the device, even by malware.",
@@ -225,13 +225,13 @@
     },
     "updates": {
       "automaticUpdates": "Automatically download updates",
-      "description": "When enabled, Zen will automatically check for updates",
+      "description": "When enabled, Rei will automatically check for updates",
       "disableError": "Failed to disable automatic updates: {{error}}",
       "enableError": "Failed to enable automatic updates: {{error}}"
     }
   },
   "startStopButton": {
-    "caSystemTrustUnavailableGuide": "No system certificate trust store was found on this device (common on NixOS), so Zen's CA was added to your browsers' certificate databases only. Other applications may show certificate errors.<br />See <guide-link>this guide</guide-link> for details.",
+    "caSystemTrustUnavailableGuide": "No system certificate trust store was found on this device (common on NixOS), so Rei's CA was added to your browsers' certificate databases only. Other applications may show certificate errors.<br />See <guide-link>this guide</guide-link> for details.",
     "start": "Start",
     "startError": "Failed to start proxy: {{error}}",
     "stop": "Stop",
@@ -246,14 +246,12 @@
     "off": "Protection is off",
     "starting": "Starting protection…",
     "stopping": "Stopping protection…",
-    "connecting": "Connecting to Zen…",
-    "session": "This session",
+    "connecting": "Connecting to Rei…",
+    "session": "Current session",
     "requests": "Requests",
     "blocked": "Blocked",
     "system": "System DNS",
     "active": "Encrypted DNS is active",
-    "protection": "Protection",
-    "toggle": "Toggle protection",
     "search": "Search requests",
     "empty": "No matching requests",
     "only": "Blocked only",
@@ -267,14 +265,14 @@
     "name": "Name (optional)",
     "noLists": "No matching lists",
     "saved": "Changes are saved automatically and applied while protection is on.",
-    "about": "About Zen",
+    "about": "About Rei",
     "certificate": "Local certificate",
-    "ca": "Zen uses a local root certificate to filter HTTPS. The first start may ask for permission to install it.",
-    "disk": "Linux stores the CA key on disk. Hardware storage is unavailable.",
+    "ca": "Rei uses a local root certificate to filter HTTPS. The first start may ask for permission to install it.",
+    "disk": "The CA key is stored on disk on this device.",
     "network": "Proxy settings",
     "open": "Open activity",
-    "show": "Show Zen",
-    "quit": "Quit Zen",
+    "show": "Show Rei",
+    "quit": "Quit Rei",
     "continue": "Continue",
     "ready": "Finish",
     "back": "Back",
@@ -282,12 +280,45 @@
     "review": "Review filters",
     "confirmDelete": "Remove this filter list?",
     "close": "Close",
-    "setup": "Set up Zen",
+    "setup": "Set up Rei",
     "save": "Save",
     "retry": "Reconnect",
     "guide": "Guide",
     "newRule": "Custom rules",
-    "setupHint": "Choose your language and decide when Zen starts.",
-    "coreStopped": "The blocking engine stopped again, so protection is off."
+    "setupHint": "Choose your language and decide when Rei starts.",
+    "coreStopped": "The blocking engine stopped again, so protection is off.",
+    "commands": "Search commands",
+    "rate": "Block rate",
+    "recent": "Recent requests",
+    "all": "View all",
+    "picture": "Show custom picture",
+    "pictureHint": "Choose a WebP, GIF or PNG, or use on and off files from the picture folder.",
+    "whenOn": "When on",
+    "whenOff": "When off",
+    "choosePicture": "Choose image",
+    "changePicture": "Change image",
+    "useFolder": "Use folder image",
+    "pictureSize": "Size",
+    "small": "Small",
+    "medium": "Medium",
+    "large": "Large",
+    "pictureFrame": "Frame",
+    "printFrame": "Photo print",
+    "darkFrame": "Dark border",
+    "noFrame": "None",
+    "animatePicture": "Play animations",
+    "invalidPicture": "Cannot open this picture. Choose another WebP, GIF or PNG.",
+    "folder": "Open folder",
+    "reduce": "Reduce motion",
+    "protection": "Protection",
+    "enable": "Turn on protection",
+    "disable": "Turn off protection",
+    "cancelStart": "Cancel startup",
+    "switchOn": "On",
+    "switchOff": "Off",
+    "anyResult": "All",
+    "noRecent": "Turn on protection to see requests here.",
+    "listSource": "Filter: %1",
+    "rules": "Rules"
   }
 }

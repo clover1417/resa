@@ -72,6 +72,7 @@ var (
 		"iframe":    Subdocument,
 		"image":     Image,
 		"object":    Object,
+		"embed":     Object,
 		"script":    Script,
 		"style":     Stylesheet,
 		"audio":     Media,

@@ -9,11 +9,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/irbis-sh/zen-desktop/internal/asset"
-	"github.com/irbis-sh/zen-desktop/internal/constants"
-	"github.com/irbis-sh/zen-desktop/internal/filter"
-	"github.com/irbis-sh/zen-desktop/internal/filterliststore"
-	"github.com/irbis-sh/zen-desktop/internal/networkrules"
+	"github.com/clover1417/rei/internal/asset"
+	"github.com/clover1417/rei/internal/constants"
+	"github.com/clover1417/rei/internal/filter"
+	"github.com/clover1417/rei/internal/filterliststore"
+	"github.com/clover1417/rei/internal/networkrules"
 )
 
 const myRulesFilterName = "My rules"
@@ -43,7 +43,24 @@ var passModes = []filterliststore.FetchMode{
 	filterliststore.ModeCacheOnly,
 }
 
-func (a *App) buildFilter() (*generation, error) {
+// Compiled lists can outlive a pause, but the allowlist listener and its
+// session exceptions must never carry over to the next proxy.
+type compiledFilter struct {
+	rules    *networkrules.NetworkRules
+	injector *asset.Engine
+	sources  *filterliststore.Snapshot
+	revision uint64
+}
+
+func (a *App) bindFilter(c *compiledFilter) (*generation, error) {
+	f, err := filter.NewFilter(c.rules, c.injector, c.sources, &a.activity, a.whitelistSrv)
+	if err != nil {
+		return nil, fmt.Errorf("create filter: %w", err)
+	}
+	return &generation{f, c.rules, asset.NewHandler(c.injector)}, nil
+}
+
+func (a *App) buildFilter(rev uint64) (*generation, error) {
 	// The abort signal lives on a parent of the timeout context: a context
 	// only records its first cancellation cause, so an abort arriving after
 	// the deadline has fired would be invisible on a shared one. An abort
@@ -60,33 +77,30 @@ func (a *App) buildFilter() (*generation, error) {
 	defer a.setBuildAbort(nil)
 	aborted := func() bool { return errors.Is(context.Cause(abortCtx), errBuildAborted) }
 
-	var (
-		f             *filter.Filter
-		networkRules  *networkrules.NetworkRules
-		assetInjector *asset.Engine
-	)
+	var g *generation
+	var compiled *compiledFilter
+	var outcome filter.Outcome
 	err := runBuildPasses(ctx, aborted, func(ctx context.Context, mode filterliststore.FetchMode) (filter.Outcome, error) {
-		// Reassigning drops the previous pass's tainted structures before
-		// the heavy parsing starts, so peak memory stays bounded by one full
-		// rule tree plus the one being built.
-		networkRules = networkrules.New()
-		var err error
-		assetInjector, err = asset.NewEngine(constants.LocalEndpointHost)
+		injector, err := asset.NewEngine(constants.LocalEndpointHost)
 		if err != nil {
 			return filter.Outcome{}, fmt.Errorf("create asset injector: %w", err)
 		}
-		f, err = filter.NewFilter(networkRules, assetInjector, a.filterListStore, &a.activity, a.whitelistSrv)
+		compiled = &compiledFilter{networkrules.New(), injector, a.filterListStore.Snapshot(), rev}
+		g, err = a.bindFilter(compiled)
 		if err != nil {
-			return filter.Outcome{}, fmt.Errorf("create filter: %w", err)
+			return filter.Outcome{}, err
 		}
-		return a.populateFilter(ctx, f, mode), nil
+		outcome = a.populateFilter(ctx, g.Filter, mode)
+		return outcome, nil
 	})
 	if err != nil {
 		return nil, err
 	}
-
-	f.Finalize()
-	return &generation{f, networkRules, asset.NewHandler(assetInjector)}, nil
+	g.Finalize()
+	if outcome == (filter.Outcome{}) {
+		a.compiled = compiled
+	}
+	return g, nil
 }
 
 // runBuildPasses drives buildPass down the passModes ladder until a pass is

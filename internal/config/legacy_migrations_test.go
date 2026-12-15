@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/irbis-sh/zen-desktop/internal/constants"
+	"github.com/clover1417/rei/internal/constants"
 )
 
 func TestMigrationV0220RemovesStaleAntiAdblockList(t *testing.T) {

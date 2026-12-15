@@ -10,9 +10,9 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"strings"
 
-	"github.com/irbis-sh/zen-desktop/internal/constants"
+	"github.com/clover1417/rei/internal/constants"
+	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
 
@@ -29,6 +29,9 @@ func (m Manager) IsEnabled() (enabled bool, err error) {
 	}()
 
 	key, err := registry.OpenKey(registry.CURRENT_USER, regPath, registry.QUERY_VALUE)
+	if errors.Is(err, registry.ErrNotExist) {
+		return false, nil
+	}
 	if err != nil {
 		return false, fmt.Errorf("open registry key: %w", err)
 	}
@@ -47,7 +50,7 @@ func (m Manager) IsEnabled() (enabled bool, err error) {
 		return false, fmt.Errorf("get string value: %w", err)
 	}
 
-	return strings.HasPrefix(value, execPath), nil // Use strings.HasPrefix to account for --start and any other future potential cli flags.
+	return value == loginCommand(execPath), nil
 }
 
 func (m Manager) Enable() (err error) {
@@ -68,13 +71,13 @@ func (m Manager) Enable() (err error) {
 		return fmt.Errorf("get exec path: %w", err)
 	}
 
-	key, err := registry.OpenKey(registry.CURRENT_USER, regPath, registry.WRITE)
+	key, _, err := registry.CreateKey(registry.CURRENT_USER, regPath, registry.SET_VALUE)
 	if err != nil {
 		return fmt.Errorf("open registry key: %w", err)
 	}
 	defer key.Close()
 
-	cmd := execPath + " " + "--start" + " " + "--hidden"
+	cmd := loginCommand(execPath)
 
 	if err := key.SetStringValue(regKey, cmd); err != nil {
 		return fmt.Errorf("set string value: %w", err)
@@ -107,4 +110,8 @@ func (m Manager) Disable() (err error) {
 	}
 
 	return nil
+}
+
+func loginCommand(path string) string {
+	return windows.ComposeCommandLine([]string{path, "--start", "--hidden"})
 }

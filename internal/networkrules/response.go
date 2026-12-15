@@ -8,9 +8,9 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/irbis-sh/zen-desktop/internal/i18n"
-	"github.com/irbis-sh/zen-desktop/internal/networkrules/rule"
-	"github.com/irbis-sh/zen-desktop/internal/pagestyle"
+	"github.com/clover1417/rei/internal/i18n"
+	"github.com/clover1417/rei/internal/networkrules/rule"
+	"github.com/clover1417/rei/internal/pagestyle"
 )
 
 // CreateBlockResponse creates a response for a blocked request.

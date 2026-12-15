@@ -21,7 +21,7 @@ import (
 // and is responsible for closing both streams.
 //
 // The processor gets the body in its original character encoding, so the browser decodes the page
-// as it would without Zen. UTF-16 is the exception: it is converted to UTF-8 and Content-Type is
+// as it would without Rei. UTF-16 is the exception: it is converted to UTF-8 and Content-Type is
 // relabelled. Processors must only insert ASCII and find insertion points by matching ASCII markup.
 // Before parsing or matching an inline script, they must check it with [IsUTF8Script].
 func StreamRewriteHTML(res *http.Response, processor func(src io.ReadCloser, dst *io.PipeWriter)) error {

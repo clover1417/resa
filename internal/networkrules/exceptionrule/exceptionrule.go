@@ -1,6 +1,6 @@
 package exceptionrule
 
-import "github.com/irbis-sh/zen-desktop/internal/networkrules/rule"
+import "github.com/clover1417/rei/internal/networkrules/rule"
 
 type ExceptionRule struct {
 	rule.Rule

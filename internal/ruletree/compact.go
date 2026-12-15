@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/irbis-sh/zen-desktop/internal/trimslice"
+	"github.com/clover1417/rei/internal/trimslice"
 )
 
 // Compact moves bucketed domains into their compact sorted form and shrinks

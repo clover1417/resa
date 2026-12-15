@@ -5,27 +5,26 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"net"
 	"runtime/debug"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
-	"github.com/irbis-sh/zen-desktop/internal/certgen"
-	"github.com/irbis-sh/zen-desktop/internal/certstore"
-	"github.com/irbis-sh/zen-desktop/internal/config"
-	"github.com/irbis-sh/zen-desktop/internal/constants"
-	"github.com/irbis-sh/zen-desktop/internal/dns/doh"
-	"github.com/irbis-sh/zen-desktop/internal/dns/resolver"
-	"github.com/irbis-sh/zen-desktop/internal/filter/whitelistserver"
-	"github.com/irbis-sh/zen-desktop/internal/filterliststore"
-	"github.com/irbis-sh/zen-desktop/internal/hwkey"
-	"github.com/irbis-sh/zen-desktop/internal/netmon"
-	"github.com/irbis-sh/zen-desktop/internal/proxy"
-	"github.com/irbis-sh/zen-desktop/internal/redacted"
-	"github.com/irbis-sh/zen-desktop/internal/routing"
-	"github.com/irbis-sh/zen-desktop/internal/sysproxy"
+	"github.com/clover1417/rei/internal/certgen"
+	"github.com/clover1417/rei/internal/certstore"
+	"github.com/clover1417/rei/internal/config"
+	"github.com/clover1417/rei/internal/constants"
+	"github.com/clover1417/rei/internal/dns/doh"
+	"github.com/clover1417/rei/internal/dns/resolver"
+	"github.com/clover1417/rei/internal/filter/whitelistserver"
+	"github.com/clover1417/rei/internal/filterliststore"
+	"github.com/clover1417/rei/internal/hwkey"
+	"github.com/clover1417/rei/internal/netmon"
+	"github.com/clover1417/rei/internal/proxy"
+	"github.com/clover1417/rei/internal/redacted"
+	"github.com/clover1417/rei/internal/routing"
+	"github.com/clover1417/rei/internal/sysproxy"
 )
 
 type App struct {
@@ -35,7 +34,10 @@ type App struct {
 	filterListStore    *filterliststore.FilterListStore
 	proxyMu            sync.Mutex
 	proxy              *proxy.Proxy
+	routes             atomic.Pointer[routing.Policy]
 	live               *liveFilter
+	compiled           *compiledFilter
+	releaseFilter      *time.Timer
 	whitelistSrv       *whitelistserver.Server
 	resolver           *resolver.Resolver
 	netMonitor         *netmon.Monitor
@@ -136,11 +138,13 @@ func (a *App) StartProxy() <-chan error {
 func (a *App) startProxy() (err error) {
 	defer func() {
 		if err != nil {
+			a.compiled = nil
 			a.live = nil
 			a.whitelistSrv = nil
 			a.proxy = nil
 			a.update(func(s *Status) {
 				s.State = "off"
+				s.DNS = resolver.Status{}
 				if !errors.Is(err, errBuildAborted) {
 					s.Error = err.Error()
 				}
@@ -148,6 +152,10 @@ func (a *App) startProxy() (err error) {
 		}
 		a.notify("config")
 	}()
+	if a.releaseFilter != nil {
+		a.releaseFilter.Stop()
+		a.releaseFilter = nil
+	}
 	if err = sysproxy.Recover(true); err != nil {
 		return err
 	}
@@ -184,28 +192,17 @@ func (a *App) startProxy() (err error) {
 		return fmt.Errorf("create cert generator: %w", err)
 	}
 
-	routingPolicy := routing.NewPolicy(a.config.GetRouting())
-
-	a.resolver = a.newResolver(a.config.GetDNS())
-	var netResolver *net.Resolver
-	var cnames func(ctx context.Context, host string) []string
-	if a.resolver != nil {
-		// Before the proxy starts, so that the resolver has the network's domains for the
-		// first request.
-		a.netMonitor = newNetMonitor(a.resolver)
-		defer func() {
-			if err != nil {
-				a.closeResolver()
-			}
-		}()
-		netResolver = a.resolver.NetResolver()
-		cnames = a.resolver.CNAMEs
-	}
-
-	a.proxy, err = proxy.NewProxy(a.live, certGenerator, a.config.GetPort(), routingPolicy.Route, constants.LocalEndpointHost, a.live, netResolver, cnames)
+	a.refreshRouting()
+	a.proxy, err = proxy.NewProxy(a.live, certGenerator, a.config.GetPort(), a.route, constants.LocalEndpointHost, a.live, nil, nil)
 	if err != nil {
 		return fmt.Errorf("create proxy: %w", err)
 	}
+	a.refreshResolver()
+	defer func() {
+		if err != nil && a.resolver != nil {
+			a.closeResolver()
+		}
+	}()
 
 	port, err := a.proxy.Start()
 	if err != nil {
@@ -217,7 +214,7 @@ func (a *App) startProxy() (err error) {
 		a.proxy.Stop()
 		return err
 	}
-	setErr := a.systemProxyManager.Set(port, a.config.GetIgnoredHosts(), routingPolicy.Route)
+	setErr := a.systemProxyManager.Set(port, a.config.GetIgnoredHosts(), a.route)
 	if setErr != nil && !errors.Is(setErr, sysproxy.ErrUnsupportedDesktopEnvironment) {
 		return errors.Join(setErr, a.proxy.Stop())
 	}
@@ -234,7 +231,16 @@ func (a *App) startProxy() (err error) {
 
 func (a *App) buildAndPublish() error {
 	rev := a.revision.Load()
-	g, err := a.buildFilter()
+	if c := a.compiled; a.proxy == nil && c != nil && c.revision == rev && c.sources.Fresh() {
+		g, err := a.bindFilter(c)
+		if err != nil {
+			return err
+		}
+		a.live.publish(g)
+		return nil
+	}
+	a.compiled = nil
+	g, err := a.buildFilter(rev)
 	if err != nil {
 		return err
 	}
@@ -254,7 +260,10 @@ func (a *App) buildAndPublish() error {
 
 func (a *App) reload() {
 	rev := a.revision.Add(1)
-	if a.Status().State == "on" {
+	switch a.Status().State {
+	case "off":
+		return
+	case "on":
 		a.abortBuild()
 	}
 	time.AfterFunc(300*time.Millisecond, func() {
@@ -271,6 +280,30 @@ func (a *App) reload() {
 			a.update(func(s *Status) { s.Error = err.Error() })
 		}
 	})
+}
+
+func (a *App) refreshRouting() {
+	a.routes.Store(routing.NewPolicy(a.config.GetRouting()))
+}
+
+func (a *App) route(path string) routing.Route {
+	return a.routes.Load().Route(path)
+}
+
+// Called under proxyMu. Closing a resolver stops its status callbacks but
+// leaves lookups usable until the new network snapshot is ready.
+func (a *App) refreshResolver() {
+	if a.resolver != nil {
+		a.closeResolver()
+	}
+	a.resolver = a.newResolver(a.config.GetDNS())
+	if a.resolver == nil {
+		a.proxy.SetResolver(nil, nil)
+		a.setDNSStatus(resolver.Status{})
+		return
+	}
+	a.netMonitor = newNetMonitor(a.resolver)
+	a.proxy.SetResolver(a.resolver.NetResolver(), a.resolver.CNAMEs)
 }
 
 // newResolver returns the resolver dnsConfig selects, or nil for the OS resolver. It
@@ -326,9 +359,6 @@ func (a *App) closeResolver() {
 	a.netMonitor = nil
 	a.resolver.Close()
 	a.resolver = nil
-	// After Close, which ends the resolver's callbacks, so that the empty status is the
-	// last one.
-	a.setDNSStatus(resolver.Status{})
 }
 
 func (a *App) setDNSStatus(status resolver.Status) {
@@ -358,12 +388,13 @@ func (a *App) StopProxy() (err error) {
 	if a.resolver != nil {
 		a.closeResolver()
 	}
+	a.pauseFilter()
 	a.proxy = nil
 	a.whitelistSrv = nil
 	a.live = nil
-	a.revision.Add(1)
 	a.update(func(s *Status) {
 		s.State = "off"
+		s.DNS = resolver.Status{}
 		s.Port = 0
 		s.PAC = ""
 		s.Warning = ""
@@ -371,8 +402,35 @@ func (a *App) StopProxy() (err error) {
 			s.Error = err.Error()
 		}
 	})
-	debug.FreeOSMemory()
+	if a.compiled == nil {
+		debug.FreeOSMemory()
+	}
 	return err
+}
+
+// Invalidate queued reloads on stop. Only a fully published, unmodified
+// rule tree can resume without carrying a temporary exception across sessions.
+func (a *App) pauseFilter() {
+	rev := a.revision.Add(1)
+	if !a.live.seal() || a.compiled == nil || a.compiled.revision != rev-1 || a.closing.Load() {
+		a.compiled = nil
+		return
+	}
+	a.compiled.revision = rev
+	// Reclaim large trees when protection is left off for an extended period.
+	var timer *time.Timer
+	timer = time.AfterFunc(5*time.Minute, func() {
+		a.proxyMu.Lock()
+		if a.releaseFilter != timer {
+			a.proxyMu.Unlock()
+			return
+		}
+		a.compiled = nil
+		a.releaseFilter = nil
+		a.proxyMu.Unlock()
+		debug.FreeOSMemory()
+	})
+	a.releaseFilter = timer
 }
 
 func (a *App) setBuildAbort(abort context.CancelCauseFunc) {

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/irbis-sh/zen-desktop/internal/ruletree"
-	"github.com/irbis-sh/zen-desktop/internal/trimslice"
+	"github.com/clover1417/rei/internal/ruletree"
+	"github.com/clover1417/rei/internal/trimslice"
 )
 
 // ruleStore matches URLs against ad-block style patterns with associated data.
@@ -74,6 +74,10 @@ func (s *ruleStore[T]) Match(url string, keep func(T) bool) []T {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
+	return s.matchLocked(url, keep)
+}
+
+func (s *ruleStore[T]) matchLocked(url string, keep func(T) bool) []T {
 	var res []T
 	for _, v := range s.generic {
 		if keep(v) {
@@ -97,6 +101,10 @@ func (s *ruleStore[T]) Compact() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	s.compactLocked()
+}
+
+func (s *ruleStore[T]) compactLocked() {
 	s.generic = trimslice.TrimSlice(s.generic)
 	s.regexp = trimslice.TrimSlice(s.regexp)
 	s.tree.Compact()

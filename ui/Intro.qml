@@ -1,34 +1,48 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import org.kde.kirigami as K
 
 ColumnLayout {
     id: setup
     objectName: "intro"
     property int step: 0
     spacing: 16
-    RowLayout {
-        K.Icon {
-            width: 36
-            height: 36
-            source: "qrc:/logo.svg"
-            isMask: true
-            color: win.accent
-        }
-        Section {
-            text: win.t(["intro.welcome.title", "intro.filterLists.title", "intro.connect.title"][setup.step])
-        }
-        Label {
-            text: (setup.step + 1) + " / 3"
-            color: win.muted
-        }
-    }
-    ProgressBar {
+    Panorama {
+        welcome: true
         Layout.fillWidth: true
-        from: 0
-        to: 3
-        value: setup.step + 1
+        Layout.preferredHeight: setup.height < 610 ? 114 : 164
+        Column {
+            x: 20
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 10
+            Image {
+                width: 65
+                height: 28
+                smooth: false
+                sourceSize: Qt.size(width * 2, height * 2)
+                source: win.dark ? "qrc:/word-dark.svg" : "qrc:/word-light.svg"
+            }
+            Label {
+                width: setup.width * 0.54
+                text: win.t(["intro.welcome.title", "intro.filterLists.title", "intro.connect.title"][setup.step])
+                color: win.ink
+                font.pixelSize: win.wide ? 25 : 21
+                font.weight: Font.DemiBold
+                wrapMode: Text.Wrap
+            }
+        }
+        Rectangle {
+            anchors.bottom: parent.bottom
+            height: 3
+            width: parent.width * (setup.step + 1) / 3
+            color: win.accent
+            Behavior on width {
+                NumberAnimation {
+                    duration: win.motion ? 270 : 0
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
     }
     ScrollColumn {
         Layout.fillWidth: true
@@ -57,10 +71,10 @@ ColumnLayout {
                         text: modelData.name
                         color: win.ink
                     }
-                    Switch {
+                    Toggle {
                         Accessible.name: modelData.name
                         checked: modelData.enabled
-                        onClicked: zen.call("ToggleFilterList", {
+                        onClicked: core.call("ToggleFilterList", {
                             url: modelData.url,
                             enabled: checked
                         })
@@ -89,32 +103,32 @@ ColumnLayout {
         }
     }
     RowLayout {
-        Button {
+        Btn {
             text: setup.step === 0 ? win.t("intro.buttons.skip") : win.t("qt.back")
-            flat: true
+            ghost: true
             onClicked: if (setup.step > 0)
                 setup.step--
             else
-                zen.call("FinishIntro")
+                core.call("FinishIntro")
         }
         Item {
             Layout.fillWidth: true
         }
-        Button {
+        Btn {
             visible: setup.step === 2
             text: win.t("qt.ready")
-            onClicked: zen.call("FinishIntro")
+            onClicked: core.call("FinishIntro")
         }
-        Button {
+        Btn {
             objectName: "next"
-            text: setup.step === 2 ? win.t("startStopButton.start") : win.t("intro.buttons.next")
-            highlighted: true
+            text: setup.step === 2 ? win.t("qt.enable") : win.t("intro.buttons.next")
+            primary: true
             onClicked: {
                 if (setup.step < 2)
                     setup.step++;
                 else {
-                    zen.call("FinishIntro");
-                    zen.call("StartProxy");
+                    core.call("FinishIntro");
+                    core.call("StartProxy");
                 }
             }
         }

@@ -4,7 +4,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/irbis-sh/zen-desktop/internal/config"
+	"github.com/clover1417/rei/internal/config"
 )
 
 func TestPolicyRoute(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/irbis-sh/zen-desktop/internal/constants"
+	"github.com/clover1417/rei/internal/constants"
 )
 
 // TestRenderPacLocalEndpointWinsOverExclusions pins two properties of the local
@@ -19,7 +19,7 @@ import (
 func TestRenderPacLocalEndpointWinsOverExclusions(t *testing.T) {
 	t.Parallel()
 
-	pac := string(renderPac(1234, []string{"irbis.sh"}))
+	pac := string(renderPac(1234, []string{"rei.invalid"}))
 
 	carveOutRe := regexp.MustCompile(
 		fmt.Sprintf(`if \(host == "%s"\)\s*\{\s*return "PROXY 127\.0\.0\.1:1234";\s*\}`,

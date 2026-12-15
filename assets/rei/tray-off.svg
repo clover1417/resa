@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64" shape-rendering="crispEdges">
+<defs>
+  <linearGradient id="top" x1="0" y1="0" x2=".86" y2=".7">
+    <stop stop-color="#f5f4ff"/><stop offset=".38" stop-color="#d5d3ec"/><stop offset=".8" stop-color="#b7b8d0"/><stop offset="1" stop-color="#9f9eb7"/>
+  </linearGradient>
+  <linearGradient id="ink" x1=".4" y1="0" x2=".2" y2="1">
+    <stop stop-color="#353650"/><stop offset=".4" stop-color="#74758c"/><stop offset=".86" stop-color="#a9aac6"/><stop offset="1" stop-color="#c8cae2"/>
+  </linearGradient>
+  <linearGradient id="tail" x1=".36" y1=".24" x2=".69" y2="1">
+    <stop stop-color="#343149"/><stop offset=".38" stop-color="#656682"/><stop offset=".78" stop-color="#9395ad"/><stop offset="1" stop-color="#c7c9dd"/>
+  </linearGradient>
+</defs>
+<g transform="translate(1 1)">
+<path fill="url(#tail)" d="M5 9H11V10H12V11.5H13V13H14V14H9V13H8V12H7V11H6V10H5Z"/>
+<path fill="url(#ink)" d="M0 6H4V12H3V13H2V14H0Z"/>
+<path fill="url(#top)" d="M0 5H1V4H2V3H3V2H4V1H5V0H9V1H10V2H11V3H12V4H13V5H14V7H13V8H12V9H11V10H4V9H6V8H7V7H9V6H10V5H8V4H6V5H4V6H3V7H2V8H1V9H0Z"/>
+</g>
+</svg>

@@ -14,18 +14,18 @@ Panel {
         Label {
             text: win.t("settings.language.label")
         }
-        ComboBox {
+        Select {
             objectName: "language"
             Layout.fillWidth: true
             Layout.maximumWidth: 360
-            model: zen.labels
-            currentIndex: zen.languages.indexOf(zen.locale)
-            onActivated: index => win.set("SetLocale", zen.languages[index])
+            model: core.labels
+            currentIndex: core.languages.indexOf(core.locale)
+            onActivated: index => win.set("SetLocale", core.languages[index])
         }
         Label {
             text: win.t("settings.theme.chooseTheme")
         }
-        ComboBox {
+        Select {
             objectName: "theme"
             Layout.fillWidth: true
             Layout.maximumWidth: 360
@@ -47,11 +47,24 @@ Panel {
                 text: win.t("autoStartSwitch.description")
             }
         }
-        Switch {
+        Toggle {
             objectName: "autostart"
             Accessible.name: win.t("autoStartSwitch.label")
             checked: !!win.cfg.autostart
             onClicked: win.set("SetAutostart", checked)
+        }
+    }
+    RowLayout {
+        Note {
+            text: win.t("qt.reduce")
+            color: win.ink
+            font.weight: Font.DemiBold
+        }
+        Toggle {
+            objectName: "reduceMotion"
+            Accessible.name: win.t("qt.reduce")
+            checked: win.reduceMotion
+            onClicked: win.reduceMotion = checked
         }
     }
 }

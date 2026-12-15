@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/irbis-sh/zen-desktop/internal/ruletree/byteset"
+	"github.com/clover1417/rei/internal/ruletree/byteset"
 )
 
 type edge[T Data] struct {

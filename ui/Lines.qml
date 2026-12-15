@@ -16,6 +16,14 @@ ScrollView {
         placeholderText: box.label
         textFormat: TextEdit.PlainText
         wrapMode: TextEdit.Wrap
+        color: win.ink
+        font.family: win.mono
+        font.pixelSize: 12
+        background: Rectangle {
+            radius: 5
+            color: win.bg
+            border.color: input.activeFocus ? win.accent : win.borderColor
+        }
         text: (box.lines || []).join("\n")
         property bool dirty: false
         onTextChanged: if (activeFocus)

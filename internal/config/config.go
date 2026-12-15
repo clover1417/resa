@@ -12,8 +12,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/irbis-sh/zen-desktop/internal/constants"
-	"github.com/irbis-sh/zen-desktop/internal/i18n"
+	"github.com/clover1417/rei/internal/constants"
+	"github.com/clover1417/rei/internal/i18n"
 )
 
 var (
@@ -250,7 +250,7 @@ func New() (*Config, error) {
 		// The default config reflects every migration, so record them all as
 		// applied, and do it before writing the config, so that no config exists
 		// without the record. RunMigrations only runs later, and some processes
-		// exit before then, such as zen --uninstall-ca. Without the record, the
+		// exit before then, such as rei-core --uninstall-ca. Without the record, the
 		// next launch would take the config for one from before v0.3.0 and run
 		// every legacy migration over it, which duplicates filter lists.
 		if err := writeAppliedMigrations(len(migrations)); err != nil {

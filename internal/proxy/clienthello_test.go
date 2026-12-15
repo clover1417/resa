@@ -19,14 +19,14 @@ import (
 
 // TestProxyMirrorsClientHello runs the whole path through the proxy: the upstream server
 // must see the client's hello. The second connection offers to resume the client's
-// session with Zen, and that ticket must not reach upstream.
+// session with Rei, and that ticket must not reach upstream.
 func TestProxyMirrorsClientHello(t *testing.T) {
 	t.Parallel()
 
 	srv, hellos := startHelloRecordingServer(t)
 	proxyAddr := startMirroringTestProxy(t, srv)
 
-	// Offering only http/1.1 tells the client's hello apart from Go's, which Zen falls
+	// Offering only http/1.1 tells the client's hello apart from Go's, which Rei falls
 	// back to and which offers h2 as well. A session cache adds the session ticket
 	// extensions, so the direct hello needs one too.
 	direct, err := tls.Dial("tcp", srv.Listener.Addr().String(), &tls.Config{
@@ -213,7 +213,7 @@ func TestHybridHelloRetriesP384(t *testing.T) {
 }
 
 // TestUnmirrorableHelloFallsBackToGo covers a hello that uTLS parses but cannot
-// reproduce. The dial must still succeed, with the hello Zen sends without mirroring.
+// reproduce. The dial must still succeed, with the hello Rei sends without mirroring.
 func TestUnmirrorableHelloFallsBackToGo(t *testing.T) {
 	t.Parallel()
 

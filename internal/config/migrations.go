@@ -51,7 +51,7 @@ var migrations = []migration{
 		// On a case-insensitive filesystem, a Zen folder is the zen folder next to
 		// it. These hold Zen's config, certificates and cache, and Zen Browser uses
 		// ~/.cache/zen as well.
-		keep := []string{ConfigDir, DataDir}
+		keep := []string{ConfigDir, DataDir, filepath.Join(dataHome, "zen"), filepath.Join(filepath.Dir(ConfigDir), "zen")}
 		if cacheHome, err := os.UserCacheDir(); err == nil {
 			dirs = append(dirs, filepath.Join(cacheHome, "Zen"), filepath.Join(cacheHome, "zen-adblocker"))
 			keep = append(keep, filepath.Join(cacheHome, "zen"))
