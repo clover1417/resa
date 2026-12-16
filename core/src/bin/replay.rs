@@ -7,6 +7,7 @@ use std::{
     io::{BufRead, BufReader, BufWriter, Write},
     time::Instant,
 };
+
 fn counters() -> Result<(f64, f64, f64)> {
     let raw = fs::read_to_string("/proc/self/status")?;
     let mib = |key: &str| {
@@ -29,6 +30,7 @@ fn counters() -> Result<(f64, f64, f64)> {
         mib("VmHWM:"),
     ))
 }
+
 fn main() -> Result<()> {
     let mut paths = fs::read_dir(env::var("FILTER_CACHE")?)?
         .map(|e| e.unwrap().path())
@@ -38,7 +40,7 @@ fn main() -> Result<()> {
     ensure!(!paths.is_empty());
     let start = Instant::now();
     let mut b = Builder::new();
-    let id = b.source("Replay");
+    let id = b.source("Replay", false);
     for path in paths {
         let data = fs::read(path)?;
         for raw in String::from_utf8_lossy(&data).lines() {
@@ -107,7 +109,21 @@ fn main() -> Result<()> {
     ensure!(times.len() == 100000);
     times.sort_unstable();
     let pct = |p: usize| times[p * 1000 - 1] as f64 / 1e3;
-    let v = json!({"input_sha256":format!("{:x}",hash.finalize()),"requests":times.len(),"blocks":blocks,"redirects":redirects,"load_ms":load,"cpu_seconds":after.0-before.0,"loaded_mib":before.1,"end_mib":after.1,"peak_mib":after.2,"mean_us":times.iter().sum::<u64>()as f64/1e8,"p50_us":pct(50),"p95_us":pct(95),"p99_us":pct(99)});
+    let v = json!({
+        "input_sha256": format!("{:x}",hash.finalize()),
+        "requests": times.len(),
+        "blocks": blocks,
+        "redirects": redirects,
+        "load_ms": load,
+        "cpu_seconds": after.0-before.0,
+        "loaded_mib": before.1,
+        "end_mib": after.1,
+        "peak_mib": after.2,
+        "mean_us": times.iter().sum::<u64>()as f64/1e8,
+        "p50_us": pct(50),
+        "p95_us": pct(95),
+        "p99_us": pct(99),
+    });
     fs::write(env::var("MATCH_METRICS")?, v.to_string())?;
     println!("{v}");
     Ok(())

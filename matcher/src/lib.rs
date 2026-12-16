@@ -1,5 +1,6 @@
-//! Frozen network filters. Go owns all buffers, including the raw rules used in
-//! Activity. The index contains offsets, never pointers into the Go heap.
+//! Frozen network filters. The index holds offsets into one text arena and no
+//! pointers, so it works over buffers owned by the core or, through the C ABI,
+//! by the Go benchmark build.
 mod literals;
 use std::slice;
 

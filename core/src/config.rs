@@ -9,30 +9,41 @@ use std::{
 use url::Url;
 
 pub const EXAMPLE: &str = include_str!("../resa.conf");
+pub const VERSION: &str = match option_env!("RESA_VERSION") {
+    Some(version) => version,
+    None => env!("CARGO_PKG_VERSION"),
+};
 const DEFAULTS: &str = include_str!("../../internal/config/default-config.json");
+
 pub fn root(envvar: &str, default: &str) -> PathBuf {
     env::var_os(envvar)
         .map(PathBuf::from)
         .filter(|v| v.is_absolute())
         .unwrap_or_else(|| PathBuf::from(env::var_os("HOME").unwrap()).join(default))
 }
+
 pub fn dir() -> PathBuf {
     root("XDG_CONFIG_HOME", ".config").join("resa")
 }
+
 pub fn data() -> PathBuf {
     root("XDG_DATA_HOME", ".local/share").join("resa")
 }
+
 pub fn cache() -> PathBuf {
     root("XDG_CACHE_HOME", ".cache").join("resa/filters")
 }
+
 pub fn file() -> PathBuf {
     dir().join("resa.conf")
 }
+
 pub fn socket() -> Result<PathBuf> {
     let path = PathBuf::from(env::var("XDG_RUNTIME_DIR").context("XDG_RUNTIME_DIR is required")?);
     ensure!(path.is_absolute(), "invalid runtime directory");
     Ok(path.join("resa.sock"))
 }
+
 pub fn save(path: &Path, buf: &[u8]) -> Result<()> {
     fs::create_dir_all(path.parent().unwrap())?;
     let temp = path.with_extension(format!("{}.tmp", std::process::id()));
@@ -51,12 +62,14 @@ pub fn save(path: &Path, buf: &[u8]) -> Result<()> {
     }
     Ok(res?)
 }
+
 fn launcher() -> PathBuf {
     dir()
         .parent()
         .unwrap()
         .join("autostart/Resa-autostart.desktop")
 }
+
 fn launch_line() -> Result<String> {
     let exe = env::current_exe()?.with_file_name("resa");
     ensure!(
@@ -65,6 +78,7 @@ fn launch_line() -> Result<String> {
     );
     Ok(format!("Exec=\"{}\" --start --hidden", exe.display()))
 }
+
 pub fn autostart(on: bool) -> Result<()> {
     let path = launcher();
     if on {
@@ -81,6 +95,7 @@ pub fn autostart(on: bool) -> Result<()> {
     }
     Ok(())
 }
+
 fn migrate() -> Result<()> {
     let parent = dir().parent().unwrap().to_path_buf();
     let old_name = if parent.join("rei/config.json").is_file() {
@@ -93,8 +108,11 @@ fn migrate() -> Result<()> {
     if !cfg.exists() || dir().join("config.json").exists() {
         return Ok(());
     }
-    let buf = fs::read(cfg)?;
-    let profile = serde_json::from_slice::<V>(&buf)?;
+    let buf = fs::read(&cfg)?;
+    let Ok(profile) = serde_json::from_slice::<V>(&buf) else {
+        eprintln!("not importing {}: invalid JSON", cfg.display());
+        return Ok(());
+    };
     if profile["certmanager"]["caInstalled"] == true {
         save(&dir().join("legacy-ca"), old_name.as_bytes())?;
     }
@@ -144,6 +162,7 @@ fn migrate() -> Result<()> {
     }
     save(&dir().join("config.json"), &buf)
 }
+
 pub fn load() -> Result<(V, bool)> {
     migrate()?;
     let path = dir().join("config.json");
@@ -191,12 +210,24 @@ pub fn load() -> Result<(V, bool)> {
     }
     Ok((cfg, fresh))
 }
+
 pub fn write(cfg: &V) -> Result<()> {
     save(&dir().join("config.json"), &serde_json::to_vec_pretty(cfg)?)
 }
+
 pub fn strings(v: &V) -> impl Iterator<Item = &str> {
     v.as_array().into_iter().flatten().filter_map(V::as_str)
 }
+
+pub fn list_url(text: &str) -> Result<Url> {
+    let url = Url::parse(text).context("invalid filter list URL")?;
+    ensure!(
+        matches!(url.scheme(), "http" | "https") && url.host().is_some(),
+        "expected HTTP or HTTPS filter list URL"
+    );
+    Ok(url)
+}
+
 fn normalize(v: &V, hosts: bool) -> Result<V> {
     ensure!(v.is_array(), "expected a list");
     let mut result = Vec::new();
@@ -217,6 +248,7 @@ fn normalize(v: &V, hosts: bool) -> Result<V> {
     }
     Ok(json!(result))
 }
+
 pub fn edit(cfg: &mut V, key: &str, v: &V) -> Result<()> {
     match key {
         "port" | "pac_port" => {
@@ -265,11 +297,7 @@ pub fn edit(cfg: &mut V, key: &str, v: &V) -> Result<()> {
             let urls = normalize(v, false)?;
             let mut lists = Vec::new();
             for text in strings(&urls) {
-                let url = Url::parse(text).context("invalid filter list URL")?;
-                ensure!(
-                    matches!(url.scheme(), "http" | "https") && url.host().is_some(),
-                    "expected HTTP or HTTPS filter list URL"
-                );
+                list_url(text)?;
                 let mut entry = cfg["filter"]["filterLists"]
                     .as_array()
                     .and_then(|items| items.iter().find(|l| l["url"] == text))
@@ -292,6 +320,7 @@ pub fn edit(cfg: &mut V, key: &str, v: &V) -> Result<()> {
     }
     Ok(())
 }
+
 pub fn read_conf() -> Result<V> {
     if !file().exists() {
         return Ok(json!({}));
@@ -308,6 +337,7 @@ pub fn read_conf() -> Result<V> {
     );
     Ok(conf)
 }
+
 pub fn effective(base: &V, over: &V) -> V {
     let mut result = base.clone();
     if let Some(obj) = over.as_object() {
@@ -317,6 +347,7 @@ pub fn effective(base: &V, over: &V) -> V {
     }
     result
 }
+
 pub fn view(c: &V, first: bool, languages: &V) -> V {
     let f = &c["filter"];
     let p = &c["proxy"];
@@ -331,5 +362,22 @@ pub fn view(c: &V, first: bool, languages: &V) -> V {
             strings(&l["locales"]).any(|loc| strings(languages).any(|lang| lang.starts_with(loc)))
         })
         .collect::<Vec<_>>();
-    json!({"firstLaunch":first,"locale":c["locale"],"theme":c["theme"],"autostart":enabled,"version":option_env!("RESA_VERSION").unwrap_or(env!("CARGO_PKG_VERSION")),"lists":f["filterLists"],"regional":regional,"rules":f["rules"],"dns":c["dns"],"routing":p["routing"],"ignoredHosts":p["ignoredHosts"],"port":p["port"],"pacPort":p["pacPort"],"caInstalled":ca["caInstalled"],"keyStorage":ca["keyStorage"],"hardwareUnavailable":"unsupported"})
+    json!({
+        "firstLaunch": first,
+        "locale": c["locale"],
+        "theme": c["theme"],
+        "autostart": enabled,
+        "version": VERSION,
+        "lists": f["filterLists"],
+        "regional": regional,
+        "rules": f["rules"],
+        "dns": c["dns"],
+        "routing": p["routing"],
+        "ignoredHosts": p["ignoredHosts"],
+        "port": p["port"],
+        "pacPort": p["pacPort"],
+        "caInstalled": ca["caInstalled"],
+        "keyStorage": ca["keyStorage"],
+        "hardwareUnavailable": "unsupported",
+    })
 }

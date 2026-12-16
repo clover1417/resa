@@ -6,7 +6,17 @@
 
 Start with the request in the [demo](../README.md): a Python client asks the running proxy for `/player.js` on a local HTTP server. In Rules, I added `||localhost/player.js$script`. The first request gets a 403. After **Allow domain**, the same request reaches the server and gets a 200.
 
-[platform.rs](../core/src/platform.rs) publishes the PAC script and remembers the previous proxy settings. [proxy.rs](../core/src/proxy.rs) identifies the client process, handles HTTP and CONNECT and sends a request to the [rule engine](../core/src/engine.rs). Follow `decide` into the [URL index](../matcher/src/lib.rs) for literal and wildcard matches. The proxy sends an allowed request upstream using the [DNS and TLS client](../core/src/dns.rs).
+[platform.rs](../core/src/platform.rs) publishes the PAC script and remembers the previous proxy settings. [proxy.rs](../core/src/proxy.rs) accepts the connection and finds the [client process](../core/src/proxy/owner.rs). HTTPS arrives as a CONNECT, which [tunnel.rs](../core/src/proxy/tunnel.rs) either decrypts or relays untouched.
+
+Each request then goes through `run` in [exchange.rs](../core/src/proxy/exchange.rs). It asks the [rule engine](../core/src/engine.rs) for a decision. Follow `decide` into the [URL index](../matcher/src/lib.rs) for literal and wildcard matches. An allowed request goes upstream through the [DNS and TLS client](../core/src/dns.rs).
+
+## Follow a page
+
+Add `example.org#%#//scriptlet('set-constant', 'adsEnabled', 'false')` and load example.org. [page.rs](../core/src/page.rs) decided what this rule means when the list was compiled. When the request comes in, `Engine::additions` collects the scripts and styles for that hostname, minus anything an exception turns off.
+
+[rewrite.rs](../core/src/proxy/rewrite.rs) decompresses the response and reads it until the first `<script>`. [html.rs](../core/src/page/html.rs) inserts the additions there and [csp.rs](../core/src/page/csp.rs) lets them past the page's Content Security Policy. The rest of the page streams through. `$jsonprune` takes the same route with [jsonprune.rs](../core/src/jsonprune.rs) in place of the HTML code.
+
+Everything under `page/` and `jsonprune.rs` takes bytes or strings and returns bytes or strings, so their tests need no proxy and no network.
 
 A small testing trap: the proxy returns **403** for a blocked script and can return **200** with a local block page for a navigation. Check the body before congratulating your test server.
 
@@ -25,7 +35,10 @@ This builds the app, runs both Rust test suites, exercises the proxy against loc
 ```sh
 scripts/isolated python3 tests/terminal.py
 scripts/isolated python3 tests/e2e.py
+scripts/isolated python3 tests/regressions.py
 ```
+
+`regressions.py` takes test names as arguments, for example `scripts/isolated python3 tests/regressions.py jsonprune_removes_matching_keys`.
 
 The Python suite runs the binaries in `build/bin`. Run `make` after changing the source if you're invoking the suite directly.
 

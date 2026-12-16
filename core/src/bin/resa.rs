@@ -36,6 +36,7 @@ const HELP: &str = "resa   Resa eats stinky ads
   resa quit               Shut down the standalone service
 
   Space switches protection. Tab shows rules. Q leaves the view.";
+
 fn connect(start: bool) -> Result<UnixStream> {
     let socket = cfg::socket()?;
     let open = || UnixStream::connect(&socket);
@@ -65,7 +66,9 @@ fn connect(start: bool) -> Result<UnixStream> {
     stream.set_read_timeout(Some(Duration::from_secs(6)))?;
     Ok(stream)
 }
+
 struct Rpc(BufReader<UnixStream>);
+
 impl Rpc {
     fn get(&mut self, method: &str) -> Result<V> {
         writeln!(
@@ -88,6 +91,7 @@ impl Rpc {
         }
     }
 }
+
 fn clean(s: &str, width: usize) -> String {
     let mut out = String::new();
     let mut pos = 0;
@@ -100,20 +104,24 @@ fn clean(s: &str, width: usize) -> String {
     }
     out
 }
+
 fn string<'a>(v: &'a V, key: &str) -> &'a str {
     v[key].as_str().unwrap_or("")
 }
+
 fn host(v: &V) -> String {
     url::Url::parse(string(v, "url"))
         .ok()
         .and_then(|u| u.host_str().map(String::from))
         .unwrap_or_default()
 }
+
 fn resource(row: &V) -> String {
     url::Url::parse(string(row, "url"))
         .map(|u| format!("{}{}", u.host_str().unwrap_or_default(), u.path()))
         .unwrap_or_default()
 }
+
 fn status(v: &V) -> String {
     let port = if v["activePort"].as_u64().unwrap_or(0) > 0 {
         format!(" · 127.0.0.1:{}", v["activePort"])
@@ -128,6 +136,7 @@ fn status(v: &V) -> String {
         v["seen"]
     )
 }
+
 fn init() -> Result<()> {
     fs::create_dir_all(cfg::dir())?;
     if !cfg::file().exists() {
@@ -140,6 +149,7 @@ fn init() -> Result<()> {
     }
     Ok(())
 }
+
 fn edit() -> Result<()> {
     init()?;
     let editor = env::var("VISUAL")
@@ -154,7 +164,9 @@ fn edit() -> Result<()> {
     cfg::read_conf()?;
     Ok(())
 }
+
 struct Screen;
+
 impl Screen {
     fn enter() -> Result<Self> {
         terminal::enable_raw_mode()?;
@@ -163,6 +175,7 @@ impl Screen {
         Ok(guard)
     }
 }
+
 impl Drop for Screen {
     fn drop(&mut self) {
         let _ = execute!(
@@ -182,11 +195,62 @@ const DIM: &str = "\x1b[38;2;158;165;200m";
 const INK: &str = "\x1b[38;2;255;242;215m";
 const BG: &str = "\x1b[48;2;19;21;40m";
 const FOCUS: &str = "\x1b[48;2;43;48;77m";
+
 fn pad(text: &str, width: usize) -> String {
     let s = clean(text, width);
     let extra = width.saturating_sub(s.width());
     format!("{s}{}", " ".repeat(extra))
 }
+
+fn motion_enabled() -> bool {
+    cfg::read_conf().unwrap_or_default()["motion"] != false
+        && env::var_os("RESA_NO_MOTION").is_none()
+}
+
+/// Smaller terminals get the status line alone.
+fn has_room(w: usize, h: usize) -> bool {
+    w >= 60 && h >= 16
+}
+
+// The banner owns the rows above STATE_ROW.
+const STATE_ROW: usize = 6;
+const TITLE_ROW: usize = 8;
+const DIVIDER_ROW: usize = 9;
+const LIST_ROW: usize = 10;
+const DETAIL_ROWS: usize = 3;
+const FOOTER_ROWS: usize = 3;
+
+fn divider(w: usize) -> String {
+    format!("   {DIM}{}", "─".repeat(w - 6))
+}
+
+fn activity_row(row: &V, w: usize) -> String {
+    let (color, label) = match string(row, "kind") {
+        "block" => (RED, "Blocked"),
+        "allow" => (MINT, "Allowed"),
+        "modify" => (AMBER, "Modified"),
+        _ => (AMBER, "Redirect"),
+    };
+    let resource = pad(&resource(row), w - 33);
+    let name = clean(string(&row["process"], "name"), 14);
+    format!("{color}{label:<10} {INK}{resource}  {DIM}{name}")
+}
+
+fn detail_line(row: &V, w: usize) -> String {
+    let rule = &row["rules"][0];
+    let list = string(rule, "filterName");
+    let (context, text) = if list.is_empty() {
+        ("Request", string(row, "url"))
+    } else {
+        (list, string(rule, "rawRule"))
+    };
+    format!(
+        "   {AMBER}{}   {INK}{}",
+        clean(context, 20),
+        clean(text, w - 29)
+    )
+}
+
 #[derive(Default)]
 struct View {
     index: usize,
@@ -202,171 +266,169 @@ struct View {
     rows: V,
     conf: V,
 }
+
 impl View {
     fn refresh(&mut self, rpc: &mut Rpc) -> Result<()> {
         self.status = rpc.get("Status")?;
-        self.motion = cfg::read_conf().unwrap_or_default()["motion"] != false
-            && env::var_os("RESA_NO_MOTION").is_none();
+        self.motion = motion_enabled();
         self.conf = rpc.get("GetConfig")?;
         self.rows = rpc.get("GetActivity")?;
         Ok(())
     }
+
+    fn on(&self) -> bool {
+        self.status["state"] == "on"
+    }
+
+    fn items(&self) -> Vec<&V> {
+        let source = if self.rules {
+            &self.conf["rules"]
+        } else {
+            &self.rows
+        };
+        source
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|r| self.rules || !self.blocked || r["kind"] == "block")
+            .collect()
+    }
+
+    fn state_line(&self, w: usize) -> String {
+        let color = if self.on() { MINT } else { AMBER };
+        let state = string(&self.status, "state").to_ascii_uppercase();
+        let address = if self.on() {
+            format!("127.0.0.1:{}", self.status["activePort"])
+        } else {
+            String::new()
+        };
+        let dns = clean(string(&self.conf["dns"], "server"), 12);
+        let left = format!("●  Protection {state}   {address}");
+        let right = format!("DNS  {dns}");
+        let gap = " ".repeat(w.saturating_sub(6 + left.width() + right.width()));
+        format!("   {color}●  {INK}Protection {color}{state}   {DIM}{address}{gap}DNS  {INK}{dns}")
+    }
+
+    fn title_line(&self, w: usize) -> String {
+        let label = if self.rules {
+            "Personal rules"
+        } else if self.blocked {
+            "Blocked only"
+        } else {
+            "Activity"
+        };
+        let seen = self.status["seen"].as_u64().unwrap_or(0);
+        let count = self.status["blocked"].as_u64().unwrap_or(0);
+        let ratio = count as f64 * 100. / seen.max(1) as f64;
+        let used = label.len() + format!("{count} blocked   {seen} requests   {ratio:.1}%").len();
+        let totals = format!("{RED}{count} {DIM}blocked   {INK}{seen} {DIM}requests");
+        if used + 6 > w {
+            return format!("   {AMBER}{label}    {totals}");
+        }
+        let gap = " ".repeat(w - used - 6);
+        format!("   {AMBER}{label}{gap}{totals}   {AMBER}{ratio:.1}%")
+    }
+
+    fn empty_message(&self) -> &'static str {
+        if self.rules {
+            "No personal rules. Press E to edit resa.conf."
+        } else if self.on() {
+            "Waiting for a request…"
+        } else {
+            "Press Space to start filtering."
+        }
+    }
+
+    fn message_line(&self, w: usize) -> String {
+        let warning = [
+            self.note.as_str(),
+            string(&self.status, "error"),
+            string(&self.status, "warning"),
+        ]
+        .into_iter()
+        .find(|s| !s.is_empty());
+        if let Some(text) = warning {
+            return format!("  {AMBER}{}", clean(text, w - 4));
+        }
+        let home = env::var("HOME").unwrap_or_default();
+        let path = cfg::file().display().to_string().replacen(&home, "~", 1);
+        format!("   {DIM}{}", clean(&path, w - 4))
+    }
+
+    fn keys_line(&self, w: usize) -> String {
+        let tab = if self.rules { "activity" } else { "rules" };
+        let more = if w >= 85 {
+            format!("    {AMBER}B {INK}blocked    {AMBER}↵ {INK}detail    {AMBER}R {INK}reload")
+        } else {
+            String::new()
+        };
+        format!(
+            "   {AMBER}Space {INK}toggle    {AMBER}Tab {INK}{tab}{more}    {AMBER}E {INK}edit    {AMBER}Q {INK}exit"
+        )
+    }
+
+    /// The text of every row for a terminal of `w` by `h`.
+    fn screen(&self, w: usize, h: usize) -> Vec<String> {
+        let mut lines = vec![String::new(); h];
+        if !has_room(w, h) {
+            if let Some(first) = lines.first_mut() {
+                *first = clean(&status(&self.status), w.saturating_sub(1))
+            }
+            return lines;
+        }
+        lines[STATE_ROW] = self.state_line(w);
+        lines[TITLE_ROW] = self.title_line(w);
+        lines[DIVIDER_ROW] = divider(w);
+        let items = self.items();
+        let selected = items.get(self.index).copied();
+        let detail = selected.filter(|_| self.detail && !self.rules && h >= 19);
+        let footer = h - FOOTER_ROWS;
+        let visible = footer - LIST_ROW - detail.map_or(0, |_| DETAIL_ROWS);
+        let start = self.index.saturating_sub(visible - 1);
+        if items.is_empty() {
+            lines[LIST_ROW + 1] = format!("  {DIM}{}", self.empty_message());
+        }
+        for (i, row) in items.iter().enumerate().skip(start).take(visible) {
+            let cursor = if i == self.index {
+                format!("{FOCUS}{AMBER} ▸ ")
+            } else {
+                "   ".into()
+            };
+            let text = if self.rules {
+                format!("{INK}{}", clean(row.as_str().unwrap_or(""), w - 6))
+            } else {
+                activity_row(row, w)
+            };
+            lines[LIST_ROW + i - start] = format!("{cursor}{text}");
+        }
+        if let Some(row) = detail {
+            lines[footer - DETAIL_ROWS] = divider(w);
+            lines[footer - DETAIL_ROWS + 1] = detail_line(row, w);
+        }
+        lines[footer] = self.message_line(w);
+        lines[footer + 1] = self.keys_line(w);
+        lines
+    }
+
     fn draw(&mut self, banner: &mut art::Banner) -> Result<()> {
         let (cols, rows) = terminal::size()?;
         let (w, h) = (cols as usize, rows as usize);
-        let mut lines = vec![String::new(); h];
-        if w < 60 || h < 16 {
-            if h > 0 {
-                lines[0] = clean(&status(&self.status), w.saturating_sub(1))
-            }
-        } else {
-            let on = self.status["state"] == "on";
-            let color = if on { MINT } else { AMBER };
-            let state = string(&self.status, "state").to_ascii_uppercase();
-            let address = if on {
-                format!("127.0.0.1:{}", self.status["activePort"])
-            } else {
-                String::new()
-            };
-            let dns = clean(string(&self.conf["dns"], "server"), 12);
-            let info = format!("DNS  {dns}");
-            let left = format!("●  Protection {state}   {address}");
-            let gap = " ".repeat(w.saturating_sub(6 + info.width() + left.width()));
-            lines[6] = format!(
-                "   {color}●  {INK}Protection {color}{state}   {DIM}{address}{gap}DNS  {INK}{dns}"
-            );
-            let seen = self.status["seen"].as_u64().unwrap_or(0);
-            let count = self.status["blocked"].as_u64().unwrap_or(0);
-            let ratio = count as f64 * 100. / seen.max(1) as f64;
-            let right = format!("{count} blocked   {seen} requests   {ratio:.1}%");
-            let label = if self.rules {
-                "Personal rules"
-            } else if self.blocked {
-                "Blocked only"
-            } else {
-                "Activity"
-            };
-            let gap = " ".repeat(w.saturating_sub(label.len() + right.len() + 6));
-            lines[8] = format!(
-                "   {AMBER}{label}{gap}{RED}{count} {DIM}blocked   {INK}{seen} {DIM}requests   {AMBER}{ratio:.1}%"
-            );
-            if label.len() + right.len() + 6 > w {
-                lines[8] = format!(
-                    "   {AMBER}{label}    {RED}{count} {DIM}blocked   {INK}{seen} {DIM}requests"
-                );
-            }
-            lines[9] = format!("   {DIM}{}", "─".repeat(w - 6));
-            let items = if self.rules {
-                &self.conf["rules"]
-            } else {
-                &self.rows
-            };
-            let rows = items
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter(|r| self.rules || !self.blocked || r["kind"] == "block")
-                .collect::<Vec<_>>();
-            self.index = self.index.min(rows.len().saturating_sub(1));
-            let detail = self.detail && !self.rules && !rows.is_empty() && h >= 19;
-            let visible = h - 13 - if detail { 3 } else { 0 };
-            let start = self.index.saturating_sub(visible - 1);
-            if rows.is_empty() {
-                lines[11] = format!(
-                    "  {DIM}{}",
-                    if self.rules {
-                        "No personal rules. Press E to edit resa.conf."
-                    } else if on {
-                        "Waiting for a request…"
-                    } else {
-                        "Press Space to start filtering."
-                    }
-                )
-            }
-            for (i, row) in rows.iter().enumerate().skip(start).take(visible) {
-                let cursor = if i == self.index {
-                    format!("{FOCUS}{AMBER} ▸ ")
-                } else {
-                    "   ".into()
-                };
-                let text = if self.rules {
-                    format!("{INK}{}", clean(row.as_str().unwrap_or(""), w - 6))
-                } else {
-                    let (col, label) = match string(row, "kind") {
-                        "block" => (RED, "Blocked"),
-                        "allow" => (MINT, "Allowed"),
-                        "modify" => (AMBER, "Modified"),
-                        _ => (AMBER, "Redirect"),
-                    };
-                    let resource = pad(&resource(row), w - 33);
-                    let name = clean(string(&row["process"], "name"), 14);
-                    format!("{col}{label:<10} {INK}{resource}  {DIM}{name}")
-                };
-                lines[10 + i - start] = format!("{cursor}{text}");
-            }
-            if detail {
-                let selected = rows[self.index];
-                let rule = &selected["rules"][0];
-                let list = string(rule, "filterName");
-                let context = if list.is_empty() { "Request" } else { list };
-                let text = if list.is_empty() {
-                    string(selected, "url")
-                } else {
-                    string(rule, "rawRule")
-                };
-                lines[h - 6] = format!("   {DIM}{}", "─".repeat(w - 6));
-                lines[h - 5] = format!(
-                    "   {AMBER}{}   {INK}{}",
-                    clean(context, 20),
-                    clean(text, w - 29)
-                );
-            }
-            let warning = [
-                self.note.as_str(),
-                string(&self.status, "error"),
-                string(&self.status, "warning"),
-            ]
-            .into_iter()
-            .find(|s| !s.is_empty());
-            lines[h - 3] = if let Some(s) = warning {
-                format!("  {AMBER}{}", clean(s, w - 4))
-            } else {
-                format!(
-                    "   {DIM}{}",
-                    clean(
-                        &cfg::file().display().to_string().replacen(
-                            &env::var("HOME").unwrap_or_default(),
-                            "~",
-                            1
-                        ),
-                        w - 4
-                    )
-                )
-            };
-            let tab = if self.rules { "activity" } else { "rules" };
-            let more = if w >= 85 {
-                format!("    {AMBER}B {INK}blocked    {AMBER}↵ {INK}detail    {AMBER}R {INK}reload")
-            } else {
-                String::new()
-            };
-            lines[h - 2] = format!(
-                "   {AMBER}Space {INK}toggle    {AMBER}Tab {INK}{tab}{more}    {AMBER}E {INK}edit    {AMBER}Q {INK}exit"
-            );
-        }
+        self.index = self.index.min(self.items().len().saturating_sub(1));
+        let lines = self.screen(w, h);
         let mut buf = String::new();
         let reset = self.width != w || self.last.len() != h;
         if reset {
             buf.push_str("\x1b[2J");
         }
-        for (i, l) in lines.iter().enumerate() {
-            if self.width == w && self.last.len() == h && self.last.get(i) == Some(l) {
+        for (i, line) in lines.iter().enumerate() {
+            if !reset && self.last.get(i) == Some(line) {
                 continue;
             }
-            buf.push_str(&format!("\x1b[{};1H{BG}{INK}{l}\x1b[K", i + 1))
+            buf.push_str(&format!("\x1b[{};1H{BG}{INK}{line}\x1b[K", i + 1))
         }
-        if w >= 60 && h >= 16 {
+        if has_room(w, h) {
             let frame = if self.motion { self.frame } else { 0 };
-            banner.paint(&mut buf, w, self.status["state"] == "on", frame, reset)?;
+            banner.paint(&mut buf, w, self.on(), frame, reset)?;
         }
         self.last = lines;
         self.width = w;
@@ -383,6 +445,7 @@ impl View {
         Ok(())
     }
 }
+
 fn terminal_ui(mut rpc: Rpc) -> Result<()> {
     ensure!(
         io::stdin().is_terminal() && io::stdout().is_terminal(),
@@ -391,8 +454,7 @@ fn terminal_ui(mut rpc: Rpc) -> Result<()> {
     let mut banner = art::Banner::new()?;
     let mut screen = Screen::enter()?;
     let mut view = View {
-        motion: cfg::read_conf().unwrap_or_default()["motion"] != false
-            && env::var_os("RESA_NO_MOTION").is_none(),
+        motion: motion_enabled(),
         ..Default::default()
     };
     let mut refresh = Instant::now() - Duration::from_secs(1);
@@ -441,8 +503,7 @@ fn terminal_ui(mut rpc: Rpc) -> Result<()> {
                         continue;
                     }
                 }
-                view.motion = cfg::read_conf().unwrap_or_default()["motion"] != false
-                    && env::var_os("RESA_NO_MOTION").is_none();
+                view.motion = motion_enabled();
                 view.last.clear();
                 let cmd = if key.code == KeyCode::Char(' ') {
                     if view.status["state"] == "off" {
@@ -463,6 +524,7 @@ fn terminal_ui(mut rpc: Rpc) -> Result<()> {
     }
     Ok(())
 }
+
 fn main() -> Result<()> {
     let args = env::args().skip(1).collect::<Vec<_>>();
     let cmd = args.first().map(String::as_str).unwrap_or(
@@ -490,10 +552,7 @@ fn main() -> Result<()> {
             return Ok(());
         }
         "--version" | "version" => {
-            println!(
-                "Resa {}",
-                option_env!("RESA_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
-            );
+            println!("Resa {}", cfg::VERSION);
             return Ok(());
         }
         "config" => {
@@ -610,4 +669,57 @@ fn main() -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn view() -> View {
+        let row = |kind: &str, host: &str| {
+            json!({"kind": kind, "url": format!("https://{host}/a.js"),
+                   "rules": [{"filterName": "My rules", "rawRule": "||ads.test^"}]})
+        };
+        View {
+            status: json!({"state": "on", "activePort": 8080, "seen": 2, "blocked": 1}),
+            conf: json!({"dns": {"server": "quad9"}, "rules": []}),
+            rows: json!([row("block", "ads.test"), row("allow", "site.test")]),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn rows_start_under_the_divider() {
+        let lines = view().screen(100, 24);
+        assert_eq!(lines.len(), 24);
+        assert!(lines[STATE_ROW].contains("127.0.0.1:8080"));
+        assert!(lines[LIST_ROW].contains("ads.test/a.js"));
+        assert!(lines[LIST_ROW + 1].contains("site.test/a.js"));
+        assert!(lines[22].contains("toggle"));
+    }
+
+    #[test]
+    fn blocked_only_hides_allowed_rows() {
+        let view = View {
+            blocked: true,
+            ..view()
+        };
+        assert!(!view.screen(100, 24).concat().contains("site.test"));
+    }
+
+    #[test]
+    fn details_sit_above_the_footer() {
+        let view = View {
+            detail: true,
+            ..view()
+        };
+        assert!(view.screen(100, 24)[19].contains("||ads.test^"));
+    }
+
+    #[test]
+    fn a_small_terminal_shows_the_status_alone() {
+        let lines = view().screen(40, 10);
+        assert!(lines[0].starts_with("Protection on"));
+        assert!(lines[1..].iter().all(String::is_empty));
+    }
 }

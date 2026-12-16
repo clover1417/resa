@@ -7,15 +7,29 @@ use reqwest::{
     Client,
     dns::{Addrs, Resolve, Resolving},
 };
-use resa_core::config;
+use resa_core::{config, hosts};
 use serde_json::Value;
-use std::{net::SocketAddr, sync::Arc, time::Duration};
+use std::{
+    collections::HashMap,
+    net::SocketAddr,
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
+
+#[derive(Default)]
+struct Answers {
+    cache: HashMap<String, (Instant, Vec<SocketAddr>)>,
+    system_until: Option<Instant>,
+}
+
 #[derive(Clone)]
 struct Resolver {
     client: Client,
     url: String,
     system: Vec<String>,
+    answers: Arc<Mutex<Answers>>,
 }
+
 fn question(host: &str, ty: RecordType) -> Result<Message> {
     let mut name = Name::from_ascii(host)?;
     // Names decoded from a DNS message are absolute, even when the URL omitted the final dot.
@@ -25,14 +39,18 @@ fn question(host: &str, ty: RecordType) -> Result<Message> {
         .add_query(Query::query(name, ty));
     Ok(msg)
 }
+
 fn matches_question(msg: &Message, response: &Message) -> bool {
     response.message_type() == MessageType::Response
         && response.id() == msg.id()
         && response.response_code() == ResponseCode::NoError
         && response.queries() == msg.queries()
 }
+
 impl Resolver {
-    async fn lookup(&self, host: &str, ty: RecordType) -> Result<Vec<SocketAddr>> {
+    /// An error means the server could not be asked. A name it has no address for is
+    /// an empty answer.
+    async fn lookup(&self, host: &str, ty: RecordType) -> Result<(Vec<SocketAddr>, u32)> {
         let msg = question(host, ty)?;
         let reply = self
             .client
@@ -46,19 +64,38 @@ impl Resolver {
             .bytes()
             .await?;
         let response = Message::from_vec(&reply)?;
-        ensure!(matches_question(&msg, &response), "DNS query failed");
+        let mut ttl = 300;
+        if !matches_question(&msg, &response) {
+            ensure!(
+                response.response_code() != ResponseCode::NoError,
+                "DNS query failed"
+            );
+            return Ok((Vec::new(), ttl));
+        }
         let ips = response
             .answers()
             .iter()
-            .filter_map(|record| match record.data() {
-                RData::A(ip) => Some(SocketAddr::new(ip.0.into(), 0)),
-                RData::AAAA(ip) => Some(SocketAddr::new(ip.0.into(), 0)),
-                _ => None,
+            .filter_map(|record| {
+                let ip = match record.data() {
+                    RData::A(ip) => ip.0.into(),
+                    RData::AAAA(ip) => ip.0.into(),
+                    _ => return None,
+                };
+                ttl = ttl.min(record.ttl());
+                Some(SocketAddr::new(ip, 0))
             })
             .collect();
-        Ok(ips)
+        Ok((ips, ttl))
     }
 }
+
+async fn system_lookup(host: &str) -> std::io::Result<Addrs> {
+    let addrs = tokio::net::lookup_host((host, 0))
+        .await?
+        .collect::<Vec<_>>();
+    Ok(Box::new(addrs.into_iter()))
+}
+
 impl Resolve for Resolver {
     fn resolve(&self, name: reqwest::dns::Name) -> Resolving {
         let r = self.clone();
@@ -66,36 +103,66 @@ impl Resolve for Resolver {
             let host = name.as_str();
             if !host.contains('.')
                 || host.ends_with(".local")
-                || r.system
-                    .iter()
-                    .any(|s| host == s || host.strip_suffix(s).is_some_and(|p| p.ends_with('.')))
+                || r.system.iter().any(|s| hosts::is_within(host, s))
             {
-                let addrs = tokio::net::lookup_host((host, 0))
-                    .await?
-                    .collect::<Vec<_>>();
-                return Ok(Box::new(addrs.into_iter()) as Addrs);
+                return Ok(system_lookup(host).await?);
+            }
+            let (cached, doh_down) = {
+                let answers = r.answers.lock().unwrap();
+                let now = Instant::now();
+                let cached = answers.cache.get(host).filter(|(until, _)| *until > now);
+                (
+                    cached.map(|(_, ips)| ips.clone()),
+                    answers.system_until.is_some_and(|until| until > now),
+                )
+            };
+            if let Some(ips) = cached {
+                return Ok(Box::new(ips.into_iter()) as Addrs);
+            }
+            if doh_down {
+                return Ok(system_lookup(host).await?);
             }
             let (a, b) = tokio::join!(
                 r.lookup(host, RecordType::A),
                 r.lookup(host, RecordType::AAAA)
             );
-            let ips = a
-                .unwrap_or_default()
-                .into_iter()
-                .chain(b.unwrap_or_default())
-                .collect::<Vec<_>>();
+            if a.is_err() && b.is_err() {
+                r.answers.lock().unwrap().system_until =
+                    Some(Instant::now() + Duration::from_secs(30));
+                return Ok(system_lookup(host).await?);
+            }
+            let mut ips = Vec::new();
+            let mut ttl = 300;
+            for (found, seconds) in [a, b].into_iter().flatten() {
+                if !found.is_empty() {
+                    ttl = ttl.min(seconds)
+                }
+                ips.extend(found)
+            }
             if ips.is_empty() {
                 return Err(std::io::Error::other("encrypted DNS lookup failed").into());
+            }
+            {
+                let mut answers = r.answers.lock().unwrap();
+                if answers.cache.len() >= 4096 {
+                    answers.cache.clear()
+                }
+                let life = Duration::from_secs(ttl.clamp(10, 300).into());
+                answers
+                    .cache
+                    .insert(host.to_owned(), (Instant::now() + life, ips.clone()));
             }
             Ok(Box::new(ips.into_iter()) as Addrs)
         })
     }
 }
+
 pub struct Clients {
     normal: Client,
     small_records: Client,
     websocket: Client,
 }
+
 pub fn client(dns: &Value) -> Result<Arc<Clients>> {
     Ok(Arc::new(Clients {
         normal: build(dns)?
@@ -107,6 +174,7 @@ pub fn client(dns: &Value) -> Result<Arc<Clients>> {
         websocket: build(dns)?.http1_only().build()?,
     }))
 }
+
 impl Clients {
     pub async fn send(
         &self,
@@ -131,10 +199,12 @@ impl Clients {
             other => other,
         }
     }
+
     pub fn request(&self, method: reqwest::Method, url: url::Url) -> reqwest::RequestBuilder {
         self.normal.request(method, url)
     }
 }
+
 fn build(dns: &Value) -> Result<reqwest::ClientBuilder> {
     let (endpoint, addr) = match dns["server"].as_str().unwrap_or_default() {
         "quad9" => ("https://dns.quad9.net/dns-query", "9.9.9.9:443"),
@@ -166,6 +236,7 @@ fn build(dns: &Value) -> Result<reqwest::ClientBuilder> {
             system: config::strings(&dns["systemDomains"])
                 .map(String::from)
                 .collect(),
+            answers: Arc::default(),
         }))
     }
     Ok(out)

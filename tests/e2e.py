@@ -230,7 +230,7 @@ def exercise():
     assert conf['dns']['systemDomains'] == ['work'] and conf['routing']['appPaths'] == ['/app']
     assert 'dns.test' not in call('ExportDebugData')
     call('OpenLogsDirectory')
-    wait_for(lambda: 'xdg-open ' in calls.read_text())
+    wait_for(lambda: calls.exists() and 'xdg-open ' in calls.read_text())
     call('SetCAKeyStorage', True, value='hardware')
     call('StartProxy')
     first = running()

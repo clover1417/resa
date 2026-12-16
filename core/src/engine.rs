@@ -1,13 +1,32 @@
+use crate::page;
 use hyper::HeaderMap;
 use regex::{Regex, RegexSet};
 use resa_matcher::Index;
 use serde_json::{Value, json};
-use std::collections::{HashMap, HashSet};
+use std::{
+    borrow::Cow,
+    collections::{HashMap, HashSet},
+};
 use url::form_urlencoded as form;
+
+const DOCUMENT: u16 = 1;
+
+const HIDING: u8 = 1;
+const GENERIC_HIDING: u8 = 2;
+const SCRIPTS: u8 = 4;
+
+fn page_exception(option: &str) -> u8 {
+    match option {
+        "elemhide" | "ehide" => HIDING,
+        "generichide" | "ghide" => GENERIC_HIDING,
+        "jsinject" => SCRIPTS,
+        _ => 0,
+    }
+}
 
 fn kind(k: &str) -> u16 {
     match k {
-        "document" | "doc" => 1,
+        "document" | "doc" => DOCUMENT,
         "subdocument" => 2,
         "script" => 4,
         "stylesheet" => 8,
@@ -22,6 +41,7 @@ fn kind(k: &str) -> u16 {
         _ => 0,
     }
 }
+
 pub fn destination(s: &str) -> u16 {
     match s {
         "" => 0,
@@ -34,6 +54,7 @@ pub fn destination(s: &str) -> u16 {
         _ => 2048,
     }
 }
+
 fn regexp(s: &str) -> Option<Result<Regex, regex::Error>> {
     let s = s.strip_prefix('/')?;
     let pattern = if let Some(x) = s.strip_suffix("/i") {
@@ -43,6 +64,7 @@ fn regexp(s: &str) -> Option<Result<Regex, regex::Error>> {
     };
     Some(Regex::new(&pattern))
 }
+
 #[derive(Default)]
 struct Domains {
     inverted: bool,
@@ -50,6 +72,7 @@ struct Domains {
     labels: Vec<String>,
     regexes: Vec<Regex>,
 }
+
 impl Domains {
     fn parse(s: &str) -> Option<Self> {
         let mut d = Self {
@@ -82,6 +105,7 @@ impl Domains {
         }
         Some(d)
     }
+
     fn matches(&self, host: &str) -> bool {
         let mut suffix = host;
         loop {
@@ -100,10 +124,13 @@ impl Domains {
         (label || self.regexes.iter().any(|r| r.is_match(host))) != self.inverted
     }
 }
+
 #[derive(Default)]
 struct Options {
     types: u16,
     nav: bool,
+    /// Parts of a page that an exception with these options leaves alone.
+    page: u8,
     important: bool,
     third: Option<bool>,
     domain: Option<Domains>,
@@ -112,12 +139,14 @@ struct Options {
     actions: Vec<String>,
     header: Option<(String, String, Option<Regex>)>,
 }
+
 struct Removal {
     raw: String,
     negate: bool,
     key: String,
     re: Option<Regex>,
 }
+
 impl Removal {
     fn removes(&self, k: &str, v: &str) -> bool {
         let hit = if let Some(re) = &self.re {
@@ -128,6 +157,7 @@ impl Removal {
         hit != self.negate
     }
 }
+
 fn parts(line: &str) -> (&str, &str) {
     if let Some(body) = line.strip_prefix('/') {
         for (i, _) in body.match_indices('/') {
@@ -143,6 +173,7 @@ fn parts(line: &str) -> (&str, &str) {
     }
     line.split_once('$').unwrap_or((line, ""))
 }
+
 impl Options {
     fn parse(s: &str) -> Option<Self> {
         let mut o = Self::default();
@@ -171,7 +202,7 @@ impl Options {
                     exclude |= k
                 } else {
                     o.types |= k;
-                    o.nav |= k == 1
+                    o.nav |= k == DOCUMENT
                 }
                 continue;
             }
@@ -228,10 +259,11 @@ impl Options {
                     }
                     o.actions.push(m);
                 }
-                "jsonprune" | "remove-js-constant" | "scramblejs" if !v.is_empty() => {
-                    o.actions.push(m)
-                }
-                _ => return None,
+                "jsonprune" if !v.is_empty() => o.actions.push(m),
+                _ => match page_exception(&m) {
+                    0 => return None,
+                    part => o.page |= part,
+                },
             }
         }
         if all {
@@ -248,6 +280,20 @@ impl Options {
         }
         Some(o)
     }
+
+    fn exempts(&self) -> page::Exempt {
+        // `$document` alone turns everything off. Next to `$removeparam` and the like,
+        // it only says which requests the exception is about.
+        let everything =
+            self.nav && self.remove.is_empty() && self.actions.is_empty() && self.header.is_none();
+        let part = |bit| everything || self.page & bit != 0;
+        page::Exempt {
+            hiding: part(HIDING),
+            generic_hiding: part(GENERIC_HIDING),
+            scripts: part(SCRIPTS),
+        }
+    }
+
     fn matches(&self, q: &Request<'_>) -> bool {
         if self.types != 0 && self.types & q.kind == 0 {
             return false;
@@ -274,6 +320,7 @@ impl Options {
         }
         self.domain.as_ref().is_none_or(|d| d.matches(q.source))
     }
+
     fn cancels(&self, r: &Self) -> bool {
         (!r.important || self.important)
             && self.actions.iter().all(|a| r.actions.contains(a))
@@ -283,6 +330,7 @@ impl Options {
                 .all(|a| r.remove.iter().any(|b| b.raw == a.raw))
     }
 }
+
 pub struct Request<'a> {
     pub url: &'a str,
     pub source: &'a str,
@@ -292,6 +340,7 @@ pub struct Request<'a> {
     pub third: Option<bool>,
     pub response: Option<&'a HeaderMap>,
 }
+
 #[derive(Default, Debug)]
 pub struct Decision {
     pub blocked: bool,
@@ -299,12 +348,14 @@ pub struct Decision {
     pub ids: Vec<u32>,
     pub actions: Vec<String>,
 }
+
 struct Row {
     off: u32,
     n: u32,
     mods: u32,
     list: u32,
 }
+
 #[derive(Default)]
 pub struct Engine {
     index: Index,
@@ -315,16 +366,19 @@ pub struct Engine {
     keyed: HashMap<String, Vec<u32>>,
     expressions: Expressions,
     params: Vec<(RegexSet, Vec<u32>)>,
-    styles: HashMap<String, Vec<(bool, String)>>,
+    page: page::Rules,
 }
+
 #[derive(Default)]
 pub struct Builder {
     engine: Engine,
+    trusted: Vec<bool>,
     options: HashMap<String, Option<u32>>,
     regex: Vec<(String, u32)>,
     params: Vec<(String, u32)>,
     seen: HashSet<u64>,
 }
+
 fn sets(items: Vec<(String, u32)>) -> Vec<(RegexSet, Vec<u32>)> {
     let mut result = Vec::new();
     for batch in items.chunks(32) {
@@ -340,47 +394,33 @@ fn sets(items: Vec<(String, u32)>) -> Vec<(RegexSet, Vec<u32>)> {
     }
     result
 }
+
 impl Builder {
     pub fn new() -> Self {
         Self::default()
     }
-    pub fn source(&mut self, name: &str) -> u32 {
+
+    /// Registers a list. Only a trusted one may add JavaScript or CSS to pages.
+    pub fn source(&mut self, name: &str, trusted: bool) -> u32 {
         let n = self.engine.names.len() as u32;
         self.engine.names.push(name.into());
+        self.trusted.push(trusted);
         n
     }
+
     pub fn add(&mut self, line: &str, list: u32) -> bool {
         use std::hash::{BuildHasher, RandomState};
         static HASH: std::sync::LazyLock<RandomState> = std::sync::LazyLock::new(RandomState::new);
         let line = line.trim();
-        if line.is_empty() || line.starts_with(['!', '[']) || !self.seen.insert(HASH.hash_one(line))
-        {
+        if line.is_empty() || line.starts_with(['!', '[']) {
             return false;
         }
-        if let Some((hosts, selector)) = line.split_once("#@#").or_else(|| line.split_once("##")) {
-            if selector.starts_with(['+', '^'])
-                || selector.contains(['<', '>', '{', '}', '@', '\\'])
-                || selector.is_empty()
-            {
-                return false;
-            }
-            for h in hosts
-                .split(',')
-                .filter(|s| !s.is_empty() && !s.starts_with('~'))
-            {
-                self.engine
-                    .styles
-                    .entry(h.into())
-                    .or_default()
-                    .push((line.contains("#@#"), selector.into()));
-            }
+        if self.engine.page.add(line, self.trusted[list as usize]) || line.starts_with('#') {
             return false;
         }
-        if line.starts_with('#')
-            || line.contains("#%#")
-            || line.contains("#$#")
-            || line.contains("#?#")
-        {
+        // Only network rules are deduplicated. A page rule means more when a trusted
+        // list repeats it.
+        if !self.seen.insert(HASH.hash_one(line)) {
             return false;
         }
         if let Some((ip, hosts)) = line.split_once(char::is_whitespace)
@@ -399,6 +439,7 @@ impl Builder {
         }
         self.rule(line, list)
     }
+
     fn rule(&mut self, line: &str, list: u32) -> bool {
         let ex = line.starts_with("@@");
         let (pat, mods) = parts(line.strip_prefix("@@").unwrap_or(line));
@@ -424,6 +465,9 @@ impl Builder {
                 None => return false,
             }
         };
+        if !ex && e.options[opt as usize].page != 0 {
+            return false;
+        }
         let id = e.rows.len() as u32;
         let off = e.index.store(line);
         if pat.trim_matches('*').is_empty() {
@@ -460,6 +504,7 @@ impl Builder {
         });
         true
     }
+
     pub fn finish(mut self) -> Engine {
         drop(self.seen);
         drop(self.options);
@@ -471,146 +516,142 @@ impl Builder {
         self.engine
     }
 }
+
 impl Engine {
     fn opt(&self, id: u32) -> &Options {
         &self.options[self.rows[id as usize].mods as usize]
     }
+
     fn exception(&self, id: u32) -> bool {
         self.rows[id as usize].list >> 31 != 0
     }
+
     pub fn raw(&self, id: u32) -> &str {
         let r = &self.rows[id as usize];
         self.index.line(r.off, r.n)
     }
+
     pub fn describe(&self, ids: &[u32]) -> Value {
-        Value::Array(ids.iter().map(|&id|json!({"rawRule":self.raw(id),"filterName":self.names[(self.rows[id as usize].list&0x7fffffff)as usize]})).collect())
+        let describe = |&id: &u32| {
+            let list = self.rows[id as usize].list & 0x7fffffff;
+            json!({"rawRule": self.raw(id), "filterName": self.names[list as usize]})
+        };
+        Value::Array(ids.iter().map(describe).collect())
     }
-    pub fn css(&self, domain: &str) -> String {
-        let mut host = domain;
-        let mut selectors = Vec::new();
-        let mut exceptions = HashSet::new();
-        loop {
-            if let Some(styles) = self.styles.get(host) {
-                for (allow, s) in styles {
-                    if *allow {
-                        exceptions.insert(s.as_str());
-                    } else {
-                        selectors.push(s.as_str())
-                    }
-                }
-            }
-            if let Some((_, tail)) = host.split_once('.') {
-                host = tail
-            } else {
-                break;
+
+    fn candidates(&self, url: &str, out: &mut Vec<u32>) {
+        out.extend_from_slice(&self.generic);
+        self.index.find(url, out);
+        self.expressions.collect(url, out);
+    }
+
+    /// What the page rules add to the document at `url`.
+    pub fn additions(&self, url: &str, host: &str) -> page::Additions {
+        self.page.additions(host, self.exemptions(url, host))
+    }
+
+    pub fn generic_css(&self, host: &str) -> String {
+        self.page.generic_css(host)
+    }
+
+    fn exemptions(&self, url: &str, host: &str) -> page::Exempt {
+        let q = Request {
+            url,
+            source: host,
+            method: "GET",
+            kind: DOCUMENT,
+            activated: false,
+            third: Some(false),
+            response: None,
+        };
+        let mut ids = Vec::new();
+        self.candidates(&normalized(url), &mut ids);
+        let mut out = page::Exempt::default();
+        for id in ids {
+            let o = self.opt(id);
+            if self.exception(id) && o.matches(&q) {
+                let exempt = o.exempts();
+                out.hiding |= exempt.hiding;
+                out.generic_hiding |= exempt.generic_hiding;
+                out.scripts |= exempt.scripts;
             }
         }
-        selectors
-            .into_iter()
-            .filter(|s| !exceptions.contains(s))
-            .map(|s| format!("{s}{{display:none!important}}\n"))
-            .collect()
+        out
     }
+
     pub fn decide(&self, q: &Request<'_>) -> Decision {
-        let mut out = Decision::default();
-        let base = q.url.split_once("://").map_or(0, |(s, _)| s.len() + 3);
-        let host_end = base
-            + q.url[base..]
-                .find(['/', '?', '#'])
-                .unwrap_or(q.url.len() - base);
-        let mut clean = String::new();
-        let url = if let Some((host, port)) = q.url[base..host_end].rsplit_once(':')
-            && port.bytes().all(|b| b.is_ascii_digit())
-        {
-            clean.push_str(&q.url[..base + host.len()]);
-            clean.push_str(&q.url[host_end..]);
-            &clean
-        } else {
-            q.url
-        };
-        let path_start = url[base..].find(['/', '?']).map_or(url.len(), |i| base + i);
-        let end = url.find('?').unwrap_or(url.len());
-        let path = &url[path_start..end];
-        let mut canonical = String::new();
-        let url = if path.contains(['%', '[', ']', '!', '*', '(', ')', char::from(39)]) {
-            canonical.push_str(&url[..path_start]);
-            let b = path.as_bytes();
-            let mut i = 0;
-            while i < b.len() {
-                let mut ch = b[i];
-                if ch == b'%'
-                    && i + 2 < b.len()
-                    && let (Some(hi), Some(lo)) = (
-                        (b[i + 1] as char).to_digit(16),
-                        (b[i + 2] as char).to_digit(16),
-                    )
-                {
-                    ch = (hi * 16 + lo) as u8;
-                    i += 2;
-                }
-                if ch.is_ascii_alphanumeric() || b"-._~:@&=+$,;/".contains(&ch) {
-                    canonical.push(ch as char)
-                } else {
-                    use std::fmt::Write;
-                    write!(canonical, "%{ch:02X}").unwrap();
-                }
-                i += 1;
+        self.decide_except(q, &HashSet::new())
+    }
+
+    fn param_candidates(&self, pairs: &[(Cow<'_, str>, Cow<'_, str>)], out: &mut Vec<u32>) {
+        for (k, v) in pairs {
+            if let Some(bucket) = self.keyed.get(k.as_ref()) {
+                out.extend_from_slice(bucket)
             }
-            canonical.push_str(&url[end..]);
-            canonical.as_str()
-        } else {
-            url
-        };
-        let query = url.split_once('?').map_or("", |(_, v)| v);
-        let mut pairs = Vec::new();
-        let mut candidates = Vec::with_capacity(self.generic.len() + 16);
-        if q.response.is_none() && !query.is_empty() {
-            for (k, v) in form::parse(query.as_bytes()) {
-                if let Some(bucket) = self.keyed.get(k.as_ref()) {
-                    candidates.extend_from_slice(bucket)
+            if !self.params.is_empty() {
+                let kv = format!("{k}={v}");
+                for (set, ids) in &self.params {
+                    out.extend(set.matches(&kv).into_iter().map(|i| ids[i]))
                 }
-                if !self.params.is_empty() {
-                    let kv = format!("{k}={v}");
-                    for (set, ids) in &self.params {
-                        for i in set.matches(&kv) {
-                            candidates.push(ids[i])
-                        }
-                    }
-                }
-                pairs.push((k, v))
             }
         }
-        candidates.extend_from_slice(&self.generic);
-        self.index.find(url, &mut candidates);
-        self.expressions.collect(url, &mut candidates);
-        let mut allowed = Vec::new();
+    }
+
+    /// Splits the rules matching a request into the ones that apply and the
+    /// exceptions that may cancel them.
+    fn matching(&self, q: &Request<'_>, candidates: &mut Vec<u32>, query: bool) -> Vec<u32> {
+        let mut exceptions = Vec::new();
         candidates.retain(|&id| {
             let o = self.opt(id);
-            let ex = self.exception(id);
-            if !ex
-                && (q.response.is_some() && o.actions.is_empty()
-                    || query.is_empty() && !o.remove.is_empty() && o.actions.is_empty())
+            let exception = self.exception(id);
+            if exception && o.page != 0 && !o.nav {
+                return false;
+            }
+            if !exception
+                && o.actions.is_empty()
+                && (q.response.is_some() || !query && !o.remove.is_empty())
             {
                 return false;
             }
             if !o.matches(q) {
                 return false;
             }
-            if ex {
-                allowed.push(id)
+            if exception {
+                exceptions.push(id)
             }
-            !ex
+            !exception
         });
         candidates.sort_unstable();
         candidates.dedup();
+        exceptions
+    }
+
+    /// Like `decide`, skipping the blocking rules whose patterns are in `allowed`.
+    pub fn decide_except(&self, q: &Request<'_>, allowed_patterns: &HashSet<String>) -> Decision {
+        let url = normalized(q.url);
+        let query = url.split_once('?').map_or("", |(_, v)| v);
+        let mut pairs: Vec<_> = if q.response.is_none() {
+            form::parse(query.as_bytes()).collect()
+        } else {
+            Vec::new()
+        };
+        let mut candidates = Vec::with_capacity(self.generic.len() + 16);
+        self.param_candidates(&pairs, &mut candidates);
+        self.candidates(&url, &mut candidates);
+        let exceptions = self.matching(q, &mut candidates, !query.is_empty());
+        let mut out = Decision::default();
         let mut changed = false;
         for id in candidates {
             let o = self.opt(id);
-            if allowed.iter().any(|&ex| self.opt(ex).cancels(o)) {
+            if exceptions.iter().any(|&ex| self.opt(ex).cancels(o)) {
                 continue;
             }
             if o.remove.is_empty() && o.actions.is_empty() {
-                if q.kind == 1 && q.activated && !o.nav {
+                let spares_navigation = q.kind == DOCUMENT && q.activated && !o.nav;
+                let pattern = || self.raw(id).split('$').next().unwrap();
+                if spares_navigation
+                    || !allowed_patterns.is_empty() && allowed_patterns.contains(pattern())
+                {
                     continue;
                 }
                 return Decision {
@@ -633,21 +674,75 @@ impl Engine {
             }
         }
         if changed {
-            pairs.sort_by(|a, b| a.0.cmp(&b.0));
-            out.redirect = q.url.split('?').next().unwrap().to_owned();
-            if !pairs.is_empty() {
-                out.redirect.push('?');
-                out.redirect.push_str(
-                    &form::Serializer::new(String::new())
-                        .extend_pairs(pairs)
-                        .finish()
-                        .replace('*', "%2A")
-                        .replace("%7E", "~"),
-                )
-            }
+            out.redirect = with_query(q.url, &pairs);
         }
         out
     }
+}
+
+/// The URL as rules are matched against it: without a port, and with the path
+/// percent-encoded one way.
+fn normalized(url: &str) -> Cow<'_, str> {
+    let base = url.split_once("://").map_or(0, |(s, _)| s.len() + 3);
+    let host_end = base
+        + url[base..]
+            .find(['/', '?', '#'])
+            .unwrap_or(url.len() - base);
+    let url = match url[base..host_end].rsplit_once(':') {
+        Some((host, port)) if port.bytes().all(|b| b.is_ascii_digit()) => {
+            Cow::Owned([&url[..base + host.len()], &url[host_end..]].concat())
+        }
+        _ => Cow::Borrowed(url),
+    };
+    let path_start = url[base..].find(['/', '?']).map_or(url.len(), |i| base + i);
+    let end = url.find('?').unwrap_or(url.len());
+    let path = &url[path_start..end];
+    if !path.contains(['%', '[', ']', '!', '*', '(', ')', '\'']) {
+        return url;
+    }
+    Cow::Owned([&url[..path_start], &canonical_path(path), &url[end..]].concat())
+}
+
+fn canonical_path(path: &str) -> String {
+    use std::fmt::Write;
+    let mut out = String::with_capacity(path.len());
+    let b = path.as_bytes();
+    let mut i = 0;
+    while i < b.len() {
+        let mut ch = b[i];
+        if ch == b'%'
+            && i + 2 < b.len()
+            && let (Some(hi), Some(lo)) = (
+                (b[i + 1] as char).to_digit(16),
+                (b[i + 2] as char).to_digit(16),
+            )
+        {
+            ch = (hi * 16 + lo) as u8;
+            i += 2;
+        }
+        if ch.is_ascii_alphanumeric() || b"-._~:@&=+$,;/".contains(&ch) {
+            out.push(ch as char)
+        } else {
+            write!(out, "%{ch:02X}").unwrap();
+        }
+        i += 1;
+    }
+    out
+}
+
+fn with_query(url: &str, pairs: &[(Cow<'_, str>, Cow<'_, str>)]) -> String {
+    let mut out = url.split('?').next().unwrap().to_owned();
+    if pairs.is_empty() {
+        return out;
+    }
+    let mut sorted: Vec<_> = pairs.iter().collect();
+    sorted.sort_by(|a, b| a.0.cmp(&b.0));
+    let query = form::Serializer::new(String::new())
+        .extend_pairs(sorted)
+        .finish();
+    out.push('?');
+    out.push_str(&query.replace('*', "%2A").replace("%7E", "~"));
+    out
 }
 
 // A required literal is a cheap negative check. Never derive one from
@@ -666,12 +761,14 @@ fn mandatory(h: &regex_syntax::hir::Hir) -> &[u8] {
         _ => &[],
     }
 }
+
 #[derive(Default)]
 struct Expressions {
     scan: Option<aho_corasick::AhoCorasick>,
     groups: Vec<Vec<(Regex, u32)>>,
     fallback: Vec<(Regex, u32)>,
 }
+
 impl Expressions {
     fn compile(items: Vec<(String, u32)>) -> Self {
         let mut result = Self::default();
@@ -705,6 +802,7 @@ impl Expressions {
         }
         result
     }
+
     fn collect(&self, url: &str, out: &mut Vec<u32>) {
         let mut visit = |rules: &[(Regex, u32)]| {
             for (re, id) in rules {
