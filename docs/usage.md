@@ -18,7 +18,9 @@ The **Allow** button on a block page is temporary. Turn protection off and back 
 
 Clear **Blocked only**. On a web.dev lesson, search for `codepen.io`, reload and scroll to the demo. The browser may wait until the frame is visible to fetch it.
 
-**Allowed** means Resa let the request through. If the connection failed, open **Technical details** in the frame and choose **Retry**. If the player appeared and then vanished, check the element hiding rules in **Rules**.
+**Allowed** means Resa let the request through. If the connection failed, open **Technical details** in the frame and choose **Retry**.
+
+If the player appeared and then vanished, a page rule may be responsible. Add `@@||example.org^$elemhide` to **Rules** to stop hiding elements on that site, or `@@||example.org^$jsinject` to stop running scripts in it. Reload the page after each one.
 
 ## Nothing in Activity?
 
@@ -34,7 +36,9 @@ Open `https://example.org/?resa-check` in your browser. Look for **Blocked by Re
 
 In **Filters**, search by name or URL. Turn one list off, reload the page, then switch it back on to compare.
 
-Use **Add list** for a subscription URL. A **Trusted** list can run JavaScript in pages. Only grant that to a publisher you trust. The adjacent menu imports and exports custom subscriptions as JSON.
+Use **Add list** for a subscription URL. Every list can block requests, hide elements and run the built-in scriptlets. A **Trusted** list can also add its own JavaScript and CSS to pages and use `trusted-` scriptlets. Only grant that to a publisher you trust. Your own rules in **Rules** are always trusted.
+
+The adjacent menu imports and exports custom subscriptions as JSON.
 
 ## Make an exception for an app or service
 

@@ -21,6 +21,8 @@ resa config
 
 The first command creates a commented [example](../core/resa.conf) and leaves an existing file alone. The second prints its path, normally `~/.config/resa/resa.conf`. If you set `XDG_CONFIG_HOME`, look under `$XDG_CONFIG_HOME/resa`.
 
+The root certificate and the custom pictures have no keys in this file. Remove the certificate with `resa-core --uninstall-ca` and pick pictures in the desktop app.
+
 Here's the final configuration from the recording. `lists = []` keeps the little test server independent of downloaded filters. Leave that line out for everyday use.
 
 ```toml
@@ -47,5 +49,7 @@ resa status --json
 resa log --json
 resa off
 ```
+
+`resa --help` lists every command, and `resa-core --help` lists the flags of the background process.
 
 **Q** closes the terminal view. `resa off` stops filtering and restores the previous proxy settings. `resa quit` ends the standalone core. With the tray open, use **Quit Resa** in the desktop menu.

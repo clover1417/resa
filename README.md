@@ -23,6 +23,20 @@ Resa blocked `player.js` with **403**. I clicked **Allow domain** and the next r
 
 `Space` switches protection. Press `B` to see blocks, select a request and press `Enter` for the rule. `E` opens [resa.conf](docs/terminal.md#edit-resaconf). `Q` closes the view and leaves protection alone.
 
+## What a filter list can do
+
+| Rule | What Resa does |
+| --- | --- |
+| `\|\|ads.example.org^` | Blocks the request |
+| `$removeparam=utm_source` | Removes the parameter from the URL |
+| `\|\|api.example.org^$jsonprune=$..adSlots` | Deletes the key from a JSON response |
+| `example.org##.banner` | Hides the element |
+| `example.org#?#.card:has-text(Sponsored)` | Hides the element by the text inside it |
+| `example.org#%#//scriptlet('set-constant', 'adsEnabled', 'false')` | Runs the scriptlet before the page's own scripts |
+| `example.org#%#window.ads = null` | Runs the JavaScript. Trusted lists and your own rules only |
+| `example.org#$#.wall { display: none !important }` | Adds the CSS. Trusted lists and your own rules only |
+| `@@\|\|example.org^$elemhide` | Leaves elements alone on that site. `$jsinject` does the same for scripts |
+
 ## Install
 
 ### Linux
@@ -67,6 +81,14 @@ Open [example.org](https://example.org/?resa-check). Look for **Blocked by Resa*
 
 Tiếng Việt: [Hướng dẫn sử dụng](docs/usage.vi-VN.md) · [Terminal và tệp cấu hình](docs/terminal.vi-VN.md) · [Cú pháp quy tắc](docs/external/how-to-rules.vi-VN.md)
 
+## What it can't do
+
+- Resa only sees apps that use the system proxy.
+- HTTPS filtering needs the local root certificate. You can [remove it](docs/build.md#removing-resa).
+- HTTPS to an IP address, apps that pin their certificate and sites with a broken certificate pass through unfiltered.
+- Rules using `$redirect`, `$replace`, `$csp` or `$badfilter` are skipped.
+- These features are in the Rust core on Linux. Windows still runs the older Go core.
+
 ## Filtering 100,000 requests
 
 ![CPU time, latency and memory for the four builds on the same 12 lists](docs/matcher.svg)
@@ -74,6 +96,14 @@ Tiếng Việt: [Hướng dẫn sử dụng](docs/usage.vi-VN.md) · [Terminal v
 All four builds agreed on every block and redirect. Rust used **more** memory right after loading the lists and **less** by the last request. [Measurements and replay instructions](docs/performance.md)
 
 ## Working on Resa
+
+| Folder | What's in it |
+| --- | --- |
+| [core/](core) | Rust: the proxy, the filter engine and the `resa` terminal app |
+| [matcher/](matcher) | Rust: the URL index the engine matches requests against |
+| [ui/](ui) | The desktop app, in Qt 6 QML and C++ |
+| [internal/](internal), [cmd/](cmd) | Go: the core inherited from Zen Desktop, still used on Windows |
+| [jslibs/](jslibs) | TypeScript: the scriptlets and extended CSS that run inside filtered pages. The UI doesn't use it |
 
 The [development guide](docs/development.md) follows a request from the desktop proxy to the rule you see in Activity. It also covers isolated tests, screenshots and memory measurements.
 

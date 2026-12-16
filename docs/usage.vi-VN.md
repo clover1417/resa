@@ -18,7 +18,9 @@ Nút **Cho phép** trên trang thông báo chặn chỉ có tác dụng tạm th
 
 Bỏ chọn **Chỉ yêu cầu bị chặn**. Chẳng hạn, nếu bài học trên web.dev thiếu ví dụ của CodePen, hãy tìm `codepen.io` trong **Hoạt động**. Tải lại bài học rồi cuộn tới ví dụ. Trình duyệt có thể đợi đến lúc đó mới tải nội dung.
 
-**Đã cho phép** nghĩa là yêu cầu đã qua bộ lọc. Nếu khung báo lỗi kết nối, mở **Chi tiết kỹ thuật** rồi nhấn **Thử lại**. Nếu nội dung hiện lên rồi biến mất, hãy kiểm tra các quy tắc ẩn phần tử.
+**Đã cho phép** nghĩa là yêu cầu đã qua bộ lọc. Nếu khung báo lỗi kết nối, mở **Chi tiết kỹ thuật** rồi nhấn **Thử lại**.
+
+Nếu nội dung hiện lên rồi biến mất, nguyên nhân có thể là một quy tắc áp dụng lên trang. Thêm `@@||example.org^$elemhide` vào **Quy tắc** để Resa thôi ẩn phần tử trên trang web đó, hoặc `@@||example.org^$jsinject` để Resa thôi chạy script trong trang. Tải lại trang sau mỗi lần thử.
 
 ## Danh sách yêu cầu trống
 
@@ -34,7 +36,9 @@ Mở `https://example.org/?resa-check` trong trình duyệt. Khi thấy **Bị c
 
 Mở **Bộ lọc**, tìm theo tên hoặc URL. Tắt một bộ lọc, tải lại trang rồi bật lại bộ lọc đó để so sánh.
 
-Chọn **Thêm bộ lọc** rồi nhập URL. Bộ lọc được đánh dấu **Đáng tin cậy** có thể chạy JavaScript trên trang web. Chỉ cấp quyền này nếu bạn tin tưởng nhà phát hành. Trình đơn bên cạnh cho phép nhập và xuất danh sách bộ lọc tùy chỉnh dưới dạng JSON.
+Chọn **Thêm bộ lọc** rồi nhập URL. Bộ lọc nào cũng có thể chặn yêu cầu, ẩn phần tử và chạy các scriptlet có sẵn trong Resa. Bộ lọc được đánh dấu **Đáng tin cậy** còn có thể thêm JavaScript và CSS của riêng nó vào trang web và dùng các scriptlet `trusted-`. Chỉ cấp quyền này nếu bạn tin tưởng nhà phát hành. Quy tắc bạn tự viết trong **Quy tắc** luôn được tin cậy.
+
+Trình đơn bên cạnh cho phép nhập và xuất danh sách bộ lọc tùy chỉnh dưới dạng JSON.
 
 ## Đặt ngoại lệ cho ứng dụng hoặc dịch vụ
 
