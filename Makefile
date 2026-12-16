@@ -24,6 +24,7 @@ test: all
 	cargo test $(CARGO_FLAGS)
 	cargo test --locked --manifest-path matcher/Cargo.toml
 	scripts/isolated python3 tests/e2e.py
+	scripts/isolated python3 tests/regressions.py
 	scripts/isolated python3 tests/terminal.py
 	scripts/isolated python3 tests/e2e.py migration zen
 	scripts/isolated python3 tests/e2e.py migration zen-qt

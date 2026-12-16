@@ -2,7 +2,7 @@ use resa_core::engine::{Builder, Engine, Request, destination};
 
 fn compile(lines: &[&str]) -> Engine {
     let mut builder = Builder::new();
-    let list = builder.source("test");
+    let list = builder.source("test", false);
     for line in lines {
         builder.add(line, list);
     }
@@ -81,4 +81,55 @@ fn pattern_types_and_duplicates() {
     assert!(!f.decide(&video).blocked);
     video.kind = destination("video");
     assert!(f.decide(&video).blocked);
+}
+
+#[test]
+fn page_exceptions_do_not_allow_requests() {
+    let f = compile(&[
+        "||cdn.example/player.js$script",
+        "@@||cdn.example^$elemhide",
+        "@@||cdn.example^$generichide",
+        "@@||cdn.example^$jsinject",
+    ]);
+    assert!(f.decide(&script("https://cdn.example/player.js")).blocked);
+}
+
+#[test]
+fn page_exceptions_apply_to_their_documents() {
+    let mut builder = Builder::new();
+    let list = builder.source("test", true);
+    for line in [
+        "example.com##.banner",
+        "example.com#%#window.marker = 1",
+        "@@||example.com/plain^$elemhide",
+        "@@||example.com/static^$jsinject",
+        "@@||example.com/all^$document",
+        "@@||example.com/clean^$document,removeparam=utm_source",
+    ] {
+        builder.add(line, list);
+    }
+    let f = builder.finish();
+    let at = |path: &str| f.additions(&format!("https://example.com/{path}"), "example.com");
+    assert!(!at("").style.is_empty() && !at("").scripts.is_empty());
+    assert!(at("plain").style.is_empty() && !at("plain").scripts.is_empty());
+    assert!(!at("static").style.is_empty() && at("static").scripts.is_empty());
+    assert!(at("all").is_empty());
+    assert!(!at("clean").style.is_empty() && !at("clean").scripts.is_empty());
+}
+
+#[test]
+fn a_trusted_copy_of_a_page_rule_still_applies() {
+    let mut builder = Builder::new();
+    let line = "example.com#%#window.marker = 1";
+    let untrusted = builder.source("untrusted", false);
+    builder.add(line, untrusted);
+    let trusted = builder.source("trusted", true);
+    builder.add(line, trusted);
+    let f = builder.finish();
+    assert_eq!(
+        f.additions("https://example.com/", "example.com")
+            .scripts
+            .len(),
+        1
+    );
 }

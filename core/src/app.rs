@@ -1,6 +1,6 @@
 use crate::{dns, lists, platform, proxy};
 use anyhow::{Context, Result, bail, ensure};
-use resa_core::{config as cfg, engine::Engine};
+use resa_core::{config as cfg, engine::Engine, hosts};
 use serde_json::{Value as V, json};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
@@ -18,6 +18,7 @@ struct Activity {
     recent: VecDeque<V>,
     actions: VecDeque<V>,
 }
+
 impl Activity {
     fn rows(&self, recent: bool) -> V {
         if recent {
@@ -29,11 +30,14 @@ impl Activity {
         V::Array(rows)
     }
 }
+
 pub struct State {
     pub client: Arc<dns::Clients>,
     pub engine: Option<Arc<Engine>>,
     pub conf: V,
     pub exceptions: HashSet<String>,
+    /// (executable, host) pairs that can't be intercepted and are tunneled instead.
+    passthrough: HashSet<(String, String)>,
     pub pending: HashMap<String, (String, String)>,
     base: V,
     over: V,
@@ -45,14 +49,156 @@ pub struct State {
     paused: Option<Instant>,
     epoch: u64,
 }
+
+impl State {
+    pub fn filters(&self, process: &V) -> bool {
+        routed(&self.conf["proxy"]["routing"], &process["diskPath"])
+    }
+
+    pub fn tunneled(&self, process: &V, host: &str) -> bool {
+        self.passthrough.contains(&passthrough_key(process, host))
+            || cfg::strings(&self.conf["proxy"]["ignoredHosts"]).any(|d| hosts::is_within(host, d))
+    }
+
+    pub fn tunnel_from_now_on(&mut self, process: &V, host: &str) {
+        self.passthrough.insert(passthrough_key(process, host));
+    }
+}
+
+fn routed(routing: &V, executable: &V) -> bool {
+    let listed = cfg::strings(&routing["appPaths"]).any(|path| executable == path);
+    (routing["mode"] == "allowlist") == listed
+}
+
+fn passthrough_key(process: &V, host: &str) -> (String, String) {
+    let executable = process["diskPath"].as_str().unwrap_or_default();
+    (executable.to_owned(), host.to_owned())
+}
+
 pub struct App {
     inner: Mutex<State>,
     pub tx: broadcast::Sender<&'static str>,
     pub quit: CancellationToken,
 }
+
+/// A compiled engine on its way into service.
+struct Ready {
+    engine: Arc<Engine>,
+    stale: bool,
+    failed: Vec<String>,
+    built: bool,
+}
+
+impl Ready {
+    async fn load(conf: V, mode: lists::Mode, initial: bool) -> Result<Self> {
+        if !initial {
+            // The rules editor saves as you type. Later keystrokes cancel this build.
+            tokio::time::sleep(Duration::from_millis(150)).await
+        }
+        let loaded = lists::load(conf, mode).await?;
+        Ok(Self {
+            engine: Arc::new(loaded.engine),
+            stale: loaded.stale,
+            failed: loaded.failed,
+            built: true,
+        })
+    }
+}
+
+async fn listen(port: &V) -> Result<TcpListener> {
+    let port = port.as_u64().unwrap_or_default() as u16;
+    Ok(TcpListener::bind(("127.0.0.1", port)).await?)
+}
+
+fn unmanaged(over: &V, key: &str) -> Result<()> {
+    ensure!(over[key].is_null(), "{key} is managed in resa.conf");
+    Ok(())
+}
+
+fn status_view(status: &V, history: &Activity, dns: &V) -> V {
+    let encrypted =
+        dns["server"] != "system" && !(dns["server"] == "custom" && dns["customURL"] == "");
+    let active = status["state"] == "on" && encrypted;
+    let mut view = status.clone();
+    view["seen"] = json!(history.seen);
+    view["blocked"] = json!(history.blocked);
+    view["dnsStatus"] = json!({"mode": if active { "active" } else { "" }, "error": ""});
+    view
+}
+
+fn add_lists(lists: &mut Vec<V>, items: Vec<V>, importing: bool) -> Result<()> {
+    ensure!(!items.is_empty(), "empty list");
+    for mut list in items {
+        cfg::list_url(list["url"].as_str().context("missing URL")?)?;
+        if lists.iter().any(|known| known["url"] == list["url"]) {
+            ensure!(importing, "duplicate list");
+            continue;
+        }
+        list["type"] = json!("custom");
+        if !importing || !list["enabled"].is_boolean() {
+            list["enabled"] = json!(true)
+        }
+        if list["name"].as_str().unwrap_or_default().is_empty() {
+            list["name"] = list["url"].clone()
+        }
+        lists.push(list)
+    }
+    Ok(())
+}
+
+fn change_lists(lists: &mut Vec<V>, name: &str, p: &V) -> Result<()> {
+    match name {
+        "ToggleFilterList" => {
+            ensure!(p["enabled"].is_boolean(), "invalid state");
+            let list = lists.iter_mut().find(|l| l["url"] == p["url"]);
+            list.context("unknown list")?["enabled"] = p["enabled"].clone();
+            Ok(())
+        }
+        "RemoveFilterList" => {
+            lists.retain(|l| l["url"] != p["url"]);
+            Ok(())
+        }
+        "AddFilterList" => add_lists(lists, vec![p["value"].clone()], false),
+        _ => {
+            let path = p["path"].as_str().context("missing path")?;
+            add_lists(lists, serde_json::from_slice(&fs::read(path)?)?, true)
+        }
+    }
+}
+
+fn export_lists(lists: &V, path: &V) -> Result<()> {
+    let custom: Vec<&V> = lists
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|l| l["type"] == "custom")
+        .collect();
+    ensure!(!custom.is_empty(), "no custom lists");
+    let path = path.as_str().context("missing path")?;
+    cfg::save(path.as_ref(), &serde_json::to_vec_pretty(&custom)?)
+}
+
+fn allow_rule_for(url: &str) -> Result<V> {
+    let url = url::Url::parse(url)?;
+    let host = url.host_str().context("invalid host")?;
+    ensure!(
+        matches!(url.scheme(), "http" | "https") && !host.contains(['*', '$', '^', '|', '#', '@']),
+        "invalid URL"
+    );
+    Ok(json!(format!("@@||{host}^")))
+}
+
+fn list_warning(failed: &[String]) -> V {
+    if failed.is_empty() {
+        return json!("");
+    }
+    json!(format!("Could not load: {}", failed.join(", ")))
+}
+
 fn idle() -> V {
     json!({"state":"off","activePort":0,"pac":"","error":"","warning":"","builds":0})
 }
+
 impl App {
     pub fn new() -> Result<Arc<Self>> {
         let (base, first) = cfg::load()?;
@@ -81,16 +227,25 @@ impl App {
                 paused: None,
                 session: CancellationToken::new(),
                 exceptions: HashSet::new(),
+                passthrough: HashSet::new(),
                 pending: HashMap::new(),
             }),
         }))
     }
+
     pub fn state(&self) -> MutexGuard<'_, State> {
         self.inner.lock().unwrap()
     }
+
+    /// The state, unless a newer build or a stop has superseded `epoch`.
+    fn state_at(&self, epoch: u64) -> Option<MutexGuard<'_, State>> {
+        Some(self.state()).filter(|s| s.epoch == epoch)
+    }
+
     fn notify(&self, topic: &'static str) {
         let _ = self.tx.send(topic);
     }
+
     pub fn record(&self, mut event: V) {
         let mut s = self.state();
         let h = &mut s.history;
@@ -113,6 +268,7 @@ impl App {
         }
         self.notify("activity");
     }
+
     fn start(self: &Arc<Self>) -> Result<()> {
         let mut s = self.state();
         if s.status["state"] != "off" {
@@ -128,18 +284,36 @@ impl App {
         s.status["state"] = json!("starting");
         s.history = Activity::default();
         s.session = CancellationToken::new();
-        self.build(&mut s, Some(desktops));
+        self.build(&mut s, Some(desktops), lists::Mode::Cached);
         self.notify("status");
         Ok(())
     }
-    fn build(self: &Arc<Self>, s: &mut State, desktops: Option<V>) {
+
+    fn refresh_lists(self: &Arc<Self>, s: &State, epoch: u64) {
+        let (conf, session, app) = (s.conf.clone(), s.session.clone(), self.clone());
+        tokio::spawn(async move {
+            let loaded = tokio::select! {
+                _ = session.cancelled() => return,
+                loaded = lists::load(conf, lists::Mode::Refresh) => loaded,
+            };
+            let Ok(loaded) = loaded else { return };
+            let Some(mut s) = app.state_at(epoch).filter(|s| s.status["state"] == "on") else {
+                return;
+            };
+            s.engine = Some(Arc::new(loaded.engine));
+            s.status["warning"] = list_warning(&loaded.failed);
+            app.notify("status")
+        });
+    }
+
+    fn build(self: &Arc<Self>, s: &mut State, desktops: Option<V>, mode: lists::Mode) {
         if let Some(job) = s.job.take() {
             job.abort()
         }
         s.epoch += 1;
         let epoch = s.epoch;
         let conf = s.conf.clone();
-        let current = s
+        let paused = s
             .paused
             .take()
             .filter(|t| t.elapsed() < Duration::from_secs(300))
@@ -148,53 +322,28 @@ impl App {
         s.job = Some(tokio::spawn(async move {
             let initial = desktops.is_some();
             let result = async {
-                let engine = if let Some(ref e) = current {
-                    e.clone()
-                } else {
-                    if !initial {
-                        tokio::time::sleep(Duration::from_millis(150)).await
-                    }
-                    Arc::new(lists::load(conf.clone()).await?)
+                let ready = match paused {
+                    Some(engine) => Ready {
+                        engine,
+                        stale: false,
+                        failed: Vec::new(),
+                        built: false,
+                    },
+                    None => Ready::load(conf.clone(), mode, initial).await?,
                 };
-                if let Some(desktops) = desktops {
-                    let p = &conf["proxy"];
-                    let proxy = TcpListener::bind(("127.0.0.1", p["port"].as_u64().unwrap_or_default() as u16)).await?;
-                    let pac = TcpListener::bind(("127.0.0.1", p["pacPort"].as_u64().unwrap_or_default() as u16)).await?;
-                    let port = proxy.local_addr()?.port();
-                    let pac_url = format!("http://127.0.0.1:{}/proxy.pac?v={}", pac.local_addr()?.port(), time::OffsetDateTime::now_utc().unix_timestamp_nanos());
-                    let installed = conf["certmanager"]["caInstalled"] == true;
-                    let ca = tokio::task::spawn_blocking(move || platform::authority(installed)).await??;
-                    let mut s = app.state();
-                    if s.epoch != epoch {
-                        return Ok(());
+                match desktops {
+                    Some(desktops) => app.go_live(epoch, &conf, desktops, ready).await,
+                    None => {
+                        app.swap_engine(epoch, ready);
+                        Ok(())
                     }
-                    if !installed {
-                        s.base["certmanager"]["caInstalled"] = json!(true);
-                        cfg::write(&s.base)?;
-                        s.conf["certmanager"]["caInstalled"] = json!(true);
-                        app.notify("config")
-                    }
-                    platform::apply(&desktops, &pac_url)?;
-                    s.engine = Some(engine);
-                    s.status = json!({"state":"on","activePort":port,"pac":pac_url,"builds":if current.is_some(){0}else{1},"warning":"","error":""});
-                    proxy::serve(app.clone(), proxy, pac, ca, s.session.clone());
-                } else {
-                    let mut s = app.state();
-                    if s.epoch != epoch {
-                        return Ok(());
-                    }
-                    s.engine = Some(engine);
-                    s.status["builds"] = json!(s.status["builds"].as_u64().unwrap_or_default() + 1);
-                    s.status["error"] = json!("")
                 }
-                Ok::<(), anyhow::Error>(())
             }
             .await;
             if let Err(err) = result {
-                let mut s = app.state();
-                if s.epoch != epoch {
+                let Some(mut s) = app.state_at(epoch) else {
                     return;
-                }
+                };
                 if initial {
                     s.status = idle()
                 }
@@ -203,6 +352,65 @@ impl App {
             app.notify("status")
         }));
     }
+
+    async fn go_live(
+        self: &Arc<Self>,
+        epoch: u64,
+        conf: &V,
+        desktops: V,
+        ready: Ready,
+    ) -> Result<()> {
+        let proxy = listen(&conf["proxy"]["port"]).await?;
+        let pac = listen(&conf["proxy"]["pacPort"]).await?;
+        let port = proxy.local_addr()?.port();
+        let pac_url = format!(
+            "http://127.0.0.1:{}/proxy.pac?v={}",
+            pac.local_addr()?.port(),
+            time::OffsetDateTime::now_utc().unix_timestamp_nanos()
+        );
+        let installed = conf["certmanager"]["caInstalled"] == true;
+        let ca = tokio::task::spawn_blocking(move || platform::authority(installed)).await??;
+        let Some(mut s) = self.state_at(epoch) else {
+            return Ok(());
+        };
+        if !installed {
+            s.base["certmanager"]["caInstalled"] = json!(true);
+            cfg::write(&s.base)?;
+            s.conf["certmanager"]["caInstalled"] = json!(true);
+            self.notify("config")
+        }
+        platform::apply(&desktops, &pac_url)?;
+        s.engine = Some(ready.engine);
+        s.status = json!({
+            "state": "on",
+            "activePort": port,
+            "pac": pac_url,
+            "builds": u8::from(ready.built),
+            "warning": list_warning(&ready.failed),
+            "error": "",
+        });
+        proxy::serve(self.clone(), proxy, pac, ca, s.session.clone());
+        if ready.stale {
+            self.refresh_lists(&s, epoch)
+        }
+        Ok(())
+    }
+
+    fn swap_engine(self: &Arc<Self>, epoch: u64, ready: Ready) {
+        let Some(mut s) = self.state_at(epoch) else {
+            return;
+        };
+        s.engine = Some(ready.engine);
+        s.status["builds"] = json!(s.status["builds"].as_u64().unwrap_or_default() + 1);
+        s.status["error"] = json!("");
+        if !ready.failed.is_empty() {
+            s.status["warning"] = list_warning(&ready.failed)
+        }
+        if ready.stale {
+            self.refresh_lists(&s, epoch)
+        }
+    }
+
     pub fn stop(self: &Arc<Self>) -> Result<()> {
         let mut s = self.state();
         s.epoch += 1;
@@ -222,6 +430,7 @@ impl App {
             s.engine = None
         }
         s.exceptions.clear();
+        s.passthrough.clear();
         s.pending.clear();
         s.status = idle();
         s.paused = Some(Instant::now());
@@ -239,6 +448,7 @@ impl App {
         self.notify("status");
         restore
     }
+
     fn update(self: &Arc<Self>, s: &mut State, base: V, over: V) -> Result<()> {
         let next = cfg::effective(&base, &over);
         if next["dns"] != s.conf["dns"] {
@@ -257,9 +467,9 @@ impl App {
         if rebuild {
             s.paused = None;
             if s.status["state"] == "on" {
-                self.build(s, None)
+                self.build(s, None, lists::Mode::Cached)
             } else if s.status["state"] == "starting" {
-                self.build(s, Some(platform::preflight()?))
+                self.build(s, Some(platform::preflight()?), lists::Mode::Cached)
             } else {
                 s.engine = None
             }
@@ -271,6 +481,7 @@ impl App {
         self.notify("status");
         Ok(())
     }
+
     pub fn reload(self: &Arc<Self>) -> Result<()> {
         let over = cfg::read_conf()?;
         let mut s = self.state();
@@ -278,6 +489,7 @@ impl App {
         s.status["warning"] = json!("");
         self.update(&mut s, base, over)
     }
+
     pub async fn watch(self: Arc<Self>) {
         let mut last = fs::read(cfg::file()).ok();
         let mut refresh = Instant::now();
@@ -295,11 +507,12 @@ impl App {
                 refresh = Instant::now();
                 let mut s = self.state();
                 if s.status["state"] == "on" {
-                    self.build(&mut s, None)
+                    self.build(&mut s, None, lists::Mode::Refresh)
                 }
             }
         }
     }
+
     pub fn call(self: &Arc<Self>, name: &str, p: &V) -> Result<V> {
         match name {
             "StartProxy" => {
@@ -314,6 +527,13 @@ impl App {
                 self.reload()?;
                 return Ok(V::Null);
             }
+            "OpenLogsDirectory" => {
+                let logs = cfg::data().join("logs");
+                fs::create_dir_all(&logs)?;
+                let mut opener = std::process::Command::new("xdg-open").arg(logs).spawn()?;
+                std::thread::spawn(move || opener.wait());
+                return Ok(V::Null);
+            }
             _ => {}
         }
         let mut s = self.state();
@@ -323,33 +543,39 @@ impl App {
         let over = s.over.clone();
         let off = s.status["state"] == "off";
         match name {
-            "Status" => {
-                let mut st = s.status.clone();
-                st["seen"] = json!(s.history.seen);
-                st["blocked"] = json!(s.history.blocked);
-                let mode = if st["state"] == "on" && conf["dns"]["server"] != "system" && !(conf["dns"]["server"] == "custom" && conf["dns"]["customURL"] == "") { "active" } else { "" };
-                st["dnsStatus"] = json!({"mode":mode,"error":""});
-                return Ok(st);
-            }
+            "Status" => return Ok(status_view(&s.status, &s.history, &conf["dns"])),
             "GetConfig" => return Ok(cfg::view(conf, s.first, &p["languages"])),
-            "GetActivity" | "GetRecentActivity" => return Ok(s.history.rows(name == "GetRecentActivity")),
-            "ExportDebugData" => return Ok(json!({"version":env!("CARGO_PKG_VERSION"),"platform":"linux","server":conf["dns"]["server"],"lists":conf["filter"]["filterLists"].as_array().unwrap().len()}).to_string().into()),
-            "OpenLogsDirectory" => {
-                let logs = cfg::data().join("logs");
-                fs::create_dir_all(&logs)?;
-                std::process::Command::new("xdg-open").arg(logs).status()?;
+            "GetActivity" | "GetRecentActivity" => {
+                return Ok(s.history.rows(name == "GetRecentActivity"));
+            }
+            "ExportDebugData" => {
+                let data = json!({
+                    "version": cfg::VERSION,
+                    "platform": "linux",
+                    "server": conf["dns"]["server"],
+                    "lists": conf["filter"]["filterLists"].as_array().unwrap().len(),
+                });
+                return Ok(data.to_string().into());
+            }
+            "ExportCustomFilterLists" => {
+                export_lists(&base["filter"]["filterLists"], &p["path"])?;
                 return Ok(V::Null);
             }
             "FinishIntro" => s.first = false,
             "SetLocale" | "SetTheme" => {
                 ensure!(v.is_string(), "invalid parameters");
-                base[if name == "SetLocale" { "locale" } else { "theme" }] = v.clone()
+                let key = if name == "SetLocale" {
+                    "locale"
+                } else {
+                    "theme"
+                };
+                base[key] = v.clone()
             }
             "SetAutostart" => cfg::autostart(v.as_bool().context("expected boolean")?)?,
             "SetRouting" => {
-                for (k, f) in [("routing", "mode"), ("apps", "appPaths")] {
-                    ensure!(over[k].is_null(), "{k} is managed in resa.conf");
-                    cfg::edit(&mut base, k, &v[f])?;
+                for (key, field) in [("routing", "mode"), ("apps", "appPaths")] {
+                    unmanaged(&over, key)?;
+                    cfg::edit(&mut base, key, &v[field])?;
                 }
             }
             "SetCAKeyStorage" => ensure!(off && v == "disk", "hardware keys are unavailable"),
@@ -362,7 +588,13 @@ impl App {
                 }
                 base["certmanager"]["caInstalled"] = json!(false)
             }
-            "SetRules" | "SetDNSServer" | "SetDNSCustomURL" | "SetDNSSystemDomains" | "SetPort" | "SetPACPort" | "SetIgnoredHosts" => {
+            "SetRules"
+            | "SetDNSServer"
+            | "SetDNSCustomURL"
+            | "SetDNSSystemDomains"
+            | "SetPort"
+            | "SetPACPort"
+            | "SetIgnoredHosts" => {
                 let key = match name {
                     "SetRules" => "rules",
                     "SetDNSServer" => "dns",
@@ -372,62 +604,85 @@ impl App {
                     "SetPACPort" => "pac_port",
                     _ => "ignored_hosts",
                 };
-                ensure!(off || !matches!(key, "port" | "pac_port" | "ignored_hosts"), "stop protection first");
-                ensure!(over[key].is_null(), "{key} is managed in resa.conf");
+                ensure!(
+                    off || !matches!(key, "port" | "pac_port" | "ignored_hosts"),
+                    "stop protection first"
+                );
+                unmanaged(&over, key)?;
                 cfg::edit(&mut base, key, v)?
             }
             "AllowDomain" => {
-                ensure!(over["rules"].is_null(), "rules are managed in resa.conf");
-                let url = url::Url::parse(p["url"].as_str().context("expected URL")?)?;
-                let host = url.host_str().context("invalid host")?;
-                ensure!(matches!(url.scheme(), "http" | "https") && !host.contains(['*', '$', '^', '|', '#', '@']), "invalid URL");
-                let line = json!(format!("@@||{host}^"));
+                unmanaged(&over, "rules")?;
+                let line = allow_rule_for(p["url"].as_str().context("expected URL")?)?;
                 let rules = base["filter"]["rules"].as_array_mut().unwrap();
                 if !rules.contains(&line) {
                     rules.push(line)
                 }
             }
-            "ToggleFilterList" | "RemoveFilterList" | "ExportCustomFilterLists" | "ImportCustomFilterLists" | "AddFilterList" => {
-                ensure!(name == "ExportCustomFilterLists" || over["lists"].is_null(), "lists are managed in resa.conf");
+            "ToggleFilterList"
+            | "RemoveFilterList"
+            | "ImportCustomFilterLists"
+            | "AddFilterList" => {
+                unmanaged(&over, "lists")?;
                 let lists = base["filter"]["filterLists"].as_array_mut().unwrap();
-                let path = || p["path"].as_str().map(std::path::Path::new).context("missing path");
-                match name {
-                    "ToggleFilterList" => {
-                        ensure!(p["enabled"].is_boolean(), "invalid state");
-                        lists.iter_mut().find(|l| l["url"] == p["url"]).context("unknown list")?["enabled"] = p["enabled"].clone()
-                    }
-                    "RemoveFilterList" => lists.retain(|l| l["url"] != p["url"]),
-                    "ExportCustomFilterLists" => {
-                        let custom = lists.iter().filter(|l| l["type"] == "custom").collect::<Vec<_>>();
-                        ensure!(!custom.is_empty(), "no custom lists");
-                        cfg::save(path()?, &serde_json::to_vec_pretty(&custom)?)?;
-                        return Ok(V::Null);
-                    }
-                    _ => {
-                        let items: Vec<V> = if name == "AddFilterList" { vec![v.clone()] } else { serde_json::from_slice(&fs::read(path()?)?)? };
-                        ensure!(!items.is_empty(), "empty list");
-                        for mut l in items {
-                            let url = url::Url::parse(l["url"].as_str().context("missing URL")?)?;
-                            ensure!(matches!(url.scheme(), "http" | "https") && url.host_str().is_some(), "invalid list URL");
-                            if lists.iter().any(|e| e["url"] == l["url"]) {
-                                ensure!(name == "ImportCustomFilterLists", "duplicate list");
-                                continue;
-                            }
-                            l["type"] = json!("custom");
-                            if name == "AddFilterList" || !l["enabled"].is_boolean() {
-                                l["enabled"] = json!(true)
-                            }
-                            if l["name"].as_str().unwrap_or_default().is_empty() {
-                                l["name"] = l["url"].clone()
-                            }
-                            lists.push(l)
-                        }
-                    }
-                }
+                change_lists(lists, name, p)?
             }
             _ => bail!("method not found"),
         }
         self.update(&mut s, base, over)?;
         Ok(V::Null)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn importing_skips_known_lists_and_keeps_their_state() {
+        let mut lists = vec![json!({"url": "https://a.test/list"})];
+        let items = vec![
+            json!({"url": "https://a.test/list"}),
+            json!({"url": "https://b.test/list", "enabled": false}),
+        ];
+        add_lists(&mut lists, items, true).unwrap();
+        assert_eq!(lists.len(), 2);
+        assert_eq!(
+            lists[1],
+            json!({"url": "https://b.test/list", "enabled": false, "type": "custom", "name": "https://b.test/list"})
+        );
+    }
+
+    #[test]
+    fn adding_a_known_or_non_web_list_fails() {
+        let mut lists = vec![json!({"url": "https://a.test/list"})];
+        for url in ["https://a.test/list", "file:///etc/passwd", "not a url"] {
+            assert!(add_lists(&mut lists, vec![json!({"url": url})], false).is_err());
+        }
+        assert_eq!(lists.len(), 1);
+    }
+
+    #[test]
+    fn routing_modes() {
+        let firefox = json!("/usr/bin/firefox");
+        let routing = |mode| json!({"mode": mode, "appPaths": ["/usr/bin/firefox"]});
+        assert!(routed(&routing("allowlist"), &firefox));
+        assert!(!routed(&routing("blocklist"), &firefox));
+        assert!(routed(&routing("blocklist"), &json!("/usr/bin/curl")));
+    }
+
+    #[test]
+    fn encrypted_dns_is_reported_only_while_on() {
+        let mode = |state: &str, server: &str| {
+            let view = status_view(
+                &json!({"state": state}),
+                &Activity::default(),
+                &json!({"server": server, "customURL": ""}),
+            );
+            view["dnsStatus"]["mode"].clone()
+        };
+        assert_eq!(mode("on", "quad9"), "active");
+        assert_eq!(mode("off", "quad9"), "");
+        assert_eq!(mode("on", "custom"), "");
     }
 }

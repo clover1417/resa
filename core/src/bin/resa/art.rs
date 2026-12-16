@@ -81,6 +81,7 @@ impl Banner {
             previous: None,
         })
     }
+
     fn train_strip(&self, on: bool, frame: usize) -> Pixmap {
         let mut rail = self.rails.clone();
         let x = if on {
@@ -106,6 +107,7 @@ impl Banner {
         );
         rail
     }
+
     pub fn paint(
         &mut self,
         buf: &mut String,
@@ -206,6 +208,7 @@ fn transmit(
     }
     Ok(())
 }
+
 fn cells(buf: &mut String, pix: &Pixmap, col: usize, row: usize, cols: usize, rows: usize) {
     for y in 0..rows {
         let _ = write!(buf, "\x1b[{};{col}H", row + y);

@@ -28,12 +28,18 @@ fn run(tool: &str, args: &[&str]) -> Result<String> {
         .trim_matches('\'')
         .to_owned())
 }
-fn kde() -> bool {
-    let s = env::var("XDG_CURRENT_DESKTOP")
+
+fn desktop_is(names: &[&str]) -> bool {
+    let current = env::var("XDG_CURRENT_DESKTOP")
         .unwrap_or_default()
         .to_ascii_lowercase();
-    s.contains("kde") || s.contains("plasma")
+    names.iter().any(|name| current.contains(name))
 }
+
+fn kde() -> bool {
+    desktop_is(&["kde", "plasma"])
+}
+
 fn setting(plasma: bool, mode: bool, val: Option<&str>) -> Result<String> {
     if plasma {
         let mut args = vec![
@@ -73,6 +79,7 @@ fn setting(plasma: bool, mode: bool, val: Option<&str>) -> Result<String> {
         }
     }
 }
+
 fn active(url: &str) -> bool {
     url.strip_prefix("http://127.0.0.1:")
         .and_then(|rest| rest.split_once("/proxy.pac?v="))
@@ -90,9 +97,11 @@ fn active(url: &str) -> bool {
             .is_ok()
         })
 }
+
 fn marker() -> PathBuf {
     data().join("proxy-owner.json")
 }
+
 pub fn restore() -> Result<()> {
     if !marker().exists() {
         return Ok(());
@@ -126,13 +135,11 @@ pub fn restore() -> Result<()> {
     }
     Ok(())
 }
+
 pub fn preflight() -> Result<V> {
     restore()?;
     let mut desktops = Vec::new();
-    let desktop = env::var("XDG_CURRENT_DESKTOP")
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    if !kde() && !desktop.contains("gnome") && !desktop.contains("xfce") {
+    if !desktop_is(&["kde", "plasma", "gnome", "xfce"]) {
         return Ok(json!([]));
     }
     for k in [true, false] {
@@ -156,6 +163,7 @@ pub fn preflight() -> Result<V> {
     }
     Ok(V::Array(desktops))
 }
+
 pub fn apply(desktops: &V, url: &str) -> Result<()> {
     save(
         &marker(),
@@ -173,6 +181,7 @@ pub fn apply(desktops: &V, url: &str) -> Result<()> {
     }
     Ok(())
 }
+
 pub fn pac(port: u16, conf: &V) -> String {
     let mut hosts = include_str!("../../internal/sysproxy/exclusions/common.txt")
         .lines()
@@ -181,12 +190,19 @@ pub fn pac(port: u16, conf: &V) -> String {
         .collect::<Vec<_>>();
     hosts.extend(cfg::strings(&conf["proxy"]["ignoredHosts"]));
     format!(
-        "function FindProxyForURL(url, host) {{ var skip={}; for (var i=0;i<skip.length;i++) if(dnsDomainIs(host,skip[i])) return 'DIRECT'; return 'PROXY 127.0.0.1:{port}; DIRECT'; }}",
+        "function FindProxyForURL(url, host) {{
+    var skip = {};
+    for (var i = 0; i < skip.length; i++) {{
+        if (host == skip[i] || dnsDomainIs(host, '.' + skip[i])) return 'DIRECT';
+    }}
+    return 'PROXY 127.0.0.1:{port}; DIRECT';
+}}",
         json!(hosts)
     )
 }
 
 pub type Authority = Issuer<'static, KeyPair>;
+
 fn trust(install: bool, legacy: bool) -> Result<()> {
     let crt = data().join("certs/rootCA.pem");
     let name = if legacy {
@@ -297,6 +313,7 @@ fn trust(install: bool, legacy: bool) -> Result<()> {
     ensure!(done, "no supported certificate store");
     Ok(())
 }
+
 pub fn uninstall(legacy: bool) -> Result<()> {
     let dir = data().join("certs");
     if !dir.exists() {
@@ -314,6 +331,7 @@ pub fn uninstall(legacy: bool) -> Result<()> {
     }
     Ok(())
 }
+
 pub fn authority(installed: bool) -> Result<Arc<Authority>> {
     let dir = data().join("certs");
     let (cert, key) = (dir.join("rootCA.pem"), dir.join("rootCA-key.pem"));
@@ -338,6 +356,7 @@ pub fn authority(installed: bool) -> Result<Arc<Authority>> {
     }
     Ok(Arc::new(issuer))
 }
+
 pub fn tls(host: &str, issuer: &Authority) -> Result<Arc<ServerConfig>> {
     let mut cert = CertificateParams::new(vec![host.into()])?;
     cert.use_authority_key_identifier_extension = true;
