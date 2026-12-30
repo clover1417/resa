@@ -124,7 +124,7 @@ def macos():
     (bundle / "Contents/Resources").mkdir(exist_ok=True)
     shutil.copy("assets/resa/app.icns", bundle / "Contents/Resources/Resa.icns")
     # This also swaps the path to the Qt we built with for the copy inside the app.
-    run("macdeployqt", bundle, "-qmldir=ui", "-always-overwrite", "-no-codesign")
+    run("macdeployqt", bundle, "-qmldir=ui", "-always-overwrite")
     stage(folder)
     run("codesign", "--force", "--deep", "--sign", "-", bundle)
     run("codesign", "--verify", "--strict", "--deep", bundle)
@@ -141,6 +141,7 @@ def formula():
   version "{VERSION}"
   license "MIT"
   depends_on :macos
+  preserve_rpath # renaming the Qt libraries would break the signature
 """
     for arch, label in (("aarch64", "arm"), ("x86_64", "intel")):
         path = OUT / f"resa-{VERSION}-macos-{arch}.tar.gz"
