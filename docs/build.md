@@ -47,7 +47,7 @@ To update a checkout, choose **Quit Resa** first. From the same directory, run `
 
 ## Build it on windows
 
-You need go 1.27.3+, stable rust, cmake 3.24+, ninja, python 3, [inno setup 6](https://jrsoftware.org/isinfo.php) for the setup program, visual studio 2022 with the C++ tools, and a qt 6.8+ MSVC kit with qt image formats. Pick x64 or ARM64 and use the same one for all of them.
+You need go 1.27.5+, stable rust, cmake 3.24+, ninja, python 3, [inno setup 6](https://jrsoftware.org/isinfo.php) for the setup program, visual studio 2022 with the C++ tools, and a qt 6.8+ MSVC kit with qt image formats. Pick x64 or ARM64 and use the same one for all of them.
 
 Open the visual studio developer prompt for that processor and check that everything answers:
 
@@ -73,7 +73,7 @@ build\windows\app\resa-desktop.exe
 
 ## Build it on macOS
 
-You need go 1.27.3+, stable rust, cmake 3.24+, ninja, python 3 and qt 6.8+ with qt image formats. Put qt's `bin` folder on your `PATH`. With xcode 26 it has to be qt 6.9.2 or newer, because apple threw out the AGL framework and older versions still ask for it.
+You need go 1.27.5+, stable rust, cmake 3.24+, ninja, python 3 and qt 6.8+ with qt image formats. Put qt's `bin` folder on your `PATH`. With xcode 26 it has to be qt 6.9.2 or newer, because apple threw out the AGL framework and older versions still ask for it.
 
 ```sh
 git clone https://github.com/clover1417/resa.git

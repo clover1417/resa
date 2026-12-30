@@ -92,7 +92,7 @@ It needs node 24.15 or a newer 24 release. The script checks and tests [jslibs/]
 
 ## Check a matcher change
 
-`make test` exercises the rust core. To check the go code, install go 1.27.3+ and run `scripts/isolated go test ./...`.
+`make test` exercises the rust core. To check the go code, install go 1.27.5+ and run `scripts/isolated go test ./...`.
 
 To compare every decision with the original go core on 100,000 requests, run:
 

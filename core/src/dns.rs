@@ -1,6 +1,6 @@
 use anyhow::{Result, ensure};
 use hickory_proto::{
-    op::{Message, MessageType, Query, ResponseCode},
+    op::{Message, MessageType, OpCode, Query, ResponseCode},
     rr::{Name, RData, RecordType},
 };
 use reqwest::{
@@ -41,17 +41,18 @@ fn question(host: &str, ty: RecordType) -> Result<Message> {
     let mut name = Name::from_ascii(host)?;
     // Names decoded from a DNS message are absolute, even when the URL omitted the final dot.
     name.set_fqdn(true);
-    let mut msg = Message::new();
-    msg.set_recursion_desired(true)
-        .add_query(Query::query(name, ty));
+    // DNS over HTTPS asks for an id of 0, so that caches see the same request each time.
+    let mut msg = Message::new(0, MessageType::Query, OpCode::Query);
+    msg.metadata.recursion_desired = true;
+    msg.add_query(Query::query(name, ty));
     Ok(msg)
 }
 
 fn matches_question(msg: &Message, response: &Message) -> bool {
-    response.message_type() == MessageType::Response
-        && response.id() == msg.id()
-        && response.response_code() == ResponseCode::NoError
-        && response.queries() == msg.queries()
+    response.metadata.message_type == MessageType::Response
+        && response.metadata.id == msg.metadata.id
+        && response.metadata.response_code == ResponseCode::NoError
+        && response.queries == msg.queries
 }
 
 impl Resolver {
@@ -74,21 +75,21 @@ impl Resolver {
         let mut ttl = 300;
         if !matches_question(&msg, &response) {
             ensure!(
-                response.response_code() != ResponseCode::NoError,
+                response.metadata.response_code != ResponseCode::NoError,
                 "DNS query failed"
             );
             return Ok((Vec::new(), ttl));
         }
         let ips = response
-            .answers()
+            .answers
             .iter()
             .filter_map(|record| {
-                let ip = match record.data() {
+                let ip = match &record.data {
                     RData::A(ip) => ip.0.into(),
                     RData::AAAA(ip) => ip.0.into(),
                     _ => return None,
                 };
-                ttl = ttl.min(record.ttl());
+                ttl = ttl.min(record.ttl);
                 Some(SocketAddr::new(ip, 0))
             })
             .collect();
@@ -291,11 +292,11 @@ mod tests {
             let msg = question("web.dev", ty)?;
             let mut reply = Message::from_vec(&msg.to_vec()?)?;
             assert!(!matches_question(&msg, &reply));
-            reply.set_message_type(MessageType::Response);
+            reply.metadata.message_type = MessageType::Response;
             assert!(matches_question(&msg, &reply));
             assert!(matches_question(&question("web.dev.", ty)?, &reply));
             assert!(!matches_question(&question("example.org", ty)?, &reply));
-            reply.set_id(42);
+            reply.metadata.id = 42;
             assert!(!matches_question(&msg, &reply));
         }
         Ok(())
