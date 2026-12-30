@@ -26,7 +26,9 @@ A small testing trap: the proxy returns **403** for a blocked script and can ret
 
 Filtering is the same rust code everywhere. What differs sits behind [platform.rs](../core/src/platform.rs): proxy settings, certificate trust, who opened a connection, startup at sign-in and system DNS. On linux that's [rust](../core/src/platform/linux.rs). On windows and macOS the core starts [resa-platform](../cmd/resa-platform/main.go), a small go program, and asks it over a pipe nobody else can reach. Go already had that part right, so I kept it.
 
-If either of them dies, the old proxy settings still come back. If you break that, people lose their internet, so test it first.
+There are three copies of it, one for the proxy, one for the certificate and one for the quick questions, like which program opened a connection. It used to be a single one, and then macOS asked for a password and everything else had to stand in line behind that window until somebody came back from lunch.
+
+If the core or the proxy copy dies, the old proxy settings still come back. If you break that, people lose their internet, so test it first.
 
 ## Run the tests on linux
 

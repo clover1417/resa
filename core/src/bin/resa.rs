@@ -667,7 +667,16 @@ fn terminal_ui(mut rpc: Rpc) -> Result<()> {
         ..Default::default()
     };
     let mut refresh = Instant::now() - Duration::from_secs(1);
+    #[cfg(not(target_os = "linux"))]
+    let mut toggle: Option<thread::JoinHandle<Result<V>>> = None;
     loop {
+        #[cfg(not(target_os = "linux"))]
+        if let Some(done) = toggle.take_if(|t| t.is_finished()) {
+            if let Err(e) = done.join().unwrap() {
+                view.note = e.to_string()
+            }
+            refresh = Instant::now() - Duration::from_secs(1);
+        }
         if refresh.elapsed() >= Duration::from_millis(650) {
             view.refresh(&mut rpc)?;
             refresh = Instant::now()
@@ -740,6 +749,14 @@ fn terminal_ui(mut rpc: Rpc) -> Result<()> {
                 } else {
                     "Reload"
                 };
+                #[cfg(not(target_os = "linux"))]
+                if key.code == KeyCode::Char(' ') {
+                    // Keep reading status and keys while the system waits for a password.
+                    toggle.get_or_insert_with(|| {
+                        thread::spawn(move || Rpc(BufReader::new(connect(false)?)).get(cmd))
+                    });
+                    continue;
+                }
                 if let Err(e) = rpc.get(cmd) {
                     view.note = e.to_string()
                 }

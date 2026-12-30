@@ -42,6 +42,8 @@ pub struct State {
     base: V,
     over: V,
     active_proxy: V,
+    #[cfg(not(target_os = "linux"))]
+    authority: Option<Arc<platform::Authority>>,
     first: bool,
     status: V,
     history: Activity,
@@ -264,6 +266,8 @@ impl App {
                 conf,
                 over,
                 active_proxy: V::Null,
+                #[cfg(not(target_os = "linux"))]
+                authority: None,
                 client,
                 status,
                 engine: None,
@@ -474,6 +478,10 @@ impl App {
             "error": "",
         });
         ca.write_warnings(&mut s.status);
+        #[cfg(not(target_os = "linux"))]
+        {
+            s.authority = Some(ca.clone());
+        }
         self.watch_browsers(ca.clone(), s.session.clone());
         proxy::serve(self.clone(), proxy, pac, ca, s.session.clone());
         if ready.stale {
@@ -547,6 +555,13 @@ impl App {
             };
             // If authorization was canceled, the Mac may still be using these ports.
             if restore.is_ok() || !cfg!(target_os = "macos") {
+                #[cfg(not(target_os = "linux"))]
+                {
+                    let ca = self.state().authority.take();
+                    if let Some(ca) = ca {
+                        ca.close();
+                    }
+                }
                 self.pause();
             }
             restore
@@ -766,7 +781,6 @@ impl App {
                 ));
             }
             "GetConfig" => {
-                // The native login check shares a pipe with the password prompt.
                 if p["filterOnly"] == true {
                     let filter = &conf["filter"];
                     return Ok(json!({"lists":filter["filterLists"], "rules":filter["rules"]}));
@@ -861,6 +875,10 @@ impl App {
     }
 }
 
+#[cfg(all(test, target_os = "linux"))]
+#[path = "native_test.rs"]
+mod native_test;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -939,6 +957,8 @@ mod tests {
             base: V::Null,
             over: V::Null,
             active_proxy: V::Null,
+            #[cfg(not(target_os = "linux"))]
+            authority: None,
             first: false,
             status: idle(),
             history: Activity::default(),

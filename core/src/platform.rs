@@ -1,4 +1,6 @@
 use resa_core::config as cfg;
+#[cfg(not(target_os = "linux"))]
+use resa_core::system;
 use serde_json::{Value as V, json};
 use std::sync::LazyLock;
 
