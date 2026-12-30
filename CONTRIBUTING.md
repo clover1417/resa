@@ -32,6 +32,10 @@ New filtering features go in the rust core. No windows or mac at hand? Open the 
 - If the window changed, run `make ui-shots` and add the pictures to the pull request. They use sample requests, so nobody sees your browsing history.
 - New text in the window goes in both [English](ui/locales/en-US.json) and [Vietnamese](ui/locales/vi-VN.json). If you only speak one, say so and leave the other to me.
 
+## How a release is made
+
+The version is in `core/Cargo.toml` and what changed goes in [CHANGELOG.md](CHANGELOG.md) under the same number. Tag the commit with it and [the release workflow](.github/workflows/release.yml) builds resa for every system, installs it everywhere it can and leaves a draft release. After that [sweethome](https://github.com/clover1417/sweethome/blob/main/RELEASING.md) signs those files and passes them on to the package managers.
+
 ## Privacy rules
 
 People let resa read their encrypted traffic, so these don't change:

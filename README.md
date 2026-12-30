@@ -62,18 +62,11 @@ None of these packages are published yet, so for now you have to [build resa fro
 
 ### Linux
 
-Resa is in [sweethome](https://github.com/clover1417/sweethome), which is where I keep the packages for all my apps. Add it once and your package manager takes care of the updates from then on:
+Resa is in [sweethome](https://github.com/clover1417/sweethome), which is where I keep the packages for all my apps. This one line adds it and installs resa, and your package manager takes care of the updates from then on. It's the same for debian, ubuntu, mint, fedora, opensuse, arch and cachyos:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/clover1417/sweethome/main/setup.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/clover1417/sweethome/main/setup.sh | sudo bash -s resa-desktop
 ```
-
-| System | Install |
-| --- | --- |
-| debian, ubuntu, mint | `sudo apt install resa-desktop` |
-| fedora | `sudo dnf install resa-desktop` |
-| opensuse | `sudo zypper install resa-desktop` |
-| arch, cachyos | `sudo pacman -Syu resa-desktop` |
 
 Then open **Resa** from your application menu, or run `resa gui`. If you only want the terminal version, install `resa` instead. You're not missing out on anything, since both talk to the same rust process.
 
@@ -88,8 +81,7 @@ Get the setup program from the [latest release](https://github.com/clover1417/re
 If you use [scoop](https://scoop.sh), the updates come along with everything else:
 
 ```powershell
-scoop bucket add sweethome https://github.com/clover1417/sweethome
-scoop install sweethome/resa
+scoop bucket add sweethome https://github.com/clover1417/sweethome; scoop install sweethome/resa
 ```
 
 Windows may warn you that it doesn't know the publisher. That's because I don't pay for a signing certificate, so choose **More info > Run anyway**. The release page has checksums in case you want to compare the file first.
@@ -99,8 +91,7 @@ Windows may warn you that it doesn't know the publisher. That's because I don't 
 You need macOS 13 or later, and both apple silicon and intel work.
 
 ```sh
-brew tap clover1417/sweethome https://github.com/clover1417/sweethome
-brew install resa
+brew tap clover1417/sweethome https://github.com/clover1417/sweethome && brew install resa
 resa gui
 ```
 
