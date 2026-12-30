@@ -1,13 +1,13 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/resa/word-dark.svg">
-    <img src="assets/resa/word-light.svg" width="156" height="48" alt="Resa">
+    <img src="assets/resa/word-light.svg" width="156" height="48" alt="resa">
   </picture>
 </h1>
 
 <div align="center">
 
-Resa stands for **Resa eats stinky ads**.
+resa stands for **resa eats stinky ads**.
 
 Install on [linux](#linux), [windows](#windows) or [macOS](#macos) · [Terminal](docs/terminal.md) · [User guide](docs/usage.md) · [Writing rules](docs/external/how-to-rules.md) · [Tiếng Việt](docs/usage.vi-VN.md)
 
@@ -15,7 +15,7 @@ Install on [linux](#linux), [windows](#windows) or [macOS](#macos) · [Terminal]
 
 </div>
 
-You may have noticed that resa eats stinky ads begins with resa. So what does that one stand for? Resa eats stinky ads. Which makes the proper full name resa eats stinky ads eats stinky ads, where the first word is, well, you see where this is going. I'd write the whole thing out for you, but github has a file size limit.
+You may have noticed that resa eats stinky ads begins with resa. So what does that one stand for? resa eats stinky ads. Which makes the proper full name resa eats stinky ads eats stinky ads, where the first word is, well, you see where this is going. I'd write the whole thing out for you, but github has a file size limit.
 
 Anyway, it blocks ads and trackers from outside the browser, as a proxy running on your own computer. That way it covers every app that uses the system proxy, even the ones that never had extensions.
 
@@ -25,11 +25,11 @@ I like ad blockers, right until one of them breaks a page. The text loads fine, 
 
 That's why in resa every blocked request is a row you can click, and then it tells you who sent it and which rule killed it.
 
-Take the blank player in the recording. Resa blocked `player.js` with **403**, and I was about to blame easylist for it, until I clicked the red row and it said **My rules**, so that one was on me. Then I pressed **Allow domain**, and the next request reached my test server with **200** ([still image](docs/overview.png)). That exception works on every site, so if you only want it on one, [here's how to narrow it down](docs/external/how-to-rules.md#same-player-two-sites).
+Take the blank player in the recording. resa blocked `player.js` with **403**, and I was about to blame easylist for it, until I clicked the red row and it said **My rules**, so that one was on me. Then I pressed **Allow domain**, and the next request reached my test server with **200** ([still image](docs/overview.png)). That exception works on every site, so if you only want it on one, [here's how to narrow it down](docs/external/how-to-rules.md#same-player-two-sites).
 
 ## In a terminal
 
-![Resa in konsole. A script gets blocked, then the exception in resa.conf lets the player load.](docs/terminal.gif)
+![resa in konsole. A script gets blocked, then the exception in resa.conf lets the player load.](docs/terminal.gif)
 
 If you'd rather stay in a terminal, everything works from there too:
 
@@ -60,9 +60,9 @@ Most rules just block a request. But some ads arrive together with the page itse
 
 None of these packages are published yet, so for now you have to [build resa from source](docs/build.md).
 
-### Linux
+### linux
 
-Resa is in [sweethome](https://github.com/clover1417/sweethome), which is where I keep the packages for all my apps. This one line adds it and installs resa, and your package manager takes care of the updates from then on. It's the same for debian, ubuntu, mint, fedora, opensuse, arch and cachyos:
+resa is in [sweethome](https://github.com/clover1417/sweethome), which is where I keep the packages for all my apps. This one line adds it and installs resa, and your package manager takes care of the updates from then on. It's the same for debian, ubuntu, mint, fedora, opensuse, arch and cachyos:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/clover1417/sweethome/main/setup.sh | sudo bash -s resa-desktop
@@ -74,9 +74,9 @@ If you'd rather build it yourself, it's [one command](docs/build.md#build-it-on-
 
 On hyprland, or any other desktop that doesn't set the proxy for you, there's one more step. Turn protection on first, then use [`resa run`](docs/terminal.md#launch-an-app-through-resa) to launch a compatible app through resa.
 
-### Windows
+### windows
 
-Get the setup program from the [latest release](https://github.com/clover1417/resa/releases/latest), x64 or ARM64, and run it. It only installs for your user, so it doesn't need an administrator. When there's a new version, just run that one over the old one.
+Get the setup program from the [latest release](https://github.com/clover1417/resa/releases/latest), x64 or arm64, and run it. It only installs for your user, so it doesn't need an administrator. When there's a new version, just run that one over the old one.
 
 If you use [scoop](https://scoop.sh), the updates come along with everything else:
 
@@ -84,7 +84,7 @@ If you use [scoop](https://scoop.sh), the updates come along with everything els
 scoop bucket add sweethome https://github.com/clover1417/sweethome; scoop install sweethome/resa
 ```
 
-Windows may warn you that it doesn't know the publisher. That's because I don't pay for a signing certificate, so choose **More info > Run anyway**. The release page has checksums in case you want to compare the file first.
+windows may warn you that it doesn't know the publisher. That's because I don't pay for a signing certificate, so choose **More info > Run anyway**. The release page has checksums in case you want to compare the file first.
 
 ### macOS
 
@@ -115,7 +115,7 @@ Tiếng Việt: [Hướng dẫn sử dụng](docs/usage.vi-VN.md) · [Terminal v
 
 ## What gets past it
 
-- Resa only sees traffic that's sent through its proxy, and some apps just ignore your proxy settings. There's nothing I can do about those.
+- resa only sees traffic that's sent through its proxy, and some apps just ignore your proxy settings. There's nothing I can do about those.
 - HTTPS filtering needs the local root certificate. You can [remove it](docs/build.md#removing-resa) whenever you like.
 - HTTPS to an IP address, apps that pin their certificate and sites with a broken certificate all pass through unfiltered.
 - Rules using `$redirect`, `$replace` or `$csp` are skipped.
@@ -131,14 +131,14 @@ I sent the same requests through four builds with the same 12 lists, and I was h
 
 | Folder | What's in it |
 | --- | --- |
-| [core/](core) | Rust: the proxy, the filter engine and the `resa` terminal app |
-| [matcher/](matcher) | Rust: the URL index the engine matches requests against |
+| [core/](core) | rust: the proxy, the filter engine and the `resa` terminal app |
+| [matcher/](matcher) | rust: the URL index the engine matches requests against |
 | [ui/](ui) | The desktop app, in qt 6 QML and C++ |
-| [internal/](internal), [cmd/](cmd) | Go: the proxy settings, certificate and sign-in code for windows and macOS, and the core inherited from Zen Desktop, kept to check the rust one against |
+| [internal/](internal), [cmd/](cmd) | Go: the proxy settings, certificate and sign-in code for windows and macOS, and the core inherited from zen desktop, kept to check the rust one against |
 | [jslibs/](jslibs) | TypeScript: the scriptlets and extended CSS that run inside filtered pages. The UI doesn't use it |
 
 If you want to change something, start with [CONTRIBUTING.md](CONTRIBUTING.md). After that, the [development guide](docs/development.md) follows one request all the way from the desktop proxy to the rule you see in Activity.
 
-Thanks to Zen Desktop for the inspiration.
+Thanks to zen desktop for the inspiration.
 
 [MIT license](LICENSE) · [Third-party notices](COPYING.md)

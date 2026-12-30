@@ -136,7 +136,7 @@ Choose **Quit Resa** first. Closing the window can leave the tray running. Then,
 resa cleanup
 ```
 
-It puts your proxy settings back, removes the certificate and turns off startup at login. Your lists and rules stay.
+It puts your proxy settings back, removes the certificate and turns off startup at login. Your lists and rules stay. macOS asks for your password one more time here, because it won't let anybody touch a trusted certificate without it.
 
 After that:
 
