@@ -1,0 +1,17 @@
+name: Report a filtering problem
+description: An ad got through or a page broke
+body:
+  - type: input
+    id: site
+    attributes:
+      label: Public page or domain
+      description: Remove account details and query parameters.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What changes when you pause protection?
+      description: Include the browser and matching rule from Activity if available. Keep your request log private.
+    validations:
+      required: true

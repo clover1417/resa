@@ -87,6 +87,11 @@
     "tooltip": "Mở thư mục nhật ký"
   },
   "filterLists": {
+    "trust": "Cấp quyền",
+    "revoke": "Thu hồi quyền",
+    "permission": "Bộ lọc này có thể chạy JavaScript và thêm CSS vào các trang web bạn truy cập. Chỉ cấp quyền nếu bạn tin tưởng nhà phát hành.",
+    "httpNotice": "Bộ lọc %1 dùng HTTP nên Resa đã tắt JavaScript và CSS riêng của bộ lọc này. Các quy tắc chặn vẫn hoạt động.",
+    "https": "Chỉ bộ lọc tải qua HTTPS mới được dùng JavaScript và CSS riêng.",
     "copied": "Đã sao chép",
     "copy": "Sao chép liên kết",
     "delete": "Xóa",
@@ -114,7 +119,7 @@
   "importFilterList": {
     "errorMessage": "Không thể nhập danh sách bộ lọc: {{error}}",
     "import": "Nhập",
-    "successMessage": "Đã nhập danh sách bộ lọc tùy chỉnh thành công"
+    "successMessage": "Đã nhập. Bộ lọc mới chưa được phép dùng JavaScript và CSS riêng."
   },
   "intro": {
     "buttons": {
@@ -239,6 +244,8 @@
     "unsupportedDEGuide": "Tính năng tự động cấu hình proxy hệ thống hiện chỉ được hỗ trợ trên GNOME và KDE.<br />Vui lòng làm theo <guide-link>hướng dẫn này</guide-link> để thiết lập proxy cho từng ứng dụng."
   },
   "qt": {
+    "systemTrust": "Resa chưa xác minh được hệ thống có tin cậy chứng chỉ của Resa hay không. Lưu lượng HTTPS vẫn đi qua mà không được lọc. Bạn có thể cài đặt lại chứng chỉ trong phần Cài đặt.",
+    "unknownTrust": "Resa không lọc HTTPS cho %1 vì chưa xác minh được trình duyệt có tin cậy chứng chỉ hay không.",
     "overview": "Tổng quan",
     "activity": "Hoạt động",
     "filters": "Bộ lọc",
@@ -265,6 +272,7 @@
     "name": "Tên (không bắt buộc)",
     "noLists": "Không có bộ lọc phù hợp",
     "saved": "Resa tự động lưu thay đổi và áp dụng trong khi bảo vệ đang bật.",
+    "managed": "Chỉnh sửa trong tệp resa.conf: %1",
     "about": "Giới thiệu về Resa",
     "certificate": "Chứng chỉ cục bộ",
     "ca": "Resa dùng chứng chỉ gốc cục bộ để lọc HTTPS. Khi khởi động lần đầu, Resa có thể yêu cầu bạn cấp quyền cài đặt chứng chỉ.",

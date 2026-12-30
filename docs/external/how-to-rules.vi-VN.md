@@ -25,6 +25,18 @@ Khi sửa quy tắc của bạn, mở **Hoạt động** để xem tên máy ch�
 
 Nếu khung đã hiện mà video vẫn chưa phát, tìm xem yêu cầu tải tệp JavaScript hoặc video nào còn bị chặn.
 
+## Tắt một quy tắc trong danh sách bộ lọc (Linux)
+
+Nếu một danh sách bộ lọc chặn trình phát trên mọi trang web, hãy sao chép quy tắc đã chặn yêu cầu trong mục **Hoạt động**. Giữ nguyên thứ tự các tùy chọn và thêm `,badfilter` vào cuối dòng. Ví dụ, để tắt `||media.example.org/player.js$script`, thêm dòng sau vào mục **Quy tắc**:
+
+```text
+||media.example.org/player.js$script,badfilter
+```
+
+Nếu quy tắc ban đầu chưa có tùy chọn nào, hãy thêm `$badfilter`. Khi tắt một ngoại lệ, giữ nguyên `@@` ở đầu dòng. Các quy tắc khác vẫn có thể chặn yêu cầu gửi đến máy chủ này. Xóa dòng vừa thêm để áp dụng lại quy tắc ban đầu.
+
+Nếu quy tắc liệt kê nhiều tên miền, bạn có thể tắt quy tắc trên một trong số đó. Ví dụ, khi quy tắc ban đầu có `domain=lesson.example|shop.example`, dòng `||media.example.org/player.js$script,domain=lesson.example,badfilter` vẫn giữ quy tắc chặn trên `shop.example`. Nếu danh sách có tên miền bị loại trừ như `~support.shop.example`, hãy sao chép toàn bộ quy tắc.
+
 ## Chặn máy chủ hoặc trang web
 
 ```text
@@ -38,6 +50,14 @@ Nếu bạn tự nhập địa chỉ vào trình duyệt, hãy dùng `$document`
 ```text
 ||example.org^$document
 ```
+
+## Chặn phản hồi dựa vào trường tiêu đề HTTP (Linux)
+
+```text
+||media.example.org^$script,header=x-source:ad
+```
+
+Resa gửi yêu cầu đến máy chủ. Nếu phản hồi có trường tiêu đề `X-Source: ad`, Resa chặn tệp JavaScript trước khi chuyển đến trình duyệt. Dùng `header=x-source` để chặn bất kể giá trị của trường này hoặc `header=x-source:/^ad-/` để chặn các giá trị bắt đầu bằng `ad-`. Nếu muốn chặn yêu cầu trước khi gửi đến máy chủ, hãy dùng quy tắc theo địa chỉ URL và bỏ tùy chọn `header`.
 
 ## Nội dung hiện lên rồi biến mất
 

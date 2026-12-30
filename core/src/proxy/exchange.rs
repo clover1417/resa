@@ -1,7 +1,7 @@
 //! One request through the filter: decide, forward, and edit the response.
 
 use super::{Body, Reply, Session, body, header, local, reply, rewrite, until};
-use crate::app::App;
+use crate::{app::App, platform};
 use anyhow::{Context, Result, ensure};
 use http_body_util::BodyExt;
 use hyper::{
@@ -17,7 +17,7 @@ use resa_core::{
     page::Additions,
 };
 use serde_json::{Value as V, json};
-use std::error::Error;
+use std::{collections::HashSet, error::Error};
 use tokio_rustls::rustls::Error as TlsError;
 use tokio_util::sync::CancellationToken;
 use url::Url;
@@ -29,6 +29,7 @@ struct Facts {
     source: String,
     kind: u16,
     activated: bool,
+    navigating: bool,
     third: Option<bool>,
 }
 
@@ -38,16 +39,28 @@ impl Facts {
         let referer = header(h, "referer").to_owned();
         let referring = Url::parse(&referer).ok();
         let source = referring.as_ref().and_then(Url::host_str);
+        let mode = header(h, "sec-fetch-mode");
+        let dest = header(h, "sec-fetch-dest");
+        // Chrome omits Fetch Metadata on plain HTTP. A navigation asks for
+        // an HTTPS upgrade as well as HTML, unlike an ordinary HTML fetch.
+        let navigation = mode == "navigate"
+            || (mode.is_empty()
+                && dest.is_empty()
+                && header(h, "upgrade-insecure-requests") == "1"
+                && renders_page(h, url.scheme()));
         let destination = if websocket {
             "websocket"
+        } else if navigation && matches!(dest, "" | "empty") {
+            "document"
         } else {
-            header(h, "sec-fetch-dest")
+            dest
         };
         Self {
             method: parts.method.as_str().to_owned(),
             source: source.or(url.host_str()).unwrap_or_default().to_owned(),
             kind: engine::destination(destination),
             activated: header(h, "sec-fetch-user") == "?1",
+            navigating: navigation,
             third: third_party(header(h, "sec-fetch-site")),
             referer,
         }
@@ -154,6 +167,16 @@ struct Log<'a> {
 }
 
 impl Log<'_> {
+    fn blocked(&self, session: &Session, decision: &Decision) -> Result<Reply> {
+        self.record("block", decision);
+        if self.facts.kind == engine::destination("document")
+            && (self.facts.activated || self.facts.navigating)
+        {
+            return local::block_page(session, self.engine.raw(decision.ids[0]), self.url);
+        }
+        Ok(reply(403, "Blocked by Resa"))
+    }
+
     fn record(&self, kind: &str, decision: &Decision) {
         self.app.record(json!({
             "kind": kind,
@@ -184,7 +207,7 @@ pub async fn run(
     let (client, engine, filter, allowed) = {
         let st = s.app.state();
         let engine = st.engine.clone().context("no engine")?;
-        let filter = st.filters(&process);
+        let filter = st.filters(&process) && !platform::excluded(&st.conf, host);
         (st.client.clone(), engine, filter, st.exceptions.clone())
     };
     if filter && url.path() == local::STYLESHEET {
@@ -204,18 +227,11 @@ pub async fn run(
         url: &url,
     };
     if decision.blocked {
-        log.record("block", &decision);
-        return blocked(
-            &s,
-            &parts.headers,
-            &facts,
-            &url,
-            engine.raw(decision.ids[0]),
-        );
+        return log.blocked(&s, &decision);
     }
     // Only a page load can follow a redirect we invent. Preflights and CORS
     // requests fail on it, so those go upstream with the cleaned URL.
-    if !decision.redirect.is_empty() && page_load(&parts.headers) {
+    if !decision.redirect.is_empty() && (facts.navigating || page_load(&parts.headers)) {
         log.record("redirect", &decision);
         return redirect(&decision.redirect);
     }
@@ -245,14 +261,14 @@ pub async fn run(
         log,
         decision,
         additions,
-        filter,
+        allowed: filter.then_some(&allowed),
     };
     let mut request = client.request(parts.method, target).headers(parts.headers);
     if !hyper::body::Body::is_end_stream(&incoming) {
         request = request.body(reqwest::Body::wrap_stream(incoming.into_data_stream()))
     }
     match client.send(request.build()?, upgrade.is_some()).await {
-        Ok(response) => pending.answer(response, upgrade, s.stop.clone()).await,
+        Ok(response) => pending.answer(response, upgrade, &s).await,
         Err(e) => {
             if filter {
                 pending.log.record("allow", &pending.decision)
@@ -279,7 +295,7 @@ struct Pending<'a> {
     decision: Decision,
     additions: Additions,
     method: Method,
-    filter: bool,
+    allowed: Option<&'a HashSet<String>>,
     modified: bool,
 }
 
@@ -288,30 +304,37 @@ impl Pending<'_> {
         mut self,
         response: reqwest::Response,
         upgrade: Option<OnUpgrade>,
-        stop: CancellationToken,
+        session: &Session,
     ) -> Result<Reply> {
-        let status = response.status();
-        let mut headers = response.headers().clone();
-        strip_hop_by_hop(&mut headers);
-        headers.remove("alt-svc");
-        let found = if self.filter {
+        let found = if let Some(allowed) = self.allowed {
             let query = self.log.facts.query(self.log.url, Some(response.headers()));
-            self.log.engine.decide(&query)
+            self.log.engine.decide_except(&query, allowed)
         } else {
             Decision::default()
         };
+        if found.blocked {
+            return self.log.blocked(session, &found);
+        }
+        let status = response.status();
+        let mut headers = response.headers().clone();
+        strip_hop_by_hop(&mut headers);
+        if self.allowed.is_some() {
+            headers.remove("alt-svc");
+        }
         self.modified |= remove_headers(&mut headers, &found.actions, "removeheader=");
         let content = match upgrade {
             Some(client) if switches_to_websocket(&response) => {
                 mark_websocket(&mut headers);
-                splice(stop, client, response);
+                splice(session.stop.clone(), client, response);
                 body("")
             }
             _ => self.body(response, &mut headers, &found.actions).await?,
         };
-        if self.filter {
+        if self.allowed.is_some() {
             if self.modified {
-                self.decision.ids.extend(found.ids)
+                self.decision.ids.extend(found.ids);
+                self.decision.ids.sort_unstable();
+                self.decision.ids.dedup();
             }
             let kind = if self.modified { "modify" } else { "allow" };
             self.log.record(kind, &self.decision);
@@ -358,14 +381,6 @@ fn splice(stop: CancellationToken, client: OnUpgrade, server: reqwest::Response)
         };
         let _ = tokio::io::copy_bidirectional(&mut TokioIo::new(client), &mut server).await;
     }));
-}
-
-fn blocked(s: &Session, h: &HeaderMap, facts: &Facts, url: &Url, rule: &str) -> Result<Reply> {
-    let document = facts.kind == engine::destination("document");
-    if document && (facts.activated || header(h, "sec-fetch-mode") == "navigate") {
-        return local::block_page(s, rule, url);
-    }
-    Ok(reply(403, "Blocked by Resa"))
 }
 
 fn redirect(to: &str) -> Result<Reply> {

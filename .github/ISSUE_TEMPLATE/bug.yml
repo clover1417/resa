@@ -1,0 +1,16 @@
+name: Report a problem
+description: A crash, installation problem or unexpected behavior
+body:
+  - type: input
+    id: setup
+    attributes:
+      label: Resa version, operating system and desktop
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do, and what happened instead?
+      description: Remove private details. Never attach a profile, certificate or key.
+    validations:
+      required: true

@@ -2,6 +2,7 @@
 #include "desktop.h"
 #include "statusnotifier.h"
 #include <memory>
+#include <cstdio>
 #include <QApplication>
 #include <QDeadlineTimer>
 #include <QLocalServer>
@@ -15,6 +16,10 @@
 #include <QThread>
 
 int main(int argc, char **argv) {
+    if (argc == 2 && QByteArrayView(argv[1]) == "--version") {
+        std::puts("Resa " RESA_VERSION);
+        return 0;
+    }
     const bool window = argc == 3 && QByteArrayView(argv[1]) == "--window";
     const bool nativeTray = !window && hasStatusNotifierHost();
     std::unique_ptr<QCoreApplication> application;
@@ -28,6 +33,7 @@ int main(int argc, char **argv) {
     }
     auto &app = *application;
     app.setApplicationName("resa");
+    app.setApplicationVersion(RESA_VERSION);
     app.setOrganizationName("clover1417");
     const auto channels = endpoints();
     const bool start = app.arguments().contains("--start") || app.arguments().contains("-start");

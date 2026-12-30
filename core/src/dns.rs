@@ -22,6 +22,13 @@ struct Answers {
     system_until: Option<Instant>,
 }
 
+impl Answers {
+    fn fallback(&self) -> bool {
+        self.system_until
+            .is_some_and(|until| until > Instant::now())
+    }
+}
+
 #[derive(Clone)]
 struct Resolver {
     client: Client,
@@ -102,6 +109,7 @@ impl Resolve for Resolver {
         Box::pin(async move {
             let host = name.as_str();
             if !host.contains('.')
+                || crate::platform::system_dns(host)
                 || host.ends_with(".local")
                 || r.system.iter().any(|s| hosts::is_within(host, s))
             {
@@ -111,10 +119,7 @@ impl Resolve for Resolver {
                 let answers = r.answers.lock().unwrap();
                 let now = Instant::now();
                 let cached = answers.cache.get(host).filter(|(until, _)| *until > now);
-                (
-                    cached.map(|(_, ips)| ips.clone()),
-                    answers.system_until.is_some_and(|until| until > now),
-                )
+                (cached.map(|(_, ips)| ips.clone()), answers.fallback())
             };
             if let Some(ips) = cached {
                 return Ok(Box::new(ips.into_iter()) as Addrs);
@@ -161,21 +166,33 @@ pub struct Clients {
     normal: Client,
     small_records: Client,
     websocket: Client,
+    resolver: Option<Arc<Resolver>>,
 }
 
 pub fn client(dns: &Value) -> Result<Arc<Clients>> {
+    let resolver = resolver(dns)?;
+    let build = || {
+        let builder = builder();
+        match &resolver {
+            Some(r) => builder.dns_resolver(r.clone()),
+            None => builder,
+        }
+    };
     Ok(Arc::new(Clients {
-        normal: build(dns)?
-            .connect_timeout(Duration::from_secs(3))
-            .build()?,
-        small_records: build(dns)?
-            .use_preconfigured_tls(small_records()?)
-            .build()?,
-        websocket: build(dns)?.http1_only().build()?,
+        normal: build().connect_timeout(Duration::from_secs(3)).build()?,
+        small_records: build().use_preconfigured_tls(small_records()?).build()?,
+        websocket: build().http1_only().build()?,
+        resolver,
     }))
 }
 
 impl Clients {
+    pub fn fallback(&self) -> bool {
+        self.resolver
+            .as_ref()
+            .is_some_and(|r| r.answers.lock().unwrap().fallback())
+    }
+
     pub async fn send(
         &self,
         req: reqwest::Request,
@@ -205,7 +222,14 @@ impl Clients {
     }
 }
 
-fn build(dns: &Value) -> Result<reqwest::ClientBuilder> {
+fn builder() -> reqwest::ClientBuilder {
+    Client::builder()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .connect_timeout(Duration::from_secs(12))
+}
+
+fn resolver(dns: &Value) -> Result<Option<Arc<Resolver>>> {
     let (endpoint, addr) = match dns["server"].as_str().unwrap_or_default() {
         "quad9" => ("https://dns.quad9.net/dns-query", "9.9.9.9:443"),
         "quad9ecs" => ("https://dns11.quad9.net/dns-query", "9.9.9.11:443"),
@@ -215,31 +239,25 @@ fn build(dns: &Value) -> Result<reqwest::ClientBuilder> {
         "custom" => (dns["customURL"].as_str().unwrap_or(""), ""),
         _ => ("", ""),
     };
-    let builder = || {
-        Client::builder()
-            .no_proxy()
-            .redirect(reqwest::redirect::Policy::none())
-            .connect_timeout(Duration::from_secs(12))
-    };
-    let mut out = builder();
-    if !endpoint.is_empty() {
-        let mut doh = builder().https_only(true).timeout(Duration::from_secs(7));
-        if !addr.is_empty() {
-            doh = doh.resolve(
-                url::Url::parse(endpoint)?.host_str().unwrap(),
-                addr.parse()?,
-            )
-        }
-        out = out.dns_resolver(Arc::new(Resolver {
-            client: doh.build()?,
-            url: endpoint.into(),
-            system: config::strings(&dns["systemDomains"])
-                .map(String::from)
-                .collect(),
-            answers: Arc::default(),
-        }))
+    if endpoint.is_empty() {
+        return Ok(None);
     }
-    Ok(out)
+    // Leave time for the system lookup inside the normal client's three-second connect timeout.
+    let mut doh = builder().https_only(true).timeout(Duration::from_secs(2));
+    if !addr.is_empty() {
+        doh = doh.resolve(
+            url::Url::parse(endpoint)?.host_str().unwrap(),
+            addr.parse()?,
+        )
+    }
+    Ok(Some(Arc::new(Resolver {
+        client: doh.build()?,
+        url: endpoint.into(),
+        system: config::strings(&dns["systemDomains"])
+            .map(String::from)
+            .collect(),
+        answers: Arc::default(),
+    })))
 }
 
 fn small_records() -> Result<tokio_rustls::rustls::ClientConfig> {

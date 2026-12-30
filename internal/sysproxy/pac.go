@@ -4,6 +4,7 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/json"
+	"strings"
 	"text/template"
 
 	"github.com/clover1417/resa/internal/constants"
@@ -17,12 +18,14 @@ var (
 	// doomed dial.
 	pacTemplate = template.Must(
 		template.New("pac").Parse(`function FindProxyForURL(url, host) {
+	host = host.toLowerCase().replace(/\.+$/, '');
 	if (host == "{{.LocalEndpointHost}}") {
 		return "PROXY 127.0.0.1:{{.ProxyPort}}";
 	}
 	var excludedHosts = {{.ExcludedHosts}};
 	for (var i = 0; i < excludedHosts.length; i++) {
-		if (dnsDomainIs(host, excludedHosts[i])) {
+		var domain = excludedHosts[i];
+		if (host == domain || dnsDomainIs(host, '.' + domain)) {
 			return "DIRECT";
 		}
 	}
@@ -70,7 +73,12 @@ func buildExcludedHosts(userConfiguredExcludedHosts []string) []string {
 
 	processList(commonExcludedHosts)
 	processList(platformSpecificExcludedHosts)
-	excludedHosts = append(excludedHosts, userConfiguredExcludedHosts...)
+	for _, host := range userConfiguredExcludedHosts {
+		domain := strings.Trim(strings.TrimPrefix(strings.TrimSpace(host), "*."), ".")
+		if domain != "" {
+			excludedHosts = append(excludedHosts, strings.ToLower(domain))
+		}
+	}
 
 	return excludedHosts
 }

@@ -1,20 +1,25 @@
+// Terminal-only installs start the core directly from the Windows Run key.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 mod app;
 mod dns;
 mod lists;
 mod platform;
 mod proxy;
 
-use anyhow::{Result, ensure};
+use anyhow::Result;
+#[cfg(unix)]
+use anyhow::ensure;
 use app::App;
 use resa_core::config;
+use resa_core::system;
 use serde_json::{Value, json};
-use std::{
-    fs,
-    os::unix::fs::{MetadataExt, PermissionsExt},
-    sync::Arc,
-};
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
+use std::{fs, sync::Arc};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+#[cfg(unix)]
 use tokio::{
-    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
     net::{UnixListener, UnixStream},
     signal::unix::{SignalKind, signal},
 };
@@ -58,12 +63,11 @@ fn respond(app: &Arc<App>, line: &str) -> Option<(Value, bool)> {
     Some((response, method == "Quit"))
 }
 
-async fn serve(socket: UnixStream, app: Arc<App>) -> Result<()> {
-    ensure!(
-        socket.peer_cred()?.uid() == fs::metadata(config::socket()?)?.uid(),
-        "different user"
-    );
-    let (rx, mut tx) = socket.into_split();
+async fn serve(
+    socket: impl tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin,
+    app: Arc<App>,
+) -> Result<()> {
+    let (rx, mut tx) = tokio::io::split(socket);
     let mut events = app.tx.subscribe();
     let mut lines = BufReader::new(rx).lines();
     loop {
@@ -105,13 +109,11 @@ async fn main() -> Result<()> {
     let result = run().await;
     if let Err(e) = &result {
         use std::io::Write;
-        use std::os::unix::fs::OpenOptionsExt;
         let logs = config::data().join("logs");
         if fs::create_dir_all(&logs).is_ok()
-            && let Ok(mut log) = fs::OpenOptions::new()
+            && let Ok(mut log) = system::private_file()
                 .create(true)
                 .append(true)
-                .mode(0o600)
                 .open(logs.join("application.log"))
         {
             let _ = writeln!(log, "{} {e:#}", time::OffsetDateTime::now_utc());
@@ -124,35 +126,67 @@ async fn run() -> Result<()> {
     tokio_rustls::rustls::crypto::aws_lc_rs::default_provider()
         .install_default()
         .map_err(|_| anyhow::anyhow!("TLS provider already installed"))?;
-    let path = config::socket()?;
-    let lock = fs::OpenOptions::new()
+    let lock_path = system::lock_path()?;
+    fs::create_dir_all(lock_path.parent().unwrap())?;
+    let lock = system::private_file()
         .create(true)
         .write(true)
         .truncate(false)
-        .open(path.with_extension("lock"))?;
-    lock.try_lock()?;
+        .open(lock_path)?;
+    let cleanup = std::env::args().any(|s| s == "--cleanup");
+    if cleanup {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while let Err(err) = lock.try_lock() {
+            if std::time::Instant::now() >= deadline {
+                return Err(err.into());
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+    } else {
+        lock.try_lock()?;
+    }
+    #[cfg(unix)]
+    {
+        let path = config::socket()?;
+        if path.exists() {
+            ensure!(
+                UnixStream::connect(&path).await.is_err(),
+                "core already running"
+            );
+        }
+    }
+    platform::restore()?;
     let app = App::new()?;
-    if std::env::args().any(|s| s == "--uninstall-ca") {
+    if cleanup {
+        system::autostart(false)?;
+    }
+    if cleanup || std::env::args().any(|s| s == "--uninstall-ca") {
         app.call("UninstallCA", &Value::Null)?;
         return Ok(());
     }
+    listen(app).await
+}
+
+fn start(app: &Arc<App>) -> Result<()> {
+    if std::env::args().any(|s| s == "--start") {
+        app.call("StartProxy", &Value::Null)?;
+    }
+    tokio::spawn(app.clone().watch());
+    Ok(())
+}
+
+#[cfg(unix)]
+async fn listen(app: Arc<App>) -> Result<()> {
+    let path = config::socket()?;
     if path.exists() {
-        ensure!(
-            UnixStream::connect(&path).await.is_err(),
-            "core already running"
-        );
         fs::remove_file(&path)?;
     }
-    platform::restore()?;
     let listener = UnixListener::bind(&path)?;
     fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
     let mut term = signal(SignalKind::terminate())?;
     let mut hup = signal(SignalKind::hangup())?;
     let mut interrupt = signal(SignalKind::interrupt())?;
-    if std::env::args().any(|s| s == "--start") {
-        app.call("StartProxy", &Value::Null)?;
-    }
-    tokio::spawn(app.clone().watch());
+    start(&app)?;
     loop {
         tokio::select! {
             _ = term.recv() => break,
@@ -161,7 +195,9 @@ async fn run() -> Result<()> {
             _ = app.quit.cancelled() => break,
             incoming = listener.accept() => match incoming {
                 Ok((socket, _)) => {
-                    tokio::spawn(serve(socket, app.clone()));
+                    if socket.peer_cred().is_ok_and(|cred|cred.uid()==unsafe {libc::geteuid()}) {
+                        tokio::spawn(serve(socket, app.clone()));
+                    }
                 }
                 Err(_) => tokio::time::sleep(std::time::Duration::from_millis(100)).await,
             },
@@ -171,4 +207,23 @@ async fn run() -> Result<()> {
     drop(listener);
     fs::remove_file(path)?;
     stop
+}
+
+#[cfg(windows)]
+async fn listen(app: Arc<App>) -> Result<()> {
+    let mut pipe = system::pipe(true)?;
+    start(&app)?;
+    let result = loop {
+        tokio::select! {
+            _=app.quit.cancelled()=>break Ok(()),
+            Ok(())=tokio::signal::ctrl_c()=>break Ok(()),
+            result=pipe.connect()=>{
+                if let Err(err)=result { break Err(err.into()); }
+                let next=match system::pipe(false) { Ok(p)=>p, Err(err)=>break Err(err) };
+                tokio::spawn(serve(pipe,app.clone()));
+                pipe=next;
+            }
+        }
+    };
+    app.stop().and(result)
 }

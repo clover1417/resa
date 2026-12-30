@@ -19,7 +19,12 @@ import (
 func main() {
 	start := flag.Bool("start", false, "Start filtering immediately")
 	uninstall := flag.Bool("uninstall-ca", false, "Remove Resa's certificate and exit")
+	version := flag.Bool("version", false, "Print the version")
 	flag.Parse()
+	if *version {
+		fmt.Println("Resa", config.Version)
+		return
+	}
 	if err := run(*start, *uninstall); err != nil {
 		log.Print(err)
 		fmt.Fprintln(os.Stderr, err)

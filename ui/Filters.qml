@@ -8,10 +8,15 @@ ColumnLayout {
     objectName: "filters"
     spacing: 12
     property var selected: ({})
+    readonly property bool managed: win.managed("lists")
     function openAdd() {
         add.open();
     }
     readonly property var order: ["custom", "general", "ads", "privacy", "malware", "digitalWellbeing", "regional"]
+    Note {
+        visible: lists.managed
+        text: win.managedHint(["lists"])
+    }
     RowLayout {
         Layout.fillWidth: true
         Field {
@@ -23,6 +28,7 @@ ColumnLayout {
         }
         Btn {
             objectName: "newList"
+            enabled: !lists.managed
             text: win.t("qt.add")
             symbol: "plus"
             onClicked: add.open()
@@ -35,6 +41,7 @@ ColumnLayout {
                 id: files
                 y: parent.height
                 MenuItem {
+                    enabled: !lists.managed
                     text: win.t("importFilterList.import")
                     onTriggered: load.open()
                 }
@@ -63,6 +70,7 @@ ColumnLayout {
             id: listRow
             required property int index
             required property var record
+            readonly property bool secure: /^https:\/\//i.test(record.url)
             width: ListView.view.width - 14
             spacing: 6
             RowLayout {
@@ -85,6 +93,7 @@ ColumnLayout {
                 RowLayout {
                     Toggle {
                         objectName: "toggleList"
+                        enabled: !lists.managed
                         Accessible.name: listRow.record.name
                         checked: listRow.record.enabled
                         onClicked: core.call("ToggleFilterList", {
@@ -100,8 +109,28 @@ ColumnLayout {
                             font.weight: Font.Medium
                         }
                         Note {
-                            text: core.host(listRow.record.url) + (listRow.record.trusted ? "   ·   " + win.t("filterLists.trusted") : "")
+                            text: core.host(listRow.record.url) + (listRow.secure && listRow.record.trusted ? "   ·   " + win.t("filterLists.trusted") : "")
                             font.pixelSize: 12
+                        }
+                        Note {
+                            visible: listRow.record.type === "custom" && !listRow.secure
+                            text: win.t("filterLists.https")
+                            font.pixelSize: 12
+                        }
+                    }
+                    Btn {
+                        objectName: "listTrust"
+                        ghost: true
+                        visible: listRow.record.type === "custom"
+                        enabled: !lists.managed && (!!listRow.record.trusted || listRow.secure)
+                        text: win.t(listRow.record.trusted ? "filterLists.revoke" : "filterLists.trust")
+                        onClicked: {
+                            if (listRow.record.trusted) {
+                                core.call("SetFilterListTrust", {url: listRow.record.url, trusted: false});
+                            } else {
+                                review.address = listRow.record.url;
+                                review.open();
+                            }
                         }
                     }
                     Btn {
@@ -131,8 +160,54 @@ ColumnLayout {
             onTriggered: Qt.openUrlExternally(lists.selected.url)
         }
         MenuItem {
+            enabled: !lists.managed
             text: win.t("filterLists.delete")
             onTriggered: remove.open()
+        }
+    }
+    Dialog {
+        id: review
+        property string address
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(480, win.width - 40)
+        modal: true
+        title: win.t("filterLists.trust")
+        contentItem: ColumnLayout {
+            spacing: 10
+            Note {
+                text: win.t("filterLists.permission")
+            }
+            ScrollView {
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(140, addressLabel.implicitHeight)
+                contentWidth: availableWidth
+                clip: true
+                Note {
+                    id: addressLabel
+                    objectName: "reviewAddress"
+                    width: parent.width
+                    color: win.ink
+                    text: review.address
+                }
+            }
+        }
+        footer: DialogButtonBox {
+            Btn {
+                objectName: "cancelTrust"
+                text: win.t("settings.caKeyStorage.cancel")
+                onClicked: review.reject()
+            }
+            Btn {
+                objectName: "confirmTrust"
+                primary: true
+                enabled: !lists.managed
+                text: win.t("filterLists.trust")
+                onClicked: {
+                    core.call("SetFilterListTrust", {url: review.address, trusted: true});
+                    review.accept();
+                }
+            }
         }
     }
     Dialog {
@@ -159,10 +234,12 @@ ColumnLayout {
         modal: true
         title: win.t("createFilterList.addList")
         onOpened: urlInput.forceActiveFocus()
+        onClosed: trust.checked = false
         contentItem: ColumnLayout {
             spacing: 10
             TextField {
                 id: urlInput
+                onTextChanged: trust.checked = false
                 objectName: "listUrl"
                 Layout.fillWidth: true
                 placeholderText: "https://example.org/list.txt"
@@ -170,28 +247,32 @@ ColumnLayout {
             }
             TextField {
                 id: name
+                Accessible.name: placeholderText
                 Layout.fillWidth: true
                 placeholderText: win.t("qt.name")
             }
             Check {
                 id: trust
+                objectName: "newListTrust"
+                enabled: /^https:\/\//i.test(urlInput.text.trim())
+                onEnabledChanged: if (!enabled) checked = false
                 text: win.t("filterLists.trusted")
             }
             Note {
-                text: win.t("createFilterList.trustedListsWarning").replace(/<[^>]*>/g, "")
+                text: win.t(trust.enabled ? "filterLists.permission" : "filterLists.https")
             }
         }
         footer: DialogButtonBox {
             Btn {
                 primary: true
                 objectName: "submitList"
-                enabled: /^https?:\/\/[^\s/]+/i.test(urlInput.text)
+                enabled: !lists.managed && /^https?:\/\/[^\s/]+/i.test(urlInput.text.trim())
                 text: win.t("qt.add")
                 onClicked: {
                     win.set("AddFilterList", {
                         name: name.text.trim(),
                         url: urlInput.text.trim(),
-                        trusted: trust.checked
+                        trusted: trust.enabled && trust.checked
                     });
                     urlInput.clear();
                     name.clear();

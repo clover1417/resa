@@ -1,5 +1,5 @@
 use crate::page;
-use hyper::HeaderMap;
+use hyper::{HeaderMap, header::HeaderName};
 use regex::{Regex, RegexSet};
 use resa_matcher::Index;
 use serde_json::{Value, json};
@@ -65,9 +65,14 @@ fn regexp(s: &str) -> Option<Result<Regex, regex::Error>> {
     Some(Regex::new(&pattern))
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct Domains {
-    inverted: bool,
+    included: HostSet,
+    excluded: Option<Box<HostSet>>,
+}
+
+#[derive(Default, Clone)]
+struct HostSet {
     hosts: HashSet<String>,
     labels: Vec<String>,
     regexes: Vec<Regex>,
@@ -75,31 +80,35 @@ struct Domains {
 
 impl Domains {
     fn parse(s: &str) -> Option<Self> {
-        let mut d = Self {
-            inverted: s.starts_with('~'),
-            ..Default::default()
-        };
+        if s.is_empty() || s.ends_with('|') {
+            return None;
+        }
+        let mut d = Self::default();
         let mut left = s;
         while !left.is_empty() {
-            if left.starts_with('~') != d.inverted {
-                return None;
-            }
-            left = left.trim_start_matches('~');
+            let set = if let Some(rest) = left.strip_prefix('~') {
+                left = rest;
+                d.excluded.get_or_insert_default().as_mut()
+            } else {
+                &mut d.included
+            };
             let split = if left.starts_with('/') {
                 left.find("/|").map(|i| i + 1)
             } else {
                 left.find('|')
             };
             let val = &left[..split.unwrap_or(left.len())];
-            if val.is_empty() {
+            if val.is_empty() || val.starts_with('~') || val == ".*" {
                 return None;
             }
             if let Some(r) = regexp(val) {
-                d.regexes.push(r.ok()?)
+                set.regexes.push(r.ok()?)
+            } else if val.starts_with('/') {
+                return None;
             } else if let Some(v) = val.strip_suffix(".*") {
-                d.labels.push(v.into())
+                set.labels.push(v.to_ascii_lowercase())
             } else {
-                d.hosts.insert(val.into());
+                set.hosts.insert(val.to_ascii_lowercase());
             }
             left = split.map_or("", |i| &left[i + 1..]);
         }
@@ -107,10 +116,21 @@ impl Domains {
     }
 
     fn matches(&self, host: &str) -> bool {
+        (self.included.is_empty() || self.included.matches(host))
+            && !self.excluded.as_ref().is_some_and(|s| s.matches(host))
+    }
+}
+
+impl HostSet {
+    fn is_empty(&self) -> bool {
+        self.hosts.is_empty() && self.labels.is_empty() && self.regexes.is_empty()
+    }
+
+    fn matches(&self, host: &str) -> bool {
         let mut suffix = host;
         loop {
             if self.hosts.contains(suffix) {
-                return !self.inverted;
+                return true;
             }
             match suffix.split_once('.') {
                 Some((_, rest)) => suffix = rest,
@@ -118,14 +138,14 @@ impl Domains {
             }
         }
         let label = !self.labels.is_empty()
-            && psl::domain_str(host)
-                .and_then(|h| h.split('.').next())
-                .is_some_and(|l| self.labels.iter().any(|v| v == l));
-        (label || self.regexes.iter().any(|r| r.is_match(host))) != self.inverted
+            && psl::suffix_str(host)
+                .and_then(|tld| host.strip_suffix(tld)?.strip_suffix('.'))
+                .is_some_and(|name| self.labels.iter().any(|v| crate::hosts::is_within(name, v)));
+        label || self.regexes.iter().any(|r| r.is_match(host))
     }
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct Options {
     types: u16,
     nav: bool,
@@ -137,9 +157,10 @@ struct Options {
     method: Option<(bool, Vec<String>)>,
     remove: Vec<Removal>,
     actions: Vec<String>,
-    header: Option<(String, String, Option<Regex>)>,
+    header: Option<(HeaderName, String, Option<Regex>)>,
 }
 
+#[derive(Clone)]
 struct Removal {
     raw: String,
     negate: bool,
@@ -174,22 +195,25 @@ fn parts(line: &str) -> (&str, &str) {
     line.split_once('$').unwrap_or((line, ""))
 }
 
+fn modifiers(s: &str) -> impl Iterator<Item = &str> {
+    let mut start = 0;
+    s.match_indices(',')
+        .map(|(i, _)| i)
+        .filter(|&i| s[..i].bytes().rev().take_while(|b| *b == b'\\').count() % 2 == 0)
+        .chain(std::iter::once(s.len()))
+        .map(move |end| {
+            let m = &s[start..end];
+            start = end + 1;
+            m
+        })
+}
+
 impl Options {
     fn parse(s: &str) -> Option<Self> {
         let mut o = Self::default();
         let (mut exclude, mut all) = (0, false);
-        let mut start = 0;
-        for end in s
-            .match_indices(',')
-            .map(|(i, _)| i)
-            .chain(std::iter::once(s.len()))
-        {
-            if end < s.len() && s[..end].bytes().rev().take_while(|b| *b == b'\\').count() % 2 != 0
-            {
-                continue;
-            }
-            let m = s[start..end].replace("\\,", ",");
-            start = end + 1;
+        for m in modifiers(s) {
+            let m = m.replace("\\,", ",");
             if m.is_empty() {
                 return None;
             }
@@ -213,6 +237,8 @@ impl Options {
                     o.nav = true
                 }
                 "important" => o.important = true,
+                // The URL indexes already compare exact bytes.
+                "match-case" if m == "match-case" => {}
                 "third-party" | "~third-party" => o.third = Some(!name.starts_with('~')),
                 "domain" => o.domain = Some(Domains::parse(v)?),
                 "method" => {
@@ -240,7 +266,10 @@ impl Options {
                 }
                 "header" => {
                     let (key, val) = v.split_once(':').unwrap_or((v, ""));
-                    o.header = Some((key.into(), val.into(), regexp(val).transpose().ok()?))
+                    let key = HeaderName::from_bytes(key.as_bytes()).ok()?;
+                    let value = val.replace("\\$", "$");
+                    let expression = regexp(&value).transpose().ok()?;
+                    o.header = Some((key, value, expression))
                 }
                 "removeheader" if !v.is_empty() => {
                     let name = v.strip_prefix("request:").unwrap_or(v).to_ascii_lowercase();
@@ -307,14 +336,16 @@ impl Options {
             return false;
         }
         if let Some((key, val, re)) = &self.header {
-            let Some(v) = q
-                .response
-                .and_then(|h| h.get(key))
-                .and_then(|v| v.to_str().ok())
-            else {
+            let Some(headers) = q.response else {
                 return false;
             };
-            if !val.is_empty() && !re.as_ref().map_or(v == val, |r| r.is_match(v)) {
+            if !headers.get_all(key).iter().any(|v| {
+                val.is_empty()
+                    || re.as_ref().map_or_else(
+                        || v.as_bytes() == val.as_bytes(),
+                        |r| v.to_str().is_ok_and(|s| r.is_match(s)),
+                    )
+            }) {
                 return false;
             }
         }
@@ -327,7 +358,7 @@ impl Options {
             && self
                 .remove
                 .iter()
-                .all(|a| r.remove.iter().any(|b| b.raw == a.raw))
+                .all(|a| r.remove.iter().any(|b| a.raw.is_empty() || b.raw == a.raw))
     }
 }
 
@@ -356,6 +387,81 @@ struct Row {
     list: u32,
 }
 
+/// A disabled rule may occur before or after its $badfilter, in any list.
+/// Resolve both before assigning IDs to the immutable indexes.
+#[derive(Default)]
+struct BadFilters {
+    exact: HashSet<String>,
+    scoped: HashMap<String, HostSet>,
+}
+
+fn without_modifier<'a>(line: &'a str, name: &str) -> Option<(String, &'a str)> {
+    let (_, mods) = parts(line.strip_prefix("@@").unwrap_or(line));
+    if mods.is_empty() {
+        return None;
+    }
+    let mut target = line[..line.len() - mods.len() - 1].to_owned();
+    let mut separator = '$';
+    let mut removed = None;
+    for m in modifiers(mods) {
+        if m.is_empty() {
+            return None;
+        }
+        if m.split('=').next() == Some(name) {
+            if removed.replace(m).is_some() {
+                return None;
+            }
+        } else {
+            target.push(separator);
+            target.push_str(m);
+            separator = ',';
+        }
+    }
+    Some((target, removed?))
+}
+
+impl BadFilters {
+    fn add(&mut self, target: String) {
+        if let Some((key, modifier)) = without_modifier(&target, "domain")
+            && let Some(value) = modifier.strip_prefix("domain=")
+            && let Some(domains) = Domains::parse(&value.replace("\\,", ","))
+            && domains.excluded.is_none()
+        {
+            let set = self.scoped.entry(key).or_default();
+            set.hosts.extend(domains.included.hosts);
+            set.labels.extend(domains.included.labels);
+            set.regexes.extend(domains.included.regexes);
+        }
+        self.exact.insert(target);
+    }
+
+    fn apply(self, engine: &mut Engine) {
+        if self.exact.is_empty() {
+            return;
+        }
+        engine.rows.retain_mut(|row| {
+            let line = engine.index.line(row.off, row.n);
+            if self.exact.contains(line) {
+                return false;
+            }
+            let opts = &engine.options[row.mods as usize];
+            if !self.scoped.is_empty()
+                && let Some(domain) = &opts.domain
+                && domain.excluded.is_none()
+                && let Some((key, _)) = without_modifier(line, "domain")
+                && let Some(excluded) = self.scoped.get(&key)
+            {
+                // Other patterns can share the original options.
+                let mut opts = opts.clone();
+                opts.domain.as_mut().unwrap().excluded = Some(Box::new(excluded.clone()));
+                row.mods = engine.options.len() as u32;
+                engine.options.push(opts);
+            }
+            true
+        });
+    }
+}
+
 #[derive(Default)]
 pub struct Engine {
     index: Index,
@@ -374,8 +480,7 @@ pub struct Builder {
     engine: Engine,
     trusted: Vec<bool>,
     options: HashMap<String, Option<u32>>,
-    regex: Vec<(String, u32)>,
-    params: Vec<(String, u32)>,
+    disabled: BadFilters,
     seen: HashSet<u64>,
 }
 
@@ -443,6 +548,12 @@ impl Builder {
     fn rule(&mut self, line: &str, list: u32) -> bool {
         let ex = line.starts_with("@@");
         let (pat, mods) = parts(line.strip_prefix("@@").unwrap_or(line));
+        if mods.contains("badfilter")
+            && let Some((target, "badfilter")) = without_modifier(line, "badfilter")
+        {
+            self.disabled.add(target);
+            return true;
+        }
         let e = &mut self.engine;
         if e.options.is_empty() {
             e.options.push(Options::default())
@@ -468,34 +579,12 @@ impl Builder {
         if !ex && e.options[opt as usize].page != 0 {
             return false;
         }
-        let id = e.rows.len() as u32;
-        let off = e.index.store(line);
-        if pat.trim_matches('*').is_empty() {
-            let o = &e.options[opt as usize];
-            if !ex
-                && let [m] = o.remove.as_slice()
-                && o.actions.is_empty()
-                && !m.negate
-                && !m.key.is_empty()
-            {
-                if let Some(r) = &m.re {
-                    self.params.push((r.to_string(), id))
-                } else {
-                    e.keyed.entry(m.key.clone()).or_default().push(id)
-                }
-            } else {
-                e.generic.push(id)
-            }
-        } else if pat.len() > 1 && pat.starts_with('/') && pat.ends_with('/') {
-            let r = &pat[1..pat.len() - 1];
-            if r.is_empty() || Regex::new(r).is_err() {
-                return false;
-            }
-            self.regex.push((r.into(), id))
-        } else {
-            e.index
-                .add(off + if ex { 2 } else { 0 }, pat.len() as u32, id)
+        if let Some(r) = pat.strip_prefix('/').and_then(|p| p.strip_suffix('/'))
+            && (r.is_empty() || Regex::new(r).is_err())
+        {
+            return false;
         }
+        let off = e.index.store(line);
         e.rows.push(Row {
             off,
             n: line.len() as u32,
@@ -509,10 +598,39 @@ impl Builder {
         drop(self.seen);
         drop(self.options);
         let e = &mut self.engine;
+        self.disabled.apply(e);
         e.rows.shrink_to_fit();
+        let mut regex = vec![];
+        let mut params = vec![];
+        for (id, row) in e.rows.iter().enumerate() {
+            let id = id as u32;
+            let skip = if e.exception(id) { 2 } else { 0 };
+            let (pat, _) = parts(&e.raw(id)[skip..]);
+            if pat.trim_matches('*').is_empty() {
+                let o = e.opt(id);
+                if skip == 0
+                    && let [m] = o.remove.as_slice()
+                    && o.actions.is_empty()
+                    && !m.negate
+                    && !m.key.is_empty()
+                {
+                    if let Some(r) = &m.re {
+                        params.push((r.to_string(), id))
+                    } else {
+                        e.keyed.entry(m.key.clone()).or_default().push(id)
+                    }
+                } else {
+                    e.generic.push(id)
+                }
+            } else if let Some(r) = pat.strip_prefix('/').and_then(|p| p.strip_suffix('/')) {
+                regex.push((r.into(), id))
+            } else {
+                e.index.add(row.off + skip as u32, pat.len() as u32, id)
+            }
+        }
         e.index.freeze();
-        e.expressions = Expressions::compile(self.regex);
-        e.params = sets(self.params);
+        e.expressions = Expressions::compile(regex);
+        e.params = sets(params);
         self.engine
     }
 }
@@ -524,6 +642,10 @@ impl Engine {
 
     fn exception(&self, id: u32) -> bool {
         self.rows[id as usize].list >> 31 != 0
+    }
+
+    pub fn network_rule_count(&self) -> usize {
+        self.rows.len()
     }
 
     pub fn raw(&self, id: u32) -> &str {
@@ -583,8 +705,11 @@ impl Engine {
         self.decide_except(q, &HashSet::new())
     }
 
-    fn param_candidates(&self, pairs: &[(Cow<'_, str>, Cow<'_, str>)], out: &mut Vec<u32>) {
-        for (k, v) in pairs {
+    fn param_candidates(&self, pairs: &[Parameter<'_>], out: &mut Vec<u32>) {
+        for Parameter {
+            key: k, value: v, ..
+        } in pairs
+        {
             if let Some(bucket) = self.keyed.get(k.as_ref()) {
                 out.extend_from_slice(bucket)
             }
@@ -609,7 +734,7 @@ impl Engine {
             }
             if !exception
                 && o.actions.is_empty()
-                && (q.response.is_some() || !query && !o.remove.is_empty())
+                && (q.response.is_some() && o.header.is_none() || !query && !o.remove.is_empty())
             {
                 return false;
             }
@@ -626,12 +751,14 @@ impl Engine {
         exceptions
     }
 
-    /// Like `decide`, skipping the blocking rules whose patterns are in `allowed`.
-    pub fn decide_except(&self, q: &Request<'_>, allowed_patterns: &HashSet<String>) -> Decision {
+    /// Skip the exact rules temporarily allowed from a block page.
+    pub fn decide_except(&self, q: &Request<'_>, allowed: &HashSet<String>) -> Decision {
         let url = normalized(q.url);
-        let query = url.split_once('?').map_or("", |(_, v)| v);
-        let mut pairs: Vec<_> = if q.response.is_none() {
-            form::parse(query.as_bytes()).collect()
+        let query = url
+            .split_once('?')
+            .map_or("", |(_, v)| v.split('#').next().unwrap());
+        let mut pairs: Vec<_> = if q.response.is_none() && !query.is_empty() {
+            query.split('&').map(Parameter::parse).collect()
         } else {
             Vec::new()
         };
@@ -648,10 +775,7 @@ impl Engine {
             }
             if o.remove.is_empty() && o.actions.is_empty() {
                 let spares_navigation = q.kind == DOCUMENT && q.activated && !o.nav;
-                let pattern = || self.raw(id).split('$').next().unwrap();
-                if spares_navigation
-                    || !allowed_patterns.is_empty() && allowed_patterns.contains(pattern())
-                {
+                if spares_navigation || allowed.contains(self.raw(id)) {
                     continue;
                 }
                 return Decision {
@@ -666,7 +790,7 @@ impl Engine {
             }
             if !o.remove.is_empty() && !pairs.is_empty() {
                 let n = pairs.len();
-                pairs.retain(|(k, v)| !o.remove.iter().any(|m| m.removes(k, v)));
+                pairs.retain(|p| !o.remove.iter().any(|m| m.removes(&p.key, &p.value)));
                 if n != pairs.len() {
                     changed = true;
                     out.ids.push(id)
@@ -730,18 +854,31 @@ fn canonical_path(path: &str) -> String {
     out
 }
 
-fn with_query(url: &str, pairs: &[(Cow<'_, str>, Cow<'_, str>)]) -> String {
-    let mut out = url.split('?').next().unwrap().to_owned();
-    if pairs.is_empty() {
-        return out;
+/// Match decoded values, but leave surviving fields byte-for-byte intact.
+struct Parameter<'a> {
+    raw: &'a str,
+    key: Cow<'a, str>,
+    value: Cow<'a, str>,
+}
+
+impl<'a> Parameter<'a> {
+    fn parse(raw: &'a str) -> Self {
+        let (key, value) = form::parse(raw.as_bytes()).next().unwrap_or_default();
+        Self { raw, key, value }
     }
-    let mut sorted: Vec<_> = pairs.iter().collect();
-    sorted.sort_by(|a, b| a.0.cmp(&b.0));
-    let query = form::Serializer::new(String::new())
-        .extend_pairs(sorted)
-        .finish();
-    out.push('?');
-    out.push_str(&query.replace('*', "%2A").replace("%7E", "~"));
+}
+
+fn with_query(url: &str, pairs: &[Parameter<'_>]) -> String {
+    let mut out = String::with_capacity(url.len());
+    out.push_str(url.split('?').next().unwrap());
+    for (i, p) in pairs.iter().enumerate() {
+        out.push(if i == 0 { '?' } else { '&' });
+        out.push_str(p.raw);
+    }
+    if let Some((_, fragment)) = url.split_once('#') {
+        out.push('#');
+        out.push_str(fragment);
+    }
     out
 }
 

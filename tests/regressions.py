@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import resource
 import shutil
 import socket
 import urllib.request
@@ -21,7 +22,7 @@ home = Path.home()
 if not __debug__ or home.parent != Path('/tmp') or not home.name.startswith('resa-test.'):
     raise SystemExit('Run scripts/isolated python3 tests/regressions.py with assertions enabled')
 
-program = 'build/bin/resa-core'
+program = Path(os.environ.get('BUILD_DIR', 'build')) / 'bin/resa-core'
 sock_path = Path(os.environ['XDG_RUNTIME_DIR']) / 'resa.sock'
 conf_dir = Path(os.environ['XDG_CONFIG_HOME']) / 'resa'
 cache_dir = Path(os.environ['XDG_CACHE_HOME']) / 'resa/filters'
@@ -74,6 +75,12 @@ class Server(http.server.ThreadingHTTPServer):
 origin = Server(('127.0.0.1', 0), Origin)
 threading.Thread(target=origin.serve_forever, daemon=True).start()
 base = 'http://127.0.0.1:%d/' % origin.server_port
+
+
+def trusting(cafile):
+    context = ssl.create_default_context(cafile=cafile)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    return context
 
 
 def certificate(name, san):
@@ -227,8 +234,25 @@ def removeparam_redirects_page_loads(core):
 
 
 @case
+def plain_http_navigation_without_fetch_metadata(core):
+    rule = '||127.0.0.1^$document'
+    proxy = core(rules=[rule, '$removeparam=utm_source']).start()
+    browser = {'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8', 'Upgrade-Insecure-Requests': '1'}
+    assert rule.encode() in proxy.get('page', headers=browser)[2]
+    assert proxy.get('api', headers={'Accept': 'text/html'})[2] == b'origin'
+    assert proxy.get('image', headers={**browser, 'Sec-Fetch-Dest': 'image'})[2] == b'origin'
+    proxy.call('SetRules', value=['$removeparam=utm_source'])
+    deadline = time.monotonic() + 5
+    while proxy.call('Status')['builds'] < 2:
+        assert time.monotonic() < deadline
+        time.sleep(.02)
+    status, headers, _ = proxy.get('page?utm_source=x&a=1', headers=browser)
+    assert status == 307 and headers['Location'] == base + 'page?a=1'
+
+
+@case
 def allowing_one_rule_keeps_the_others(core):
-    core(rules=['/alpha^$all', '/beta^$all']).start()
+    core(rules=['/alpha^$all', '/alpha^$script', '/beta^$all']).start()
     status, _, page = core.it.get('alpha/x', headers={'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document'})
     link = re.search(rb'http://127[.]0[.]0[.]1:(\d+)(/allow-rule[?]token=[0-9a-f]+)', page)
     conn = http.client.HTTPConnection('127.0.0.1', int(link[1]), timeout=4)
@@ -236,6 +260,8 @@ def allowing_one_rule_keeps_the_others(core):
     assert conn.getresponse().status == 303
     conn.close()
     assert core.it.get('alpha/x')[0] == 200
+    assert core.it.get('alpha/x', headers={'Sec-Fetch-Dest': 'script'})[0] == 403
+    assert b'/alpha^$all' in page
     assert core.it.get('beta/x')[0] == 403
     assert core.it.get('alpha/beta/x')[0] == 403, 'a request matching the allowed rule skipped every other rule'
 
@@ -249,11 +275,207 @@ def plain_http_inside_connect(core):
 
 
 @case
+def explicit_proxy_skips_exclusions(core):
+    proxy = core(rules=['/blocked^$all', '##.ad'])
+    proxy.call('SetIgnoredHosts', value=['127.0.0.1', 'localhost'])
+    proxy.start()
+    assert proxy.get('blocked')[0] == 200
+    assert proxy.get('.well-known/resa/hide.css')[2] == b'origin'
+    assert proxy.call('GetActivity') == []
+    crt, key = certificate('direct', 'DNS:localhost')
+    server = tls_origin(crt, key)
+    try:
+        ctx = trusting(crt)
+        with proxy.connect('localhost', server.server_port) as raw:
+            with ctx.wrap_socket(raw, server_hostname='localhost') as tls:
+                assert fetch(tls, '/blocked').endswith(b'origin')
+    finally:
+        server.shutdown()
+    assert proxy.call('GetActivity') == []
+
+
+@case
+def new_profile_is_checked_while_running(core):
+    db = home / '.mozilla/firefox/new'
+    proxy = core().start()
+    no_warnings(proxy)
+    db.mkdir(parents=True)
+    try:
+        (db / 'cert9.db').touch()
+        deadline = time.monotonic() + 12
+        while 'Firefox' not in proxy.call('Status')['warning']:
+            assert time.monotonic() < deadline, 'new profile never checked'
+            time.sleep(.1)
+        assert 'untrusted' in proxy.call('Status')['warning']
+        assert not (db / 'Resa Personal CA.der').exists()
+        proxy.call('StopProxy')
+        (db / 'unreadable').touch()
+        certs = home / '.local/share/resa/certs'
+        try:
+            proxy.call('UninstallCA')
+        except AssertionError as error:
+            assert 'certutil' in str(error)
+        else:
+            raise AssertionError('ignored a failed lookup')
+        assert (certs / 'rootCA.pem').exists() and (certs / 'rootCA-key.pem').exists()
+        assert any(Path(os.environ['SSL_CERT_DIR']).glob('resa-rootCA.*'))
+        (db / 'unreadable').unlink()
+        proxy.call('UninstallCA')
+        assert not (certs / 'rootCA.pem').exists()
+    finally:
+        shutil.rmtree(db)
+
+
+def no_warnings(proxy):
+    status = proxy.call('Status')
+    assert status['unknownBrowsers'] == status['unknownWarning'] == status['warning'] == '', status
+
+
+@case
+def unreadable_browser_database_warns_without_traffic(core):
+    for path, name in [('.mozilla/firefox/profile', 'Firefox'), ('.local/share/pki/nssdb', 'Chromium')]:
+        db = home / path
+        db.mkdir(parents=True, exist_ok=True)
+        proxy = core().start()
+        try:
+            no_warnings(proxy)
+            proxy.call('StopProxy')
+            (db / 'cert9.db').touch()
+            (db / 'unreadable').touch()
+            proxy.start()
+            status = proxy.call('Status')
+            assert status['unknownBrowsers'] == name and name in status['warning'], status
+            assert status['warning'] == status['unknownWarning'], status
+            (db / 'unreadable').unlink()
+            (db / 'cert9.db').touch()
+            deadline = time.monotonic() + 12
+            while proxy.call('Status')['unknownBrowsers']:
+                assert time.monotonic() < deadline, 'readable profile still marked unknown'
+                time.sleep(.1)
+            assert 'untrusted' in proxy.call('Status')['warning']
+        finally:
+            proxy.close()
+            shutil.rmtree(db)
+
+
+@case
+def missing_profile_warns_only_after_browser_tls_relay(core):
+    crt, key = certificate('direct', 'DNS:localhost,IP:127.0.0.1')
+    server = tls_origin(crt, key)
+    proxy = core()
+    browser = home / 'firefox'
+    shutil.copy2(sys.executable, browser)
+
+    def visit(host):
+        subprocess.run([browser, '-c', """
+import http.client, ssl, sys
+port, host, upstream, crt = sys.argv[1:]
+client = http.client.HTTPSConnection('127.0.0.1', int(port), timeout=5,
+                                    context=ssl.create_default_context(cafile=crt))
+client.set_tunnel(host, int(upstream))
+client.request('GET', '/')
+assert client.getresponse().read() == b'origin'
+""", str(proxy.port), host, str(server.server_port), crt], check=True, timeout=10)
+
+    try:
+        proxy.call('SetIgnoredHosts', value=['localhost'])
+        proxy.start()
+        visit('localhost')
+        no_warnings(proxy)
+        proxy.call('StopProxy')
+        proxy.call('SetIgnoredHosts', value=[])
+        proxy.start()
+        visit('127.0.0.1')
+        no_warnings(proxy)
+        proxy.call('SetRouting', value=dict(mode='blocklist', appPaths=[str(browser)]))
+        visit('localhost')
+        no_warnings(proxy)
+        proxy.call('SetRouting', value=dict(mode='blocklist', appPaths=[]))
+        visit('localhost')
+        status = proxy.call('Status')
+        assert status['unknownBrowsers'] == 'Firefox' and 'Firefox' in status['warning'], status
+        assert status['warning'] == status['unknownWarning'], status
+        proxy.call('StopProxy')
+        no_warnings(proxy.start())
+    finally:
+        server.shutdown()
+
+
+@case
+def browser_trust_checked_on_resume(core):
+    db = home / '.local/share/pki/nssdb'
+    db.mkdir(parents=True, exist_ok=True)
+    (db / 'cert9.db').touch()
+    try:
+        proxy = core().start()
+        root = db / 'Resa Personal CA.der'
+        original = root.read_bytes()
+        no_warnings(proxy)
+        proxy.call('StopProxy')
+        root.unlink()
+        proxy.start()
+        assert 'Chromium' in proxy.call('Status')['warning'] and not root.exists()
+        proxy.call('StopProxy')
+        root.write_bytes(b'other root with same name')
+        proxy.start()
+        assert 'Chromium' in proxy.call('Status')['warning']
+        proxy.call('StopProxy')
+        root.write_bytes(original)
+        (db / 'distrust').touch()
+        proxy.start()
+        assert 'Chromium' in proxy.call('Status')['warning']
+        proxy.call('StopProxy')
+        (db / 'distrust').unlink()
+        proxy.start()
+        no_warnings(proxy)
+        proxy.call('StopProxy')
+        anchor, = Path(os.environ['SSL_CERT_DIR']).glob('resa-rootCA.*')
+        anchor.unlink()
+        proxy.start()
+        assert 'Chromium only' in proxy.call('Status')['warning']
+        assert not anchor.exists()
+    finally:
+        shutil.rmtree(db)
+
+
+@case
+def missing_root_relays_first_connection(core):
+    crt, key = certificate('origin', 'DNS:localhost')
+    server = tls_origin(crt, key)
+    proxy = core(rules=['/blocked^$all']).start()
+    anchors = Path(os.environ['SSL_CERT_DIR'])
+    anchor, = anchors.glob('resa-rootCA.*')
+    try:
+        proxy.call('StopProxy')
+        saved = anchor.read_bytes()
+        anchor.write_bytes(crt.read_bytes())
+        proxy.start()
+        ctx = trusting(crt)
+        with proxy.connect('localhost', server.server_port) as raw:
+            with ctx.wrap_socket(raw, server_hostname='localhost') as tls:
+                assert fetch(tls).endswith(b'origin')
+        assert proxy.get('blocked')[0] == 403
+        proxy.call('Reload')
+        assert 'HTTPS' in proxy.call('Status')['warning']
+        assert anchor.read_bytes() == crt.read_bytes()
+        proxy.call('StopProxy')
+        anchor.write_bytes(saved)
+        proxy.start()
+        no_warnings(proxy)
+        local = trusting(anchor)
+        with proxy.connect('localhost', server.server_port) as raw:
+            with local.wrap_socket(raw, server_hostname='localhost') as tls:
+                assert fetch(tls, '/blocked').startswith(b'HTTP/1.1 403')
+    finally:
+        server.shutdown()
+
+
+@case
 def pinned_client_works_on_retry(core):
     crt, key = certificate('localhost', 'DNS:localhost')
     server = tls_origin(crt, key)
     core().start()
-    ctx = ssl.create_default_context(cafile=crt)
+    ctx = trusting(crt)
     try:
         with core.it.connect('localhost', server.server_port) as raw:
             ctx.wrap_socket(raw, server_hostname='localhost')
@@ -271,12 +493,12 @@ def untrusted_origin_reaches_the_client_on_retry(core):
     crt, key = certificate('selfsigned', 'DNS:localhost')
     server = tls_origin(crt, key)
     core().start()
-    local = ssl.create_default_context(cafile=home / '.local/share/resa/certs/rootCA.pem')
+    local = trusting(home / '.local/share/resa/certs/rootCA.pem')
     local.verify_flags &= ~ssl.VERIFY_X509_STRICT
     with core.it.connect('localhost', server.server_port) as raw:
         with local.wrap_socket(raw, server_hostname='localhost') as tls:
             assert fetch(tls).startswith(b'HTTP/1.1 502'), 'expected the first attempt to be refused'
-    ctx = ssl.create_default_context(cafile=crt)
+    ctx = trusting(crt)
     with core.it.connect('localhost', server.server_port) as raw:
         with ctx.wrap_socket(raw, server_hostname='localhost') as tls:
             assert fetch(tls).endswith(b'origin')
@@ -288,7 +510,7 @@ def ip_address_is_tunneled(core):
     crt, key = certificate('router', 'IP:127.0.0.1')
     server = tls_origin(crt, key)
     core().start()
-    ctx = ssl.create_default_context(cafile=crt)
+    ctx = trusting(crt)
     with core.it.connect('127.0.0.1', server.server_port) as raw:
         with ctx.wrap_socket(raw, server_hostname='127.0.0.1') as tls:
             assert fetch(tls).endswith(b'origin')
@@ -319,6 +541,66 @@ def dead_list_does_not_block_startup(core):
     pages['/dead'] = (404, 'text/plain', b'gone')
     core(lists=[base + 'good', base + 'dead']).start()
     assert core.it.get('fromgood/x')[0] == 403
+
+
+@case
+def list_failure_retries_on_resume_and_clears_on_success(core):
+    pages['/offline'] = (404, 'text/plain', b'gone')
+    proxy = core(lists=[base + 'offline']).start()
+    assert 'offline' in proxy.call('Status')['warning']
+    proxy.call('Reload')
+    assert 'offline' in proxy.call('Status')['warning']
+    proxy.call('StopProxy')
+    pages['/offline'] = (200, 'text/plain', b'/recovered^\n')
+    proxy.start()
+    assert proxy.get('recovered/x')[0] == 403
+    no_warnings(proxy)
+
+
+@case
+def manual_proxy_needs_instructions(core):
+    proxy = core(env={'XDG_CURRENT_DESKTOP': 'sway'}).start()
+    assert f'127.0.0.1:{proxy.port}' in proxy.call('Status')['warning']
+
+
+@case
+def reverting_proxy_edits_clears_restart_warning(core):
+    proxy = core().start()
+    path = conf_dir / 'resa.conf'
+    try:
+        path.write_text('ignored_hosts = ["ignored.test"]\n')
+        proxy.call('Reload')
+        assert 'Restart protection' in proxy.call('Status')['warning']
+        path.unlink()
+        proxy.call('Reload')
+        no_warnings(proxy)
+    finally:
+        path.unlink(missing_ok=True)
+
+
+@case
+def managed_settings_are_independent(core):
+    proxy = core()
+    path = conf_dir / 'resa.conf'
+    try:
+        path.write_text('routing = "allowlist"\nrules = []\n')
+        proxy.call('Reload')
+        config = proxy.call('GetConfig')
+        assert sorted(config.get('managed', [])) == ['routing', 'rules']
+        saved = {'mode': 'allowlist', 'appPaths': ['/bin/player']}
+        proxy.call('SetRouting', value=saved)
+        path.write_text('apps = ["/bin/reader"]\n')
+        proxy.call('Reload')
+        config = proxy.call('GetConfig')
+        assert config['routing'] == {'mode': 'blocklist', 'appPaths': ['/bin/reader']}
+        proxy.call('SetRouting', value={**config['routing'], 'mode': 'allowlist'})
+        path.unlink()
+        proxy.call('Reload')
+        config = proxy.call('GetConfig')
+        assert not config['managed']
+        assert config['routing'] == saved
+    finally:
+        path.unlink(missing_ok=True)
 
 
 @case
@@ -384,9 +666,10 @@ def opening_logs_does_not_freeze_traffic(core):
 @case
 def accept_survives_descriptor_exhaustion(core):
     core().start()
-    pid = str(core.it.process.pid)
+    pid = core.it.process.pid
     limit = len(os.listdir(f'/proc/{pid}/fd')) + 4
-    subprocess.run(['prlimit', '--pid', pid, f'--nofile={limit}:1048576'], check=True)
+    original = resource.prlimit(pid, resource.RLIMIT_NOFILE)
+    resource.prlimit(pid, resource.RLIMIT_NOFILE, (limit, original[1]))
     held = []
     try:
         for _ in range(60):
@@ -395,7 +678,7 @@ def accept_survives_descriptor_exhaustion(core):
     finally:
         for s in held:
             s.close()
-        subprocess.run(['prlimit', '--pid', pid, '--nofile=1048576:1048576'], check=True)
+        resource.prlimit(pid, resource.RLIMIT_NOFILE, original)
     time.sleep(1.5)
     assert core.it.process.poll() is None, 'core died'
     assert core.it.get('after')[0] == 200
@@ -406,6 +689,17 @@ def broken_zen_config_does_not_brick_startup(core):
     zen = conf_dir.parent / 'zen'
     zen.mkdir(exist_ok=True)
     (zen / 'config.json').write_text('{ truncated')
+    try:
+        check_fresh_start()
+        (zen / 'config.json').write_text('{"filter":{"filterLists":[]},"proxy":false}')
+        check_fresh_start()
+        (zen / 'config.json').write_text('{"filter":{"filterLists":[],"rules":"bogus"}}')
+        check_fresh_start()
+    finally:
+        (zen / 'config.json').unlink()
+
+
+def check_fresh_start():
     conf_dir.mkdir(parents=True, exist_ok=True)
     (conf_dir / 'config.json').unlink(missing_ok=True)
     process = subprocess.Popen([program], stderr=subprocess.DEVNULL)
@@ -419,7 +713,42 @@ def broken_zen_config_does_not_brick_startup(core):
         process.terminate() if process.poll() is None else None
         process.wait(10)
         sock_path.unlink(missing_ok=True)
-        (zen / 'config.json').unlink()
+
+
+@case
+def restore_partial_desktop_writes(core):
+    runtime = sock_path.parent
+    url = runtime / 'gnome.autoconfig-url'
+    mode = runtime / 'gnome.mode'
+    trigger = runtime / 'fail-gnome-mode'
+    url.write_text('https://office.test/pac')
+    mode.write_text('manual')
+    proxy = core(env={'XDG_CURRENT_DESKTOP': 'GNOME'})
+    try:
+        trigger.touch()
+        proxy.call('StartProxy')
+        deadline = time.monotonic() + 5
+        while proxy.call('Status')['state'] == 'starting':
+            assert time.monotonic() < deadline
+            time.sleep(.02)
+        assert proxy.call('Status')['state'] == 'off'
+        assert url.read_text() == 'https://office.test/pac' and mode.read_text() == 'manual'
+        trigger.unlink()
+        proxy.start()
+        trigger.touch()
+        try:
+            proxy.call('StopProxy')
+        except AssertionError as err:
+            assert 'Cannot set mode' in str(err)
+        else:
+            raise AssertionError('restore failure was ignored')
+        trigger.unlink()
+        proxy.start()
+        proxy.call('StopProxy')
+        assert url.read_text() == 'https://office.test/pac' and mode.read_text() == 'manual'
+    finally:
+        for path in (trigger, url, mode):
+            path.unlink(missing_ok=True)
 
 
 @case
@@ -429,7 +758,7 @@ def pac_exclusions_stop_at_a_label_boundary(core):
     core().start()
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     pac = opener.open(core.it.call('Status')['pac'], timeout=4).read().decode()
-    hosts = ['chase.com', 'secure.chase.com', 'purchase.com', 'cdn.purchase.com', 'example.org']
+    hosts = ['SECURE.Chase.com.', 'chase.com', 'secure.chase.com', 'purchase.com', 'cdn.purchase.com', 'example.org']
     script = """
         function dnsDomainIs(host, domain) {
             return host.length >= domain.length && host.substring(host.length - domain.length) == domain;
@@ -439,7 +768,7 @@ def pac_exclusions_stop_at_a_label_boundary(core):
     """ % json.dumps(hosts)
     out = subprocess.run(['node', '-e', script], check=True, capture_output=True, text=True).stdout
     got = dict(zip(hosts, json.loads(out)))
-    assert got == {'chase.com': True, 'secure.chase.com': True, 'purchase.com': False,
+    assert got == {'SECURE.Chase.com.': True, 'chase.com': True, 'secure.chase.com': True, 'purchase.com': False,
                    'cdn.purchase.com': False, 'example.org': False}, got
 
 
@@ -453,6 +782,11 @@ def unreachable_doh_falls_back_to_system_dns(core):
     body = resp.read()
     conn.close()
     assert (resp.status, body) == (200, b'origin'), (resp.status, body)
+    status = core.it.call('Status')['dnsStatus']
+    assert status['mode'] == 'failing' and status['error'] and status['server'] == 'custom', status
+    core.it.call('SetDNSServer', value='system')
+    status = core.it.call('Status')['dnsStatus']
+    assert status == {'server': 'system', 'mode': '', 'error': ''}, status
 
 
 def signed_certificate(san):
@@ -518,6 +852,35 @@ chunked = {'Transfer-Encoding': 'chunked'}
 
 
 @case
+def response_header_blocks_only_matching_resources(core):
+    pages['/pixel.js'] = (200, 'text/javascript', b'origin', {'X-Source': 'ad'})
+    pages['/clean.js'] = (200, 'text/javascript', b'origin', {'X-Source': 'safe'})
+    rule = '||127.0.0.1^$script,header=x-source:ad'
+    proxy = core(rules=[rule]).start()
+    headers = {'Sec-Fetch-Dest': 'script'}
+    code, _, body = proxy.get('pixel.js', headers=headers)
+    assert code == 403 and b'origin' not in body, (code, body)
+    assert proxy.call('GetActivity')[0]['kind'] == 'block'
+    assert proxy.get('clean.js', headers=headers)[0] == 200
+    assert proxy.get('pixel.js', headers=document)[0] == 200
+
+
+@case
+def temporary_grant_for_response_header_rule(core):
+    pages['/ad'] = (200, 'text/html', b'origin', {'X-Source': 'ad'})
+    rule = '||127.0.0.1^$document,header=x-source:ad'
+    proxy = core(rules=[rule]).start()
+    _, _, page = proxy.get('ad', headers=document)
+    assert rule.encode() in page and b'origin' not in page
+    link = re.search(rb'http://127[.]0[.]0[.]1:(\d+)(/allow-rule[?]token=[0-9a-f]+)', page)
+    conn = http.client.HTTPConnection('127.0.0.1', int(link[1]), timeout=4)
+    conn.request('GET', link[2].decode())
+    assert conn.getresponse().status == 303
+    conn.close()
+    assert proxy.get('ad', headers=document)[2] == b'origin'
+
+
+@case
 def scriptlets_run_before_the_page_scripts(core):
     html = b'<!doctype html><head><meta charset=utf-8><title>x</title><script>first()</script></head><body>hi</body>'
     pages['/watch'] = (200, 'text/html; charset=utf-8', html, chunked)
@@ -566,11 +929,78 @@ def injected_scripts_pass_the_page_csp(core):
 @case
 def only_trusted_lists_add_javascript(core):
     pages['/page'] = (200, 'text/html', b'<head></head>')
-    pages['/plain-list'] = (200, 'text/plain', b'127.0.0.1#%#window.fromPlainList = 1\n')
+    pages['/plain-list'] = (200, 'text/plain', b'/still-blocked^\n127.0.0.1#%#window.fromPlainList = 1\n')
     pages['/trusted-list'] = (200, 'text/plain', b'127.0.0.1#%#window.fromTrustedList = 1\n')
-    core(lists=[base + 'plain-list'], trusted=[base + 'trusted-list']).start()
-    body = core.it.get('page', headers=document)[2]
-    assert b'fromTrustedList' in body and b'fromPlainList' not in body, body
+    ca, crt, key = signed_certificate('IP:127.0.0.1')
+    server = tls_origin(crt, key)
+    try:
+        secure = f'https://127.0.0.1:{server.server_port}/'
+        pages['/downgrade'] = (302, 'text/plain', b'', {'Location': base + 'unsafe'})
+        pages['/unsafe'] = (200, 'text/plain', b'127.0.0.1#%#window.downgrade = 1')
+        seen.clear()
+        core(trusted=[base + 'plain-list', secure + 'trusted-list', secure + 'downgrade'],
+             env={'SSL_CERT_FILE': str(ca)}).start()
+        body = core.it.get('page', headers=document)[2]
+        assert b'fromTrustedList' in body and b'fromPlainList' not in body, body
+        assert core.it.get('still-blocked')[0] == 403
+        assert ('GET', '/unsafe') not in seen and 'downgrade' in core.it.call('Status')['warning']
+    finally:
+        server.shutdown()
+
+
+@case
+def http_list_notice_once_per_subscription(core):
+    cli = program.with_name('resa')
+
+    def status(*args):
+        return subprocess.check_output([cli, 'status', *args], text=True, timeout=5)
+
+    first = base + 'legacy-list'
+    second = base + 'second-list'
+    proxy = core(lists=[base + 'ordinary'], trusted=[first, 'https://safe.test/list'])
+    proxy.call('GetConfig')
+    proxy.call('Status')
+    status('--json')
+    message = status()
+    assert first in message and 'HTTP' in message and 'JavaScript' in message and 'CSS' in message
+    assert 'ordinary' not in message and 'safe.test' not in message
+    assert first not in status()
+    proxy.close()
+    proxy = core(trusted=[first, second])
+    message = status()
+    assert first not in message and second in message
+    assert all(item['trusted'] and item['enabled'] for item in proxy.call('GetConfig')['lists'])
+    proxy.close()
+    assert second not in status()
+    profile = conf_dir / 'config.json'
+    saved = json.loads(profile.read_text())
+    saved['filter']['filterLists'].append(dict(url=base + 'idle', name='Local filters', enabled=True, trusted=True))
+    profile.write_text(json.dumps(saved))
+    assert 'Local filters' in status() and 'Local filters' not in status()
+    assert not sock_path.exists() and json.loads(profile.read_text()) == saved
+
+
+@case
+def imported_rules_work_before_script_consent(core):
+    ca, crt, key = signed_certificate('IP:127.0.0.1')
+    server = tls_origin(crt, key)
+    try:
+        url = f'https://127.0.0.1:{server.server_port}/rules'
+        pages['/rules'] = (200, 'text/plain', b'/ads.js^\n127.0.0.1#%#window.imported = 1\n')
+        pages['/page'] = (200, 'text/html', b'<head></head>')
+        path = home / 'import.json'
+        path.write_text(json.dumps([dict(url=url, trusted=True, enabled=True)]))
+        proxy = core(env={'SSL_CERT_FILE': str(ca)})
+        proxy.call('ImportCustomFilterLists', path=str(path))
+        for consent in (None, True, False):
+            if consent is not None:
+                proxy.call('SetFilterListTrust', url=url, trusted=consent)
+            proxy.start()
+            assert proxy.get('ads.js')[0] == 403
+            assert (b'window.imported' in proxy.get('page', headers=document)[2]) == bool(consent)
+            proxy.call('StopProxy')
+    finally:
+        server.shutdown()
 
 
 @case

@@ -1,0 +1,174 @@
+"""Exercise the installed app with the OS web client on a fresh hosted runner."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import ssl
+import subprocess
+import sys
+import time
+
+windows = sys.platform == "win32"
+if not (__debug__ and (windows or sys.platform == "darwin") and os.environ.get("GITHUB_ACTIONS") == "true"
+        and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"):
+    sys.exit("Requires a disposable GitHub-hosted Windows or macOS runner")
+
+folder = Path(sys.argv[1]).resolve()
+exe = folder / ("resa.exe" if windows else "resa-cli")
+ui = folder / ("resa-desktop.exe" if windows else "Resa")
+data = Path(os.environ["LOCALAPPDATA"]) / "Resa" if windows else Path.home() / "Library/Application Support/Resa"
+profile = data / "Config/config.json"
+cert = data / "Certs/rootCA.pem"
+if profile.exists() or cert.exists():
+    sys.exit("Expected a clean runner")
+for key in list(os.environ):
+    if key.lower() in ("http_proxy", "https_proxy", "all_proxy", "no_proxy"):
+        del os.environ[key]
+
+
+def run(*command, timeout=45):
+    return subprocess.check_output(command, timeout=timeout, text=True, encoding="utf-8").strip()
+
+
+def shell(script):
+    return run("pwsh", "-NoProfile", "-NonInteractive", "-Command", "$ErrorActionPreference='Stop';" + script)
+
+
+def proxy():
+    if windows:
+        return shell(r"""Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings' |
+          Select-Object AutoConfigURL,ProxyEnable,ProxyServer,ProxyOverride,ResaAutoConfigURL | ConvertTo-Json""")
+    return run("/usr/sbin/scutil", "--proxy")
+
+
+def request(url):
+    if windows:
+        response = shell(f"""
+        $client = [Net.Http.HttpClient]::new()
+        $r = $client.GetAsync('{url}').GetAwaiter().GetResult()
+        [int]$r.StatusCode
+        $r.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+        """)
+    else:
+        response = run("swift", "tests/request.swift", url, timeout=90)
+    assert response.splitlines() == ["403", "Blocked by Resa"], response
+
+
+def wait_for(fn):
+    for _ in range(100):
+        if fn():
+            return
+        time.sleep(.2)
+    raise RuntimeError("Timed out waiting for Resa or system proxy settings")
+
+
+before = proxy()
+profile.parent.mkdir(parents=True, exist_ok=True)
+rule = "||ads.resa-check.invalid^"
+subscription = "https://lists.resa-check.invalid/block.txt"
+cache = (data if windows else Path.home() / "Library/Caches/Resa") / "filters"
+cache.mkdir(parents=True, exist_ok=True)
+key = hashlib.md5(subscription.encode(), usedforsecurity=False).hexdigest()
+cached = cache / (key + ".cache.txt")
+cached.write_text("||cached.resa-check.invalid^\n")
+lists = [dict(url=subscription, enabled=True, type="custom", name="Previous subscription")]
+profile.write_text(json.dumps({"filter": {"filterLists": lists, "rules": [rule]}, "locale": "en-US",
+                               "theme": "dark", "certmanager": {"caInstalled": False, "keyStorage": "disk"}}))
+# Seed the same RSA/PKCS#8 files the old Windows installer left behind. A hosted
+# service cannot answer the CurrentUser root store's interactive consent dialog.
+if windows:
+    env = json.loads(profile.read_text())
+    env["certmanager"]["caInstalled"] = True
+    profile.write_text(json.dumps(env))
+    cert.parent.mkdir(exist_ok=True)
+    thumbprint = shell(r"""
+    $rsa = [Security.Cryptography.RSA]::Create(3072)
+    $req = [Security.Cryptography.X509Certificates.CertificateRequest]::new(
+        'CN=Resa Personal CA',$rsa,[Security.Cryptography.HashAlgorithmName]::SHA256,
+        [Security.Cryptography.RSASignaturePadding]::Pkcs1)
+    $req.CertificateExtensions.Add([Security.Cryptography.X509Certificates.X509BasicConstraintsExtension]::new($true,$true,0,$true))
+    $req.CertificateExtensions.Add([Security.Cryptography.X509Certificates.X509KeyUsageExtension]::new(
+        [Security.Cryptography.X509Certificates.X509KeyUsageFlags]::KeyCertSign,$true))
+    $root = $req.CreateSelfSigned([DateTimeOffset]::Now.AddMinutes(-5),[DateTimeOffset]::Now.AddHours(2))
+    $dir = Join-Path $env:LOCALAPPDATA 'Resa\Certs'
+    [IO.File]::WriteAllText("$dir\rootCA.pem",$root.ExportCertificatePem())
+    [IO.File]::WriteAllText("$dir\rootCA-key.pem",$rsa.ExportPkcs8PrivateKeyPem())
+    $store = [Security.Cryptography.X509Certificates.X509Store]::new('Root','LocalMachine')
+    $store.Open('ReadWrite')
+    $store.Add([Security.Cryptography.X509Certificates.X509Certificate2]::new($root.RawData))
+    $store.Close()
+    $root.Thumbprint
+    """)
+    installed = ssl.PEM_cert_to_DER_cert(cert.read_text())
+app = subprocess.Popen([ui])
+try:
+    wait_for(lambda: json.loads(run(exe, "status", "--json")).get("running") is not False)
+    assert app.poll() is None
+    if windows:
+        wait_for(lambda: shell("Get-Process resa-desktop | Where-Object MainWindowTitle -eq 'Resa' | Select-Object -ExpandProperty Id"))
+    else:
+        wait_for(lambda: "--window" in run("ps", "-axo", "command") or app.poll() is not None)
+        assert app.poll() is None
+    assert rule in run(exe, "rules")
+    assert subscription in run(exe, "lists")
+    if windows:
+        import winreg
+        run_key = r"Software\Microsoft\Windows\CurrentVersion\Run"
+        legacy = subprocess.list2cmdline([str(exe), "--start", "--hidden"])
+        expected = subprocess.list2cmdline([str(ui), "--start", "--hidden"])
+        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, run_key, access=winreg.KEY_QUERY_VALUE | winreg.KEY_SET_VALUE) as key:
+            winreg.SetValueEx(key, "Resa", 0, winreg.REG_SZ, legacy)
+            assert "login: on" in run(exe, "autostart")
+            assert winreg.QueryValueEx(key, "Resa") == (expected, winreg.REG_SZ)
+            winreg.SetValueEx(key, "Resa", 0, winreg.REG_SZ, legacy)
+            run(exe, "autostart", "off")
+            try:
+                winreg.QueryValueEx(key, "Resa")
+            except FileNotFoundError:
+                pass
+            else:
+                raise AssertionError("Legacy sign-in entry survived autostart off")
+    run(exe, "autostart", "on")
+    assert "login: on" in run(exe, "autostart")
+    if windows:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, run_key) as key:
+            assert winreg.QueryValueEx(key, "Resa") == (expected, winreg.REG_SZ)
+    run(exe, "autostart", "off")
+    status = json.loads(run(exe, "on", "--json", timeout=110))
+    assert status["state"] == "on" and cert.is_file(), status
+    anchor = cert.read_bytes()
+    if windows:
+        assert ssl.PEM_cert_to_DER_cert(cert.read_text()) == installed
+    wait_for(lambda: status["pac"] in proxy())
+    request("https://cached.resa-check.invalid/player.js")
+    for scheme in ("http", "https"):
+        request(scheme + "://ads.resa-check.invalid/player.js")
+    events = json.loads(run(exe, "log", "--json"))
+    for scheme in ("http", "https"):
+        assert any(e["kind"] == "block" and e["url"].startswith(scheme + "://ads.resa-check.invalid/")
+                   and e["process"]["id"] for e in events), events
+    run(exe, "off")
+    wait_for(lambda: proxy() == before)
+    status = json.loads(run(exe, "on", "--json", timeout=110))
+    assert cert.read_bytes() == anchor
+    if windows:
+        shell("Stop-Process -Name resa-core -Force")
+    else:
+        run("pkill", "-KILL", "-x", "resa-core")
+    wait_for(lambda: json.loads(run(exe, "status", "--json")).get("state") == "on" and
+             json.loads(run(exe, "status", "--json")).get("pac") != status["pac"])
+    run(exe, "off")
+    wait_for(lambda: proxy() == before)
+finally:
+    app.terminate()
+    app.wait(timeout=15)
+    if windows:
+        assert len(thumbprint) == 40 and all(c in "0123456789ABCDEF" for c in thumbprint)
+        shell(rf"Remove-Item -LiteralPath Cert:\LocalMachine\Root\{thumbprint}")
+    run(exe, "cleanup", timeout=90)
+    wait_for(lambda: proxy() == before)
+    assert not cert.exists()
+    saved = json.loads(profile.read_text())
+    assert saved["certmanager"]["caInstalled"] is False
+    assert saved["filter"]["rules"] == [rule] and saved["filter"]["filterLists"] == lists
+    assert saved["theme"] == "dark" and cached.read_text() == "||cached.resa-check.invalid^\n"

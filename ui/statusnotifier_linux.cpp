@@ -17,7 +17,12 @@ bool hasStatusNotifierHost() {
     auto get = QDBusMessage::createMethodCall(watcher, watcherPath, "org.freedesktop.DBus.Properties", "Get");
     get.setAutoStartService(false);
     get << watcher << QStringLiteral("IsStatusNotifierHostRegistered");
-    const QDBusReply<QDBusVariant> reply = QDBusConnection::sessionBus().call(get, QDBus::Block, 1000);
+    // This probe chooses the application type. On Qt 6.8 the default bus needs
+    // a live QCoreApplication to resume delivery of incoming calls.
+    const auto name = QStringLiteral("resa-tray-probe");
+    const auto probe = QDBusConnection::connectToBus(QDBusConnection::SessionBus, name);
+    const QDBusReply<QDBusVariant> reply = probe.call(get, QDBus::Block, 1000);
+    QDBusConnection::disconnectFromBus(name);
     return reply.isValid() && reply.value().variant().toBool();
 }
 
@@ -187,14 +192,6 @@ public:
         qRegisterMetaType<Layout>("Layout");
         qDBusRegisterMetaType<Items::value_type>();
         qDBusRegisterMetaType<Items>();
-        auto bus = QDBusConnection::sessionBus();
-        auto flags = QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals |
-                     QDBusConnection::ExportAllProperties;
-        if (!bus.registerObject("/StatusNotifierItem", this, flags) ||
-            !bus.registerObject(menuPath().path(), &menu, flags))
-            qFatal("Cannot publish tray item");
-        auto service = new QDBusServiceWatcher(watcher, bus, QDBusServiceWatcher::WatchForRegistration, this);
-        connect(service, &QDBusServiceWatcher::serviceRegistered, this, &StatusNotifier::publish);
         connect(&bridge, &Bridge::statusChanged, this, &StatusNotifier::refresh);
         connect(&bridge, &Bridge::languageChanged, this, &StatusNotifier::refresh);
         connect(&bridge, &Bridge::connectionChanged, this, [this] {
@@ -212,7 +209,6 @@ public:
             QDBusConnection::sessionBus().send(msg);
         });
         refresh();
-        publish();
     }
 
     QString category() const { return "ApplicationStatus"; }
@@ -248,6 +244,18 @@ signals:
     void NewToolTip();
 
 private:
+    void exportItem() {
+        auto bus = QDBusConnection::sessionBus();
+        auto flags = QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals |
+                     QDBusConnection::ExportAllProperties;
+        if (!bus.registerObject("/StatusNotifierItem", this, flags) ||
+            !bus.registerObject(menuPath().path(), &menu, flags))
+            qFatal("Cannot publish tray item");
+        auto service = new QDBusServiceWatcher(watcher, bus, QDBusServiceWatcher::WatchForRegistration, this);
+        connect(service, &QDBusServiceWatcher::serviceRegistered, this, &StatusNotifier::publish);
+        publish();
+    }
+
     void publish() {
         auto msg =
             QDBusMessage::createMethodCall(watcher, watcherPath, watcher, "RegisterStatusNotifierItem");
@@ -261,6 +269,9 @@ private:
     }
 
     void refresh() {
+        // A host can read the entire menu as soon as it receives registration.
+        if (!published && !bridge.connected() && bridge.startupError().isEmpty())
+            return;
         const auto phase = bridge.status().value("state", "off").toString();
         menu.refresh(phase);
         bool on = bridge.connected() && phase == "on";
@@ -276,12 +287,16 @@ private:
             text = next;
             emit NewToolTip();
         }
+        if (!published) {
+            published = true;
+            exportItem();
+        }
     }
 
     Bridge &bridge;
     WindowProcess &windows;
     Menu menu;
-    bool active = false;
+    bool active = false, published = false;
     Images icon;
     QString text;
 };

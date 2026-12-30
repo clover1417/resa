@@ -49,3 +49,17 @@ func TestIgnoredHostsQuoted(t *testing.T) {
 		t.Fatal("quote broke the PAC string")
 	}
 }
+
+func TestVietnamesePACExclusions(t *testing.T) {
+	t.Parallel()
+	pac := string(renderPac(1234, nil))
+	for _, domain := range []string{"gov.vn", "vietcombank.com.vn", "momo.vn", "payos.vn"} {
+		if !strings.Contains(pac, fmt.Sprintf("%q", domain)) {
+			t.Errorf("missing %s", domain)
+		}
+	}
+	if !strings.Contains(pac, `host.toLowerCase().replace(/\.+$/, '')`) ||
+		!strings.Contains(pac, `host == domain || dnsDomainIs(host, '.' + domain)`) {
+		t.Error("PAC must match whole DNS labels, including mixed-case names with a trailing dot")
+	}
+}

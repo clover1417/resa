@@ -36,15 +36,15 @@ Open `https://example.org/?resa-check` in your browser. Look for **Blocked by Re
 
 In **Filters**, search by name or URL. Turn one list off, reload the page, then switch it back on to compare.
 
-Use **Add list** for a subscription URL. Every list can block requests, hide elements and run the built-in scriptlets. A **Trusted** list can also add its own JavaScript and CSS to pages and use `trusted-` scriptlets. Only grant that to a publisher you trust. Your own rules in **Rules** are always trusted.
+Use **Add list** for a subscription URL. Every list can block requests, hide elements and run the built-in scriptlets. A **Trusted** list can also add its own JavaScript and CSS to pages and use `trusted-` scriptlets. Only grant that to a publisher you trust. The list has to come over HTTPS, so nobody can change it on its way to you. If you trusted an `http://` list in an older version, Resa keeps its blocking rules, turns its scripts off and tells you once. Your own rules in **Rules** are always trusted.
 
-The adjacent menu imports and exports custom subscriptions as JSON.
+The adjacent menu imports and exports custom subscriptions as JSON. An imported list blocks ads right away, but it can't run its own scripts until you choose **Trust list**. That holds even when the file says the list is trusted.
 
 ## Make an exception for an app or service
 
 **One app:** In **Settings > App routing**, choose **Filter all apps except selected** and **Add app**. Select the executable shown under **Path** in Activity. Reconnect the app. With **Filter only selected apps**, an empty selection leaves every app unfiltered.
 
-**One host:** If an app rejects Resa's certificate, turn protection off. In **Settings > Proxy settings > Ignored hosts**, enter a hostname such as `service.example.org` on its own line. Leave out the scheme and path. Turn protection back on. Apps using Resa's proxy script will connect directly to that host.
+**One host:** If an app rejects Resa's certificate, turn protection off. In **Settings > Proxy settings > Ignored hosts**, enter a hostname such as `service.example.org` on its own line. Leave out the scheme and path. Turn protection back on. Many banks, wallets, password managers and sign-in pages are [on the list already](https://github.com/clover1417/resa/blob/qt-ui/internal/sysproxy/exclusions/common.txt). Apps using Resa's proxy script will connect directly to that host.
 
 **Internal DNS:** If a work hostname stops resolving, add it under **Settings > Encrypted DNS > Domains that use system DNS**. Other names still use your chosen provider.
 
@@ -60,4 +60,4 @@ In **Settings > Show custom picture**, choose a WebP, GIF or PNG for **When on**
 
 Closing the window leaves Resa running if you have a system tray. **Ctrl+Q** stops the proxy and quits.
 
-To remove the root certificate, turn protection off and choose **Settings > Local certificate > Uninstall CA**. If Resa has closed, run `resa-core --uninstall-ca` from the installation directory. On Linux, browsers with separate NSS databases may need `certutil`.
+To remove the root certificate, turn protection off and choose **Settings > Local certificate > Uninstall CA**. Uninstalling Resa altogether? Quit it and run `resa cleanup` first. That also restores the proxy settings and turns off startup at sign-in. On Linux, browsers with separate NSS databases may need `certutil`.

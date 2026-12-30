@@ -160,6 +160,7 @@ fn looks_like_html(data: &[u8]) -> bool {
 
 async fn download(client: &reqwest::Client, url: &str, path: &Path) -> Result<()> {
     let mut response = client.get(url).send().await?.error_for_status()?;
+    ensure!(response.status().is_success(), "unexpected list response");
     let mut data = Vec::new();
     while let Some(chunk) = response.chunk().await? {
         ensure!(
@@ -186,6 +187,7 @@ fn includes(base: &Url, text: &str) -> Vec<String> {
             continue;
         };
         if let Ok(url) = base.join(target.trim())
+            && url.scheme() == base.scheme()
             && url.host_str() == base.host_str()
             && url.port_or_known_default() == base.port_or_known_default()
         {
@@ -193,6 +195,13 @@ fn includes(base: &Url, text: &str) -> Vec<String> {
         }
     }
     found
+}
+
+#[test]
+fn includes_cannot_downgrade_https_on_the_same_port() {
+    let base = Url::parse("https://list.test/root").unwrap();
+    let text = "!#include ok\n!#include http://list.test:443/unsafe";
+    assert_eq!(includes(&base, text), ["https://list.test/ok"]);
 }
 
 struct Subscription {
@@ -252,6 +261,17 @@ async fn gather(client: reqwest::Client, root: String, mode: Mode) -> Source {
 pub async fn load(c: Value, mode: Mode) -> Result<Loaded> {
     let client = reqwest::Client::builder()
         .no_proxy()
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if attempt
+                .previous()
+                .last()
+                .is_some_and(|u| u.scheme() == "https")
+                && attempt.url().scheme() != "https"
+            {
+                return attempt.error("insecure filter list redirect");
+            }
+            reqwest::redirect::Policy::limited(10).redirect(attempt)
+        }))
         .timeout(Duration::from_secs(30))
         .build()?;
     let items = c["filter"]["filterLists"]
@@ -262,7 +282,10 @@ pub async fn load(c: Value, mode: Mode) -> Result<Loaded> {
         .map(|l| Subscription {
             name: l["name"].as_str().unwrap_or("").to_owned(),
             url: l["url"].as_str().unwrap_or("").to_owned(),
-            trusted: l["trusted"] == true,
+            trusted: l["trusted"] == true
+                && l["url"]
+                    .as_str()
+                    .is_some_and(|s| cfg::list_url(s).is_ok_and(|u| u.scheme() == "https")),
         })
         .collect::<Vec<_>>();
     let gathered = stream::iter(items)

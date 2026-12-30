@@ -51,7 +51,6 @@ fn allow_rule(s: &Session, req: &Request<Incoming>, url: &Url) -> Result<Reply> 
 }
 
 pub fn block_page(s: &Session, rule: &str, url: &Url) -> Result<Reply> {
-    let pattern = rule.split('$').next().unwrap_or(rule);
     let token = random_hex()?;
     {
         let mut st = s.app.state();
@@ -59,13 +58,13 @@ pub fn block_page(s: &Session, rule: &str, url: &Url) -> Result<Reply> {
             st.pending.clear()
         }
         st.pending
-            .insert(token.clone(), (pattern.into(), url.to_string()));
+            .insert(token.clone(), (rule.into(), url.to_string()));
     }
     Ok(Response::builder()
         .header("content-type", "text/html; charset=utf-8")
         .header("referrer-policy", "no-referrer")
         .header("cache-control", "no-store")
-        .body(body(block_html(pattern, s.pac, &token)))?)
+        .body(body(block_html(rule, s.pac, &token)))?)
 }
 
 fn block_html(rule: &str, port: u16, token: &str) -> String {
@@ -73,8 +72,10 @@ fn block_html(rule: &str, port: u16, token: &str) -> String {
     let style = "body{background:#131528;color:#fff3df;font:18px monospace;margin:16vh 12vw}\
                  a{color:#79e5ca}";
     format!(
-        "<!doctype html><meta charset=utf-8><title>Blocked by Resa</title><style>{style}</style>\
-         <h1>Blocked by Resa</h1><p>{rule}</p>\
+        "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width, initial-scale=1\">\
+         <title>Blocked by Resa</title><style>{style}code{{overflow-wrap:anywhere}}</style>\
+         <h1>Blocked by Resa</h1><p><code>{rule}</code></p>\
+         <p>Allow turns off this rule everywhere until you restart protection.</p>\
          <a href=\"http://127.0.0.1:{port}/allow-rule?token={token}\">Allow</a>"
     )
 }

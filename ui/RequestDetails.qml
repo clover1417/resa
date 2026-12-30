@@ -155,6 +155,10 @@ Popup {
                 }
             }
         }
+        Note {
+            visible: text !== ""
+            text: win.managedHint(["rules"])
+        }
         RowLayout {
             spacing: 10
             Item {
@@ -168,6 +172,7 @@ Popup {
                 primary: true
                 text: win.t("qt.allowDomain")
                 objectName: "allowDomain"
+                enabled: !win.managed("rules")
                 onClicked: {
                     core.call("AllowDomain", {
                         url: details.entry.url

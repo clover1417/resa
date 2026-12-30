@@ -2,6 +2,7 @@
 //! it untouched otherwise.
 
 use super::{Reply, Session, exchange, http, reply, until};
+use crate::platform::Trust;
 use anyhow::{Context, Result};
 use hyper::{Method, Request, body::Incoming};
 use hyper_util::rt::TokioIo;
@@ -47,9 +48,10 @@ struct Tunnel {
 }
 
 impl Tunnel {
-    fn interceptable(&self) -> bool {
+    fn eligible(&self) -> bool {
         let st = self.session.app.state();
-        st.filters(&self.process)
+        self.process["id"].as_u64().is_some_and(|pid| pid != 0)
+            && st.filters(&self.process)
             && self.host.parse::<IpAddr>().is_err()
             && !st.tunneled(&self.process, &self.host)
     }
@@ -59,7 +61,10 @@ impl Tunnel {
         I: AsyncRead + AsyncWrite + Unpin + Send + 'static,
     {
         let mut first = Vec::new();
-        if self.interceptable() {
+        let trust = self
+            .eligible()
+            .then(|| self.session.ca.trust_for(&self.process));
+        if trust == Some(Trust::Trusted) {
             let mut byte = [0];
             // A client that stays silent is waiting for the server to speak, so it isn't TLS.
             if let Ok(read) = timeout(Duration::from_secs(3), io.read(&mut byte)).await {
@@ -68,33 +73,55 @@ impl Tunnel {
                 }
                 first.push(byte[0]);
             }
+            if first.first() == Some(&TLS_HANDSHAKE)
+                && let Ok(conf) = self.session.certs.get(&self.host, &self.session.ca)
+            {
+                return self.intercept(first, io, conf).await;
+            }
         }
-        if first.first() == Some(&TLS_HANDSHAKE) {
-            self.intercept(first, io).await
-        } else {
-            self.relay(first, io).await
-        }
+        self.relay(first, io, trust == Some(Trust::Absent)).await
     }
 
-    async fn relay<I>(&self, first: Vec<u8>, mut io: I) -> Result<()>
+    async fn relay<I>(&self, mut first: Vec<u8>, mut io: I, unknown: bool) -> Result<()>
     where
         I: AsyncRead + AsyncWrite + Unpin,
     {
         let address = (self.host.as_str(), self.port);
         let mut upstream = timeout(Duration::from_secs(10), TcpStream::connect(address)).await??;
+        if unknown {
+            // Observe client-first TLS without delaying protocols where the server speaks first.
+            let mut byte = [0];
+            tokio::select! {
+                read = io.read(&mut byte) => first.extend_from_slice(&byte[..read?]),
+                ready = upstream.readable() => ready?,
+            }
+        }
         upstream.write_all(&first).await?;
+        if unknown
+            && first.first() == Some(&TLS_HANDSHAKE)
+            && self.session.ca.note_bypass(&self.process)
+        {
+            self.session
+                .app
+                .browser_status(&self.session.ca, &self.session.stop);
+        }
         tokio::io::copy_bidirectional(&mut io, &mut upstream).await?;
         Ok(())
     }
 
-    async fn intercept<I>(self, first: Vec<u8>, io: I) -> Result<()>
+    async fn intercept<I>(
+        self,
+        first: Vec<u8>,
+        io: I,
+        conf: std::sync::Arc<tokio_rustls::rustls::ServerConfig>,
+    ) -> Result<()>
     where
         I: AsyncRead + AsyncWrite + Unpin + Send + 'static,
     {
         let (read, write) = tokio::io::split(io);
         let io = tokio::io::join(AsyncReadExt::chain(io::Cursor::new(first), read), write);
         let s = self.session;
-        let acceptor = tokio_rustls::TlsAcceptor::from(s.certs.get(&self.host, &s.ca)?);
+        let acceptor = tokio_rustls::TlsAcceptor::from(conf);
         let tls = match timeout(Duration::from_secs(12), acceptor.accept(io)).await? {
             Ok(tls) => tls,
             Err(e) => {

@@ -271,68 +271,6 @@ pub unsafe extern "C" fn resa_match(
     )
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn boundaries() {
-        let u = Url::new(b"https://cdn.example.org/ads/file.js?host=other.org");
-        for p in [
-            "||example.org^",
-            "|https://*file.js*",
-            "/ads/*?host=*",
-            "other.org|",
-            "*example.org/ads/",
-        ] {
-            assert!(u.matches(p.as_bytes()).is_some(), "{p}");
-        }
-        for p in [
-            "||other.org^",
-            "||example.org.uk^",
-            "||example^",
-            "|example.org",
-            "ads/file.js|",
-            "xample.org",
-            "||cdn.example.org^news",
-        ] {
-            assert!(u.matches(p.as_bytes()).is_none(), "{p}");
-        }
-    }
-
-    #[test]
-    fn collisions_duplicates_and_retries() {
-        let text = b"example.org/missing*example.org";
-        let mut entries = [
-            Entry {
-                offset: 0,
-                length: 11,
-                id: 1,
-                seed: 0,
-            },
-            Entry {
-                offset: 11,
-                length: 9,
-                id: 2,
-                seed: 0,
-            },
-            Entry {
-                offset: 20,
-                length: 11,
-                id: 3,
-                seed: 0,
-            },
-        ];
-        let mut starts = [0; 2];
-        compile(text, &mut entries, &mut starts);
-        let url = b"https://example.org/example.org";
-        let mut out = [0; 1];
-        assert!(lookup(text, &entries, &starts, url, &mut out) > out.len());
-        let mut out = [0; 3];
-        assert_eq!(lookup(text, &entries, &starts, url, &mut out), 2);
-        assert_eq!(&out[..2], &[1, 3]);
-    }
-}
-
 /// A single owner holds the pattern bytes and the frozen directory. Offsets
 /// survive reallocations while a list is loading.
 #[derive(Default)]
@@ -402,5 +340,67 @@ impl Index {
                 out.push(row.id)
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn boundaries() {
+        let u = Url::new(b"https://cdn.example.org/ads/file.js?host=other.org");
+        for p in [
+            "||example.org^",
+            "|https://*file.js*",
+            "/ads/*?host=*",
+            "other.org|",
+            "*example.org/ads/",
+        ] {
+            assert!(u.matches(p.as_bytes()).is_some(), "{p}");
+        }
+        for p in [
+            "||other.org^",
+            "||example.org.uk^",
+            "||example^",
+            "|example.org",
+            "ads/file.js|",
+            "xample.org",
+            "||cdn.example.org^news",
+        ] {
+            assert!(u.matches(p.as_bytes()).is_none(), "{p}");
+        }
+    }
+
+    #[test]
+    fn collisions_duplicates_and_retries() {
+        let text = b"example.org/missing*example.org";
+        let mut entries = [
+            Entry {
+                offset: 0,
+                length: 11,
+                id: 1,
+                seed: 0,
+            },
+            Entry {
+                offset: 11,
+                length: 9,
+                id: 2,
+                seed: 0,
+            },
+            Entry {
+                offset: 20,
+                length: 11,
+                id: 3,
+                seed: 0,
+            },
+        ];
+        let mut starts = [0; 2];
+        compile(text, &mut entries, &mut starts);
+        let url = b"https://example.org/example.org";
+        let mut out = [0; 1];
+        assert!(lookup(text, &entries, &starts, url, &mut out) > out.len());
+        let mut out = [0; 3];
+        assert_eq!(lookup(text, &entries, &starts, url, &mut out), 2);
+        assert_eq!(&out[..2], &[1, 3]);
     }
 }

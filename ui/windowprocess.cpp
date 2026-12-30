@@ -7,11 +7,14 @@
 #include <QUuid>
 #include <QStandardPaths>
 #include <QDir>
+#include <QFileInfo>
 
 WindowProcess::WindowProcess(Bridge &b) : bridge(b) {
     control.setSocketOptions(QLocalServer::UserAccessOption);
     const auto name = "resa-" + QUuid::createUuid().toString(QUuid::Id128);
-#ifdef Q_OS_UNIX
+#ifdef Q_OS_MACOS
+    const auto address = QFileInfo(endpoints().core).dir().filePath(name.left(23));
+#elif defined(Q_OS_UNIX)
     const auto address =
         QDir(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation)).filePath(name);
 #else
@@ -90,8 +93,12 @@ void WindowProcess::show() {
         if (peer && peer->state() == QLocalSocket::ConnectedState)
             peer->write("show\n");
     } else {
-        child.start(executable("resa"),
-                    {"--window", control.fullServerName()});
+#ifdef Q_OS_LINUX
+        const auto program = executable("resa");
+#else
+        const auto program = QCoreApplication::applicationFilePath();
+#endif
+        child.start(program, {"--window", control.fullServerName()});
     }
 }
 

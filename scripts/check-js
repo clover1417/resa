@@ -1,0 +1,39 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$PWD
+build=${BUILD_DIR:-build}/js
+mkdir -p "$build"
+workspace=$(mktemp -d "$build/check.XXXXXXXX")
+trap 'rm -rf -- "$workspace"' EXIT
+for name in extended-css scriptlets; do
+    (
+        mkdir "$workspace/$name"
+        tar -C "jslibs/$name" --exclude=node_modules --exclude=dist --exclude=coverage -cf - . \
+            | tar -C "$workspace/$name" -xf -
+        cd "$workspace/$name"
+        npm ci --ignore-scripts --no-audit --no-fund
+        npm run fmt
+        npm run lint
+        ./node_modules/.bin/tsc --noEmit
+        npm test -- --runInBand
+        npm run build
+        if [[ $name == extended-css ]]; then
+            target=extendedcss
+            python3 - "$root/COPYING.md" <<'PY'
+from pathlib import Path
+import sys
+
+def normalized(file):
+    return ' '.join(Path(file).read_text().split())
+
+for package in ('css-tree', 'source-map-js'):
+    if normalized(Path('node_modules') / package / 'LICENSE') not in normalized(sys.argv[1]):
+        sys.exit(f'Update the {package} notice in COPYING.md')
+PY
+        else
+            target=scriptlet
+        fi
+        cmp dist/bundle.js "$root/internal/asset/$target/bundle.js"
+    )
+done

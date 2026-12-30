@@ -61,7 +61,10 @@ var (
 		// Same 10-redirect cap as the default policy, but with a sentinel the
 		// retry classifier can match: a redirect loop is permanent, unlike the
 		// network conditions other Do errors report.
-		CheckRedirect: func(_ *http.Request, via []*http.Request) error {
+		CheckRedirect: func(next *http.Request, via []*http.Request) error {
+			if len(via) > 0 && via[len(via)-1].URL.Scheme == "https" && next.URL.Scheme != "https" {
+				return errors.New("insecure filter list redirect")
+			}
 			if len(via) >= 10 {
 				return errTooManyRedirects
 			}

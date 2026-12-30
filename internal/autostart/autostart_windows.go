@@ -21,7 +21,11 @@ const (
 	regPath = `SOFTWARE\Microsoft\Windows\CurrentVersion\Run`
 )
 
-func (m Manager) IsEnabled() (enabled bool, err error) {
+func (m Manager) IsEnabled() (bool, error) {
+	return m.checkLogin(true)
+}
+
+func (m Manager) checkLogin(repair bool) (enabled bool, err error) {
 	defer func() {
 		if err != nil {
 			log.Printf("error checking registry key: %s", err)
@@ -50,7 +54,14 @@ func (m Manager) IsEnabled() (enabled bool, err error) {
 		return false, fmt.Errorf("get string value: %w", err)
 	}
 
-	return value == loginCommand(execPath), nil
+	args, err := windows.DecomposeCommandLine(value)
+	if err != nil || !ownsWindowsLogin(execPath, args) {
+		return false, err
+	}
+	if repair && value != loginCommand(execPath) {
+		return true, m.Enable()
+	}
+	return true, nil
 }
 
 func (m Manager) Enable() (err error) {
@@ -59,12 +70,6 @@ func (m Manager) Enable() (err error) {
 			log.Printf("error enabling autostart: %s", err)
 		}
 	}()
-
-	if enabled, err := m.IsEnabled(); err != nil {
-		return fmt.Errorf("check enabled: %w", err)
-	} else if enabled {
-		return nil
-	}
 
 	execPath, err := getExecPath()
 	if err != nil {
@@ -93,7 +98,7 @@ func (m Manager) Disable() (err error) {
 		}
 	}()
 
-	if enabled, err := m.IsEnabled(); err != nil {
+	if enabled, err := m.checkLogin(false); err != nil {
 		return fmt.Errorf("check enabled: %w", err)
 	} else if !enabled {
 		return nil

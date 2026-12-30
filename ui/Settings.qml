@@ -34,6 +34,10 @@ ScrollColumn {
             text: win.t("dnsSettings.description")
         }
         Note {
+            visible: text !== ""
+            text: win.managedHint(["dns", "custom_url", "system_domains"])
+        }
+        Note {
             visible: win.running
             color: win.dns === "active" ? win.good : win.muted
             text: win.dnsText()
@@ -46,6 +50,7 @@ ScrollColumn {
         Select {
             id: servers
             objectName: "server"
+            enabled: !win.managed("dns")
             Accessible.name: win.t("dnsSettings.label")
             Layout.fillWidth: true
             Layout.maximumWidth: 400
@@ -56,12 +61,16 @@ ScrollColumn {
         }
         TextField {
             id: custom
+            objectName: "customURL"
+            readOnly: win.managed("custom_url")
             Layout.fillWidth: true
             visible: servers.currentIndex === 6
             Accessible.name: win.t("dnsSettings.customURLLabel")
             placeholderText: "https://dns.example.org/dns-query"
-            text: settings.dnsConfig.customURL || ""
-            onEditingFinished: win.set("SetDNSCustomURL", text)
+            readonly property string savedURL: settings.dnsConfig.customURL || ""
+            text: savedURL
+            onEditingFinished: if (!readOnly && text !== savedURL)
+                win.set("SetDNSCustomURL", text)
         }
         Note {
             visible: custom.visible && !/^https:\/\/[^\s/]+/.test(custom.text)
@@ -78,6 +87,7 @@ ScrollColumn {
             text: win.t("dnsSettings.systemDomainsDescription")
         }
         Lines {
+            enabled: !win.managed("system_domains")
             Layout.topMargin: win.wide ? 0 : 14
             lines: settings.dnsConfig.systemDomains
             command: "SetDNSSystemDomains"
@@ -91,6 +101,10 @@ ScrollColumn {
     Panel {
         Section {
             text: win.t("qt.network")
+        }
+        Note {
+            visible: text !== ""
+            text: win.managedHint(["port", "pac_port", "ignored_hosts"])
         }
         Repeater {
             model: ["port", "pacPort"]
@@ -109,7 +123,7 @@ ScrollColumn {
                 Spin {
                     objectName: modelData
                     Accessible.name: win.t(modelData + "Input.label")
-                    enabled: win.stopped
+                    enabled: win.stopped && !win.managed(modelData === "port" ? "port" : "pac_port")
                     from: 0
                     to: 65535
                     editable: true
@@ -136,7 +150,7 @@ ScrollColumn {
             text: win.t("ignoredHostsInput.description")
         }
         Lines {
-            enabled: win.stopped
+            enabled: win.stopped && !win.managed("ignored_hosts")
             lines: win.cfg.ignoredHosts
             command: "SetIgnoredHosts"
             label: win.t("ignoredHostsInput.helper")
@@ -149,8 +163,13 @@ ScrollColumn {
         Note {
             text: win.t("appRoutingSettings.description")
         }
+        Note {
+            visible: text !== ""
+            text: win.managedHint(["routing", "apps"])
+        }
         Select {
             objectName: "routing"
+            enabled: !win.managed("routing")
             Accessible.name: win.t("appRoutingSettings.label")
             Layout.fillWidth: true
             Layout.maximumWidth: 480
@@ -176,12 +195,15 @@ ScrollColumn {
                 Btn {
                     ghost: true
                     symbol: "trash"
+                    enabled: !win.managed("apps")
                     Accessible.name: win.t("appRoutingSettings.removeApp")
                     onClicked: settings.setRouting(settings.paths.filter(s => s !== modelData))
                 }
             }
         }
         Btn {
+            objectName: "addApp"
+            enabled: !win.managed("apps")
             text: win.t("appRoutingSettings.addApp")
             symbol: "plus"
             onClicked: browse.open()
@@ -211,7 +233,7 @@ ScrollColumn {
             }
         }
         Note {
-            visible: !!win.cfg.hardwareUnavailable
+            visible: !!win.cfg.hardwareUnavailable && win.cfg.keyStorage !== "hardware"
             text: win.t("qt.disk")
         }
         Flow {

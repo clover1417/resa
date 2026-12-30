@@ -8,7 +8,7 @@ package process
 #include <sys/types.h>
 
 // Defined in process_darwin.c
-int find_pid_by_port(uint16_t port, pid_t *out_pid);
+int find_pid_by_port(uint16_t port, uint16_t peer, pid_t *out_pid);
 */
 import "C"
 
@@ -17,14 +17,14 @@ import (
 	"net"
 )
 
-func findPIDByIP(srcPort, _ uint16, _, _ net.IP) (PID, error) {
+func findPIDByIP(srcPort, dstPort uint16, _, _ net.IP) (PID, error) {
 	if srcPort == 0 {
 		return 0, ErrNotFound
 	}
 
 	var pid C.pid_t
 
-	ret := C.find_pid_by_port(C.uint16_t(srcPort), &pid)
+	ret := C.find_pid_by_port(C.uint16_t(srcPort), C.uint16_t(dstPort), &pid)
 
 	switch {
 	case ret == 1:

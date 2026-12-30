@@ -27,7 +27,8 @@ for name in ('kwriteconfig6', 'kreadconfig6', 'gsettings', 'pkexec', 'certutil',
 path = runtime / 'resa.sock'
 cfg = Path(os.environ['XDG_CONFIG_HOME']) / 'resa/config.json'
 calls = runtime / 'desktop.calls'
-program = 'build/bin/resa-core'
+binaries = Path(os.environ.get('BUILD_DIR', 'build')) / 'bin'
+program = binaries / 'resa-core'
 kde, gnome = runtime / 'kde.Proxy Config Script', runtime / 'gnome.autoconfig-url'
 topics = set()
 
@@ -211,6 +212,10 @@ def exercise():
     client.sendall(b'{"jsonrpc":"2.0","method":"Status"}\n')
     assert call('Status')['state'] == 'off'
     call('SetPort', True, value=-1)
+    call('SetPort', value=32768)
+    assert 'must differ' in call('SetPACPort', True, value=32768)
+    assert call('GetConfig')['pacPort'] == 0
+    call('SetPort', value=0)
     call('SetDNSCustomURL', True, value='http://invalid.test')
     launcher = cfg.parents[1] / 'autostart/Resa-autostart.desktop'
     launcher.parent.mkdir(exist_ok=True)
@@ -221,7 +226,7 @@ def exercise():
                      ('DNSSystemDomains', ['*.Work.', 'work']), ('IgnoredHosts', ['ignore.test']),
                      ('Routing', dict(mode='blocklist', appPaths=['/app', '/app'])), ('Autostart', True)]:
         call('Set' + key, value=val)
-    qt = Path('build/bin/resa').resolve()
+    qt = (binaries / 'resa').resolve()
     assert f'Exec="{qt}" --start --hidden' in launcher.read_text().splitlines()
     assert call('GetConfig')['autostart']
     call('SetAutostart', value=False)
@@ -301,7 +306,8 @@ def exercise():
     assert conn.sock is original_socket and call('Status')['error'] == ''
     waiting.clear()
     conn.close()
-    call('AddFilterList', value=dict(url=base + 'another', name='Second', trusted=True))
+    call('AddFilterList', True, value=dict(url=base + 'another', name='Second', trusted=True))
+    call('AddFilterList', value=dict(url=base + 'another', name='Second'))
     file = str(home / 'lists.json')
     call('ExportCustomFilterLists', path=file)
     call('RemoveFilterList', url=base + 'another')
@@ -387,6 +393,7 @@ def exercise():
 
 def migration(executable):
     previous = 'rei' if executable == 'rei' else 'zen'
+    nickname = f'{previous.title()} Personal CA'
     old = cfg.parents[1] / previous
     old.mkdir(parents=True)
     old_data = home / f'.local/share/{previous}/certs'
@@ -406,7 +413,7 @@ def migration(executable):
     if executable == 'zen-qt':
         (old / 'applied_migrations').write_text('1')
     subprocess.run(['openssl', 'req', '-new', '-x509', '-nodes', '-newkey', 'rsa:2048',
-                    '-subj', '/O=Irbis/CN=Zen Personal CA', '-days', '2',
+                    '-subj', f'/O=Irbis/CN={nickname}', '-days', '2',
                     '-keyout', old_data / 'rootCA-key.pem', '-out', old_data / 'rootCA.pem'],
                    check=True, stderr=subprocess.DEVNULL)
     launcher = cfg.parents[1] / f'autostart/{previous.title()}-autostart.desktop'
@@ -415,8 +422,13 @@ def migration(executable):
     nss = home / '.pki/nssdb'
     nss.mkdir(parents=True)
     (nss / 'cert9.db').touch()
+    anchor = runtime / 'anchors' / f'{previous}-rootCA.crt'
+    shutil.copyfile(old_data / 'rootCA.pem', anchor)
+    trusted = nss / f'{nickname}.der'
+    subprocess.run(['openssl', 'x509', '-in', anchor, '-outform', 'DER', '-out', trusted], check=True)
     launch('--start')
-    running()
+    status = running()
+    assert status['unknownBrowsers'] == status['warning'] == ''
     c = call('GetConfig')
     assert c['caInstalled'] and c['theme'] == 'dark' and c['locale'] == 'vi-VN' and not c['firstLaunch']
     assert c['rules'] == ['||ads.test^'] and [f['url'] for f in c['lists']] == [url]
@@ -441,7 +453,8 @@ def migration(executable):
     call('SetTheme', value='light')
     call('SetAutostart', value=False)
     end()
-    assert 'zen-rootCA' in calls.read_text() and '-n Zen Personal CA' in calls.read_text()
+    assert f'{previous}-rootCA' in calls.read_text() and f'-n {nickname}' in calls.read_text()
+    assert not anchor.exists() and not trusted.exists()
     assert 'pkexec tee' not in calls.read_text()
     cache.unlink(missing_ok=True)
     launch()
@@ -480,6 +493,13 @@ def kde_without_gnome_schema():
     call('StopProxy')
     assert not kde.read_text() and gnome.read_text() == pac
     end()
+    missing = runtime / 'missing-gnome-schema'
+    missing.touch()
+    launch('--start')
+    wait_for(lambda: call('Status')['state'] == 'on')
+    assert kde.read_text() == call('Status')['pac'] and gnome.read_text() == pac
+    end()
+    missing.unlink()
     launch('--start')
     running()
     marker.unlink()
@@ -499,7 +519,7 @@ def kde_without_gnome_schema():
 def desktop():
     global client, stream
     seed([])
-    ui = subprocess.Popen(['build/bin/resa', '--hidden', '--start'], stderr=subprocess.PIPE, text=True)
+    ui = subprocess.Popen([binaries / 'resa', '--hidden', '--start'], stderr=subprocess.PIPE, text=True)
     client = None
 
     def attach():
@@ -526,7 +546,7 @@ def desktop():
         wait_for(attach)
         running()
         first = owned_pid()
-        subprocess.run(['build/bin/resa'], check=True, timeout=8)
+        subprocess.run([binaries / 'resa'], check=True, timeout=8)
         assert ui.poll() is None and owned_pid() == first
         os.kill(first, signal.SIGTERM)
         for line in stream:
@@ -536,7 +556,7 @@ def desktop():
         wait_for(attach)
         assert owned_pid() != first
         cleared()
-        subprocess.run(['build/bin/resa', '--start'], check=True, timeout=8)
+        subprocess.run([binaries / 'resa', '--start'], check=True, timeout=8)
         running()
         print('PASS: resa --hidden --start launches core without a tray, second launch, reconnect and forwarded --start')
     finally:
@@ -562,10 +582,10 @@ def tray():
     finally:
         conn.close()
     assert call('Status')['seen'] == 205
-    cycles = subprocess.run(['build/bin/resa-ui-test', '--cycles'], capture_output=True, text=True, timeout=20)
+    cycles = subprocess.run([binaries / 'resa-ui-test', '--cycles'], capture_output=True, text=True, timeout=20)
     assert cycles.returncode == 0 and cycles.stderr.startswith('PASS: five'), cycles.stderr
     print(cycles.stderr.strip())
-    subprocess.run(['build/bin/resa-ui-test', '--live'], check=True, timeout=20)
+    subprocess.run([binaries / 'resa-ui-test', '--live'], check=True, timeout=20)
     assert core.wait(5) == 0 and not path.exists()
     cleared()
     stream.close()
@@ -577,7 +597,7 @@ def native_tray():
     launch('--start')
     running()
     subprocess.run(['dbus-run-session', '--config-file=tests/session.conf', '--',
-                    'build/bin/resa-ui-test', '--status-notifier'], check=True, timeout=25)
+                    binaries / 'resa-ui-test', '--status-notifier'], check=True, timeout=25)
     assert core.wait(5) == 0 and not path.exists()
     cleared()
     stream.close()
@@ -616,9 +636,12 @@ def memory():
                         line = '||' + host + '^'
                     out.write(line + '\n')
         seed(names + ['easylist', 'easyprivacy', 'list'])
-    log = home / '.local/share/resa/logs/application.log'
+    counts = []
 
     def sample(stage):
+        active = call('Status')
+        assert not active['error'] and active['warning'] == active['unknownWarning'] == '', active
+        counts.append(json.loads(call('ExportDebugData'))['networkRules'])
         status = Path('/proc/%d/status' % core.pid).read_text()
         rss, peak = [int(re.search(k + r':\s+(\d+)', status)[1]) for k in ['VmRSS', 'VmHWM']]
         print(f'{stage}: VmRSS={rss} KiB VmHWM={peak} KiB', flush=True)
@@ -633,15 +656,13 @@ def memory():
         call('ToggleFilterList', url=base + 'list', enabled=bool(i % 2))
         wait_for(lambda: call('Status')['builds'] == i + 2, 90)
         sample(f'reload {i + 1} ({time.monotonic() - start:.2f}s)')
+    assert len(set(counts[::2])) == len(set(counts[1::2])) == 1, counts
+    assert counts[0] - counts[1] in (0, 1), counts
+    print(f'{len(names)} source lists, {counts[1]:,} active network rules and exceptions without the extra list')
     if cache:
-        counts = re.findall(r'filter: added (\d+) rules, (\d+) exceptions from hosts-', log.read_text())
-        assert len(counts) == 9 * len(names), counts
-        print(f'{len(names)} lists, {sum(int(n) for row in counts[-len(names):] for n in row):,} rules and exceptions')
         end()
         return
-    counts = re.findall(r'filter: added (\d+) rules, 0 exceptions from hosts-', log.read_text())
-    assert len(counts) == 16 * 9 and set(counts) == {'65536'}, counts
-    print('Verified 1,048,576 unique network rules in all nine builds, plus EasyList and EasyPrivacy', flush=True)
+    assert min(counts) >= 16 * 65536, counts
     idle = int(os.getenv('IDLE_SECONDS', '150'))
     time.sleep(idle)
     retained = sample(f'idle {idle}s')

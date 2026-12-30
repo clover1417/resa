@@ -3,12 +3,16 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QEasingCurve>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocalServer>
+#include <QPainter>
 #include <QQuickItem>
 #include <QTemporaryDir>
+#include <QTcpSocket>
+#include <QNetworkProxy>
 #include <QTest>
 #include <utility>
 
@@ -33,7 +37,11 @@ struct FakeCore : QObject {
     QVariantMap config, status;
     QVariantList rows;
     FakeCore() {
+#ifdef Q_OS_WIN
+        const auto path = QStringLiteral("resa-test-%1").arg(QCoreApplication::applicationPid());
+#else
         const auto path = qEnvironmentVariable("XDG_RUNTIME_DIR") + "/fake-core.sock";
+#endif
         check(server.listen(path), server.errorString());
         connect(&server, &QLocalServer::newConnection, this, [this] {
             auto *client = server.nextPendingConnection();
@@ -60,6 +68,13 @@ struct FakeCore : QObject {
                     } else if (method == "SetRules") {
                         config["rules"] = params["value"].toVariant();
                         notify("config");
+                    } else if (method == "SetIgnoredHosts") {
+                        config["ignoredHosts"] = params["value"].toVariant();
+                        notify("config");
+                    } else if (method == "SetPort" && config["pacPort"].toInt() == params["value"].toInt()) {
+                        send({{"jsonrpc", "2.0"}, {"id", req["id"]},
+                              {"error", QJsonObject{{"message", "port and pac_port must differ"}}}});
+                        continue;
                     } else if (method == "FinishIntro") {
                         config["firstLaunch"] = false;
                         notify("config");
@@ -90,7 +105,7 @@ struct FakeCore : QObject {
             {"locale", "en-US"},
             {"theme", "system"},
             {"firstLaunch", false},
-            {"version", "dev"},
+            {"version", RESA_VERSION},
             {"lists", lists},
             {"regional", QVariantList{lists.last()}},
             {"autostart", true},
@@ -209,6 +224,233 @@ static void verifyLayout(QQuickItem *item, QRectF viewport, Labels &labels, bool
     }
     for (auto *child : item->childItems())
         verifyLayout(child, viewport, labels, scrolls);
+}
+
+static bool showsText(QQuickItem *parent, const QString &text) {
+    if (!parent->isVisible() || parent->opacity() == 0)
+        return false;
+    if (parent->property("text").toString() == text)
+        return true;
+    for (auto *child : parent->childItems())
+        if (showsText(child, text))
+            return true;
+    return false;
+}
+
+static int recordDemo(const QString &frames, int port) {
+    const auto home = qEnvironmentVariable("HOME");
+    const auto runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    check(home.startsWith("/tmp/resa-test.") && runtime == home + "/runtime", "isolated runtime");
+    Bridge bridge(runtime + "/resa.sock", "");
+    Desktop desktop(bridge, [] { return true; });
+    bridge.connectCore();
+    check(QTest::qWaitFor([&] { return bridge.status()["state"] == "off" && !bridge.config().isEmpty(); }),
+          "demo core ready");
+    desktop.show();
+    auto win = desktop.window();
+    win->resize(960, 700);
+    QTest::qWait(450);
+    check(win->property("dark").toBool() && bridge.config()["version"] == RESA_VERSION &&
+              showsText(win->contentItem(), RESA_VERSION), "demo theme and version");
+
+    const QPoint homePoint(543, 214);
+    QPoint cursor = homePoint;
+    QDir output(frames);
+    int frame = 0;
+    auto beginClip = [&](const QString &name) {
+        output = QDir(frames);
+        check(output.mkdir(name) && output.cd(name), "create " + name);
+        frame = 0;
+    };
+    auto capture = [&](int pulse = 0) {
+        QElapsedTimer clock;
+        clock.start();
+        QImage image = win->grabWindow();
+        QPainter pen(&image);
+        pen.setRenderHint(QPainter::Antialiasing);
+        pen.translate(cursor);
+        if (pulse) {
+            const int radius = 6 + 3 * pulse;
+            pen.setPen(QPen(QColor(255, 183, 113, 285 - 30 * pulse), 3));
+            pen.drawEllipse(QPoint(), radius, radius);
+        }
+        pen.setPen(QPen(QColor("#0b0b18"), 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        pen.setBrush(QColor(pulse && pulse <= 2 ? "#ffad73" : "#fff8e9"));
+        pen.drawPolygon(QPolygon{{0, 0}, {0, 21}, {5, 16}, {9, 25}, {14, 23}, {10, 14}, {18, 14}});
+        pen.end();
+        const auto file = output.filePath(QString("%1.png").arg(frame++, 5, 10, QChar('0')));
+        check(image.save(file), file);
+        QTest::qWait(qMax(1, 50 - int(clock.elapsed())));
+    };
+    auto hold = [&](int count) {
+        for (int i = 0; i < count; ++i)
+            capture();
+    };
+    auto glide = [&](QPoint target, int count, int arc = 16) {
+        const auto from = cursor;
+        const QEasingCurve ease(QEasingCurve::InOutSine);
+        for (int i = 1; i <= count; ++i) {
+            const auto t = ease.valueForProgress(qreal(i) / count);
+            cursor = from + (target - from) * t - QPoint(0, qRound(4 * arc * t * (1 - t)));
+            QTest::mouseMove(win, cursor);
+            capture();
+        }
+    };
+    auto press = [&] {
+        hold(5);
+        QTest::mousePress(win, Qt::LeftButton, Qt::NoModifier, cursor);
+        capture(1);
+        capture(2);
+        QTest::mouseRelease(win, Qt::LeftButton, Qt::NoModifier, cursor);
+        for (int i = 3; i <= 8; ++i)
+            capture(i);
+    };
+    auto center = [&](const QString &name) {
+        auto obj = item(win, name);
+        return obj->mapToScene(obj->boundingRect().center()).toPoint();
+    };
+
+    beginClip("resa-demo");
+    QTest::mouseMove(win, cursor);
+    hold(10);
+    glide(center("protection") + QPoint(0, 31), 16);
+    press();
+    check(QTest::qWaitFor([&] { return bridge.status()["state"] == "on"; }), "demo protection on");
+    hold(9);
+
+    const QString block = "||localhost/player.js$script";
+    const QString broad = "@@||localhost^";
+    const QString narrow = "@@" + block + ",domain=lesson.example";
+    auto saved = [&](const QString &exception) {
+        const QStringList expected{block, exception};
+        QFile file(home + "/.config/resa/config.json");
+        check(file.open(QIODevice::ReadOnly), "saved demo profile");
+        const auto filter = QJsonDocument::fromJson(file.readAll()).object()["filter"].toObject();
+        check(bridge.config()["rules"].toStringList() == expected &&
+                  filter["rules"].toVariant().toStringList() == expected, "saved rules: " + exception);
+    };
+    const auto host = "localhost:" + QByteArray::number(port);
+    auto request = [&](int expected, const QByteArray &site = {}) {
+        const auto url = "http://" + host + "/player.js" + (site.isEmpty() ? QByteArray() : "?from=" + site);
+        const auto referer = "https://" + (site.isEmpty() ? QByteArray("lesson") : site) + ".example/";
+        QTcpSocket socket;
+        socket.setProxy(QNetworkProxy::NoProxy);
+        socket.connectToHost("127.0.0.1", bridge.status()["activePort"].toUInt());
+        check(socket.waitForConnected(3000), "demo proxy");
+        socket.write("GET " + url + " HTTP/1.1\r\nHost: " + host +
+                     "\r\nSec-Fetch-Dest: script\r\nReferer: " + referer + "\r\nConnection: close\r\n\r\n");
+        check(socket.waitForReadyRead(4000), "demo response");
+        const auto status = socket.readLine();
+        check(status.split(' ').value(1).toInt() == expected, status);
+        qInfo() << url << referer << expected;
+        hold(site.isEmpty() ? 12 : 9);
+        const auto row = bridge.history().value(0).toMap();
+        const auto client = row["process"].toMap();
+        const auto matches = row["rules"].toList();
+        if (expected == 403)
+            check(matches.size() == 1 && matches.first().toMap()["rawRule"] == block &&
+                      matches.first().toMap()["filterName"] == "My rules", "matching rule in blocked request");
+        else
+            check(matches.isEmpty(), "allowed script has no blocking rule");
+        check(row["method"] == "GET" && row["url"].toByteArray() == url && row["referer"].toByteArray() == referer &&
+                  row["kind"] == (expected == 403 ? "block" : "allow") &&
+                  client["id"].toLongLong() == QCoreApplication::applicationPid() &&
+                  client["name"] == "player-demo" && client["diskPath"] == "/usr/bin/player-demo",
+              "demo request and client");
+        return row;
+    };
+    auto checkCard = [&](const QVariantMap &entry) {
+        auto *overlay = item(win, "allowDomain");
+        while (overlay->parentItem() != win->contentItem())
+            overlay = overlay->parentItem();
+        verifyText(win->contentItem());
+        check(showsText(overlay, bridge.text("qt." + entry["kind"].toString())) &&
+                  showsText(overlay, entry["url"].toString()) && showsText(overlay, entry["referer"].toString()) &&
+                  showsText(overlay, "player-demo") && showsText(overlay, "/usr/bin/player-demo"),
+              "details for " + entry["url"].toString());
+        if (entry["kind"] == "block")
+            check(showsText(overlay, bridge.text("requestLog.rule") + "   /   My rules") &&
+                      showsText(overlay, block), "displayed blocking rule");
+    };
+    const auto blocked = request(403);
+    auto row = item(win, "recentRow-0");
+    glide(row->mapToScene(QPointF(111, row->height() / 2)).toPoint(), 13);
+    press();
+    auto allow = center("allowDomain");
+    checkCard(blocked);
+    hold(60);
+    glide(QPoint(win->width() / 2 - 92, allow.y() - 32), 15, -6);
+    hold(8);
+    glide(allow, 14);
+    const int previous = bridge.status()["builds"].toInt();
+    press();
+    check(QTest::qWaitFor([&] { return bridge.status()["builds"].toInt() > previous; }), "allow player");
+    request(200);
+    check(bridge.history().size() == 2 && bridge.status()["blocked"].toInt() == 1, "one block, one allow");
+    glide(homePoint, 14);
+    hold(22);
+
+    // Continue in the same window, with the exception just saved by Allow domain.
+    saved(broad);
+    beginClip("rule-demo");
+    hold(9);
+    glide(center("nav3") - QPoint(31, 0), 11);
+    press();
+    hold(1);
+    auto *editor = item(win, "editor");
+    const auto original = block + '\n' + broad;
+    check(editor->property("text") == original, "broad exception in Rules");
+    QRectF end;
+    check(QMetaObject::invokeMethod(editor, "positionToRectangle", Q_RETURN_ARG(QRectF, end),
+                                    Q_ARG(int, int(original.size()))), "end of second rule");
+    glide(editor->mapToScene(end.center()).toPoint() + QPoint(144, 0), 14);
+    press();
+    QTest::keyClick(win, Qt::Key_Home, Qt::ShiftModifier);
+    check(editor->property("selectedText") == broad, "select only the second rule");
+    glide(QPoint(565, 242), 12, -12);
+    const int builds = bridge.status()["builds"].toInt();
+    for (const char key : narrow.toLatin1()) {
+        QTest::keyClick(win, key);
+        capture();
+        if (key == ',' || key == '=')
+            hold(2);
+    }
+    hold(42);
+    check(editor->property("text") == block + '\n' + narrow &&
+              bridge.status()["builds"].toInt() > builds, "edited rule applied");
+    saved(narrow);
+    verifyText(win->contentItem());
+
+    glide(center("nav1") - QPoint(37, 0), 12);
+    press();
+    hold(1);
+    const auto shop = request(403, "shop");
+    const auto lesson = request(200, "lesson");
+    auto *requests = item(win, "requests");
+    check(requests->property("count").toInt() == 4 && bridge.status()["blocked"].toInt() == 2,
+          "two original requests and two site-specific requests");
+    verifyText(win->contentItem());
+    auto openCard = [&](int index, const QVariantMap &entry, int steps) {
+        QQuickItem *target = nullptr;
+        check(QMetaObject::invokeMethod(requests, "itemAtIndex", Q_RETURN_ARG(QQuickItem *, target),
+                                        Q_ARG(int, index)) && target && bridge.history().value(index) == entry,
+              "activity row for " + entry["url"].toString());
+        glide(target->mapToScene(QPointF(605, target->height() / 2)).toPoint(), steps);
+        press();
+        checkCard(entry);
+    };
+    openCard(1, shop, 13);
+    hold(45);
+    QTest::keyClick(win, Qt::Key_Escape);
+    hold(3);
+    openCard(0, lesson, 7);
+    hold(29);
+    glide(homePoint, 9, 0);
+    hold(12);
+    check(!warnings, "demo labels and layout");
+    bridge.quit();
+    check(QTest::qWaitFor([&] { return !bridge.connected(); }), "demo core quit");
+    return 0;
 }
 
 static int testRunningCore() {
@@ -347,6 +589,171 @@ static void testCoreLoss() {
     qInfo() << "PASS: testCoreLoss";
 }
 
+static void testSettingsExit(bool shortcut) {
+    FakeCore fake;
+    fake.status["state"] = "off";
+    Bridge bridge(fake.server.fullServerName(), "");
+    Desktop desktop(bridge);
+    bridge.connectCore();
+    desktop.show();
+    auto win = desktop.window();
+    check(QTest::qWaitFor([&] { return win->property("ready").toBool(); }), "settings ready");
+    win->setProperty("page", 4);
+    auto input = item(win, "SetIgnoredHosts");
+    input->forceActiveFocus();
+    input->setProperty("text", "intranet.example");
+    check(input->hasActiveFocus(), "editing ignored hosts");
+    fake.config["theme"] = "light";
+    fake.notify("config");
+    check(QTest::qWaitFor([&] { return bridge.config()["theme"] == "light"; }), "other setting saved");
+    check(input->property("text") == "intranet.example", "another setting cannot reset pending hosts");
+    if (shortcut)
+        QTest::keyClick(win, Qt::Key_Q, Qt::ControlModifier);
+    else
+        win->close();
+    check(QTest::qWaitFor([&] { return fake.calls.contains("Quit"); }), "quit from settings");
+    check(fake.calls.count("SetIgnoredHosts") == 1 &&
+              fake.config["ignoredHosts"].toStringList() == QStringList{"intranet.example"} &&
+              fake.calls.indexOf("SetIgnoredHosts") < fake.calls.indexOf("Quit"),
+          shortcut ? "save focused field before Ctrl+Q" : "save focused field before window close");
+}
+
+static void testRejectedSetting() {
+    FakeCore fake;
+    fake.status["state"] = "off";
+    fake.config["port"] = 3210;
+    fake.config["pacPort"] = 3211;
+    Bridge bridge(fake.server.fullServerName(), "");
+    Desktop desktop(bridge, [] { return true; });
+    bridge.connectCore();
+    desktop.show();
+    auto win = desktop.window();
+    check(QTest::qWaitFor([&] { return win->property("ready").toBool(); }), "port editor ready");
+    win->setProperty("page", 4);
+    auto port = item(win, "port");
+    port->forceActiveFocus();
+    QTest::keyClick(win, Qt::Key_Up);
+    check(QTest::qWaitFor([&] { return win->property("isError").toBool(); }), "port conflict reported");
+    check(QTest::qWaitFor([&] { return port->property("value").toInt() == 3210; }, 500),
+          "show actual proxy port after rejected change");
+    win->close();
+}
+
+static void testLiveRules() {
+    FakeCore fake;
+    fake.status["state"] = "off";
+    Bridge bridge(fake.server.fullServerName(), "");
+    Desktop desktop(bridge, [] { return true; });
+    bridge.connectCore();
+    desktop.show();
+    auto win = desktop.window();
+    check(QTest::qWaitFor([&] { return win->property("ready").toBool(); }), "editor ready");
+    win->setProperty("reduceMotion", true);
+    win->setProperty("page", 3);
+    const auto editor = [&] { return item(win, "editor"); };
+    editor()->setProperty("text", "||draft.test^");
+    win->setProperty("page", 2);
+    win->setProperty("page", 3);
+    check(editor()->property("text") == "||draft.test^", "draft survives immediate navigation");
+    check(QTest::qWaitFor([&] { return bridge.config()["rules"].toStringList().contains("||draft.test^"); }),
+          "draft reaches core");
+    fake.config["rules"] = QStringList{"||external.test^"};
+    fake.config["managed"] = QStringList{"rules", "lists", "port", "ignored_hosts", "dns", "apps"};
+    fake.notify("config");
+    check(QTest::qWaitFor([&] { return bridge.config().contains("managed"); }), "manual config received");
+    check(editor()->property("text") == "||external.test^" && editor()->property("readOnly").toBool(),
+          "open editor shows current resa.conf rules and cannot change them");
+    check(item(win, "ruleHint")->property("text").toString().contains("resa.conf"), "explain locked rules");
+    win->setProperty("page", 2);
+    check(QTest::qWaitFor([&] { return findItem(win->contentItem(), "toggleList"); }), "list rows ready");
+    check(!item(win, "newList")->isEnabled() && !item(win, "toggleList")->isEnabled(), "lists managed");
+    win->setProperty("page", 4);
+    check(!item(win, "server")->isEnabled() && item(win, "SetDNSSystemDomains")->isEnabled(),
+          "only selected DNS fields locked");
+    check(!item(win, "port")->isEnabled() && item(win, "pacPort")->isEnabled() &&
+              !item(win, "SetIgnoredHosts")->isEnabled(),
+          "only selected proxy fields locked");
+    check(!item(win, "addApp")->isEnabled() && item(win, "routing")->isEnabled(),
+          "routing mode independent of managed paths");
+    win->setProperty("page", 3);
+    fake.config["managed"] = QStringList{};
+    fake.config["rules"] = QStringList{"||draft.test^"};
+    fake.notify("config");
+    check(QTest::qWaitFor([&] { return !editor()->property("readOnly").toBool(); }) &&
+              editor()->property("text") == "||draft.test^", "desktop rules return after removing override");
+    QTest::qWait(300);
+    check(fake.calls.count("SetRules") == 1, "loading a new configuration never writes rules");
+    editor()->setProperty("text", "||unfinished.test^");
+    fake.config["managed"] = QStringList{"rules"};
+    fake.config["rules"] = QStringList{"||managed.test^"};
+    fake.notify("config");
+    check(QTest::qWaitFor([&] { return editor()->property("readOnly").toBool(); }) &&
+              editor()->property("text") == "||managed.test^", "a live override takes precedence over a draft");
+    QTest::qWait(300);
+    check(fake.calls.count("SetRules") == 1, "pause pending writes while the file controls rules");
+    fake.config["managed"] = QStringList{};
+    fake.config["rules"] = QStringList{"||draft.test^"};
+    fake.notify("config");
+    check(QTest::qWaitFor([&] {
+              return fake.config["rules"].toStringList() == QStringList{"||unfinished.test^"};
+          }), "resume the pending edit after the override is removed");
+    win->setProperty("reduceMotion", false);
+    win->close();
+    qInfo() << "PASS: settings exit, rapid navigation, live rules and resa.conf controls";
+}
+
+static void testHttpListNotice() {
+    FakeCore fake;
+    auto lists = fake.config["lists"].toList();
+    lists << QVariantMap{{"name", "Local filters"}, {"url", "http://example.test/local"},
+                         {"trusted", true}, {"enabled", true}, {"type", "custom"}}
+          << QVariantMap{{"url", "http://user:password@example.test/" + QString(300, 'a') + "?token=secret"},
+                         {"trusted", true}, {"enabled", true}, {"type", "custom"}}
+          << QVariantMap{{"name", "Ordinary"}, {"url", "http://example.test/plain"},
+                         {"trusted", false}, {"enabled", true}, {"type", "custom"}};
+    fake.config["lists"] = lists;
+    Bridge bridge(fake.server.fullServerName(), "");
+    Desktop desktop(bridge, [] { return true; });
+    bridge.connectCore();
+    check(QTest::qWaitFor([&] { return bridge.status()["state"] == "on"; }), "tray received status");
+    desktop.show();
+    auto win = desktop.window();
+    win->resize(480, 600);
+    for (auto locale : {"en-US", "vi-VN"}) {
+        fake.config["locale"] = locale;
+        fake.notify("config");
+        check(QTest::qWaitFor([&] { return bridge.locale() == locale; }), "list notice language");
+        QTest::qWait(100);
+        auto notice = item(win, "httpListNotice");
+        auto text = notice->property("text").toString();
+        check(text == bridge.text("filterLists.httpNotice").arg("Local filters") &&
+                  text.contains("HTTP") && text.contains("JavaScript"), "explain the change by list name");
+        verifyText(notice);
+    }
+    auto dismiss = [&] {
+        auto close = findButton(item(win, "httpListNotice"), bridge.text("qt.close"));
+        check(close, "dismiss list notice");
+        QTest::mouseClick(win, Qt::LeftButton, Qt::NoModifier,
+                          close->mapToScene(close->boundingRect().center()).toPoint());
+        QTest::qWait(50);
+    };
+    dismiss();
+    auto notice = item(win, "httpListNotice");
+    auto label = notice->property("text").toString();
+    check(label.contains("example.test") && !label.contains("password") && !label.contains("secret"),
+          "identify the next list without revealing credentials");
+    verifyText(notice);
+    check(notice->height() < win->height() / 3, "long list URLs leave room for protection controls");
+    dismiss();
+    check(!findItem(win->contentItem(), "httpListNotice"), "no notice for ordinary HTTP or trusted HTTPS");
+    win->close();
+    QTest::qWait(100);
+    desktop.show();
+    QTest::qWait(100);
+    check(!findItem(desktop.window()->contentItem(), "httpListNotice"), "no repeated notice after reopening");
+    desktop.window()->close();
+}
+
 static int testWindowProcess() {
     const auto home = qEnvironmentVariable("HOME"), runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
     check(home.startsWith("/tmp/resa-test.") && runtime == home + "/runtime", "isolated runtime");
@@ -388,13 +795,21 @@ int main(int argc, char **argv) {
 #endif
     if (app.arguments().contains("--cycles"))
         return testWindowProcess();
+    if (argc == 4 && app.arguments()[1] == "--demo")
+        return recordDemo(app.arguments()[2], app.arguments()[3].toInt());
     if (app.arguments().contains("--live"))
         return testRunningCore();
     const QString shots = argc == 3 && app.arguments()[1] == "--shots" ? app.arguments()[2] : QString();
     if (!shots.isEmpty())
         check(QDir().mkpath(shots), "create screenshot directory");
-    else
+    else {
+        testHttpListNotice();
         testCoreLoss();
+        testSettingsExit(false);
+        testSettingsExit(true);
+        testLiveRules();
+        testRejectedSetting();
+    }
     FakeCore fake;
     Bridge bridge(fake.server.fullServerName(), "");
     Desktop desktop(bridge, [] { return true; });
@@ -681,7 +1096,26 @@ int main(int argc, char **argv) {
     click(win, "allowDomain");
     check(fake.calls.contains("AllowDomain"), "allow request domain");
     QTest::qWait(180);
+    auto subscriptions = fake.config["lists"].toList();
+    subscriptions.prepend(QVariantMap{{"name", "Imported"}, {"type", "custom"}, {"enabled", true},
+                                      {"url", "https://publisher.test/list"}});
+    fake.config["lists"] = subscriptions;
+    fake.notify("config");
     click(win, "nav2");
+    QTest::qWait(300);
+    click(win, "listTrust");
+    QTest::qWait(180);
+    check(item(win, "reviewAddress")->property("text") == "https://publisher.test/list", "review source");
+    click(win, "cancelTrust");
+    QTest::qWait(180);
+    check(!fake.calls.contains("SetFilterListTrust"), "cancel keeps list untrusted");
+    click(win, "listTrust");
+    QTest::qWait(180);
+    click(win, "confirmTrust");
+    check(fake.calls.count("SetFilterListTrust") == 1, "explicit list permission");
+    QTest::qWait(180);
+    fake.config["lists"] = subscriptions.mid(1);
+    fake.notify("config");
     item(win, "listSearch")->setProperty("text", "EasyPrivacy");
     QTest::qWait(50);
     check(item(win, "lists")->property("count").toInt() == 1, "remove duplicate list identities");
@@ -692,7 +1126,14 @@ int main(int argc, char **argv) {
     check(fake.calls.contains("ToggleFilterList"), "toggle list");
     click(win, "newList");
     QTest::qWait(180);
+    item(win, "listUrl")->setProperty("text", "http://local.test/list");
+    check(!item(win, "newListTrust")->isEnabled(), "insecure lists cannot run scripts");
     item(win, "listUrl")->setProperty("text", "https://local.test/list");
+    check(item(win, "newListTrust")->isEnabled(), "HTTPS allows explicit permission");
+    click(win, "newListTrust");
+    check(item(win, "newListTrust")->property("checked").toBool(), "trust first publisher");
+    item(win, "listUrl")->setProperty("text", "https://another.test/list");
+    check(!item(win, "newListTrust")->property("checked").toBool(), "a different URL needs permission");
     verifyText(win->contentItem());
     click(win, "submitList");
     check(fake.calls.contains("AddFilterList"), "add filter list");

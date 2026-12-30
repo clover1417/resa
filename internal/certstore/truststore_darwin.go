@@ -32,15 +32,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
 import (
-	"bytes"
-	"crypto/sha1" // #nosec G505 -- security delete-certificate selects certificates by SHA-1 hash
-	"encoding/asn1"
+	"crypto/sha256"
 	"fmt"
 	"os"
 	"os/exec"
-
-	"github.com/getlantern/elevate"
-	"howett.net/plist"
 )
 
 var firefoxProfiles = []string{os.Getenv("HOME") + "/Library/Application Support/Firefox/Profiles/*"}
@@ -53,122 +48,32 @@ const caFolderName = "Certs"
 // identifier is the natural namespace for it.
 const hardwareKeyName = "com.github.clover1417.resa.rootca"
 
-// https://github.com/golang/go/issues/24652#issuecomment-399826583
-var trustSettings []interface{}
-var _, _ = plist.Unmarshal(trustSettingsData, &trustSettings)
-var trustSettingsData = []byte(`
-<array>
-	<dict>
-		<key>kSecTrustSettingsPolicy</key>
-		<data>
-		KoZIhvdjZAED
-		</data>
-		<key>kSecTrustSettingsPolicyName</key>
-		<string>sslServer</string>
-		<key>kSecTrustSettingsResult</key>
-		<integer>1</integer>
-	</dict>
-	<dict>
-		<key>kSecTrustSettingsPolicy</key>
-		<data>
-		KoZIhvdjZAEC
-		</data>
-		<key>kSecTrustSettingsPolicyName</key>
-		<string>basicX509</string>
-		<key>kSecTrustSettingsResult</key>
-		<integer>1</integer>
-	</dict>
-</array>
-`)
+func systemTrustAvailable() bool { return true }
 
-// systemTrustAvailable reports whether the system has a certificate trust store.
-// On macOS the keychain always exists.
-func systemTrustAvailable() bool {
-	return true
+const systemKeychain = "/Library/Keychains/System.keychain"
+
+// Pass paths as separate arguments so they cannot change the AppleScript.
+func security(args ...string) error {
+	const script = `on run argv
+        set cmd to "/usr/bin/security"
+        repeat with arg in argv
+            set cmd to cmd & " " & quoted form of (contents of arg)
+        end repeat
+        do shell script cmd with administrator privileges
+    end run`
+	cmd := exec.Command("/usr/bin/osascript", append([]string{"-e", script, "--"}, args...)...)
+	if exec.Command("/usr/bin/sudo", "-n", "/usr/bin/true").Run() == nil {
+		cmd = exec.Command("/usr/bin/sudo", append([]string{"-n", "/usr/bin/security"}, args...)...)
+	}
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("Keychain: %w: %s", err, out)
+	}
+	return nil
 }
 
-// installCATrust installs the CA into the system trust store.
 func (cs *DiskCertStore) installCATrust() error {
-	cmd := elevate.WithPrompt("Authorize Resa to install the root CA certificate").Command(
-		"security", "add-trusted-cert", "-d", "-k", "/Library/Keychains/System.keychain", cs.certPath)
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("add-trusted-cert: %w\n%s", err, out)
-	}
-
-	// Make trustSettings explicit, as older Go does not know the defaults.
-	// https://github.com/golang/go/issues/24652
-
-	plistFile, err := os.CreateTemp("", "trust-settings")
-	if err != nil {
-		return fmt.Errorf("create temporary plist file: %w", err)
-	}
-	defer os.Remove(plistFile.Name())
-
-	cmd = exec.Command("security", "trust-settings-export", "-d", plistFile.Name()) // #nosec G204 G702 -- args are not user-controlled
-	out, err = cmd.CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("trust-settings-export: %w\n%s", err, out)
-	}
-
-	plistData, err := os.ReadFile(plistFile.Name()) // #nosec G703 -- path is from os.CreateTemp, not user input
-	if err != nil {
-		return fmt.Errorf("read plist file: %w", err)
-	}
-	var plistRoot map[string]interface{}
-	_, err = plist.Unmarshal(plistData, &plistRoot)
-	if err != nil {
-		return fmt.Errorf("parse plist file: %w", err)
-	}
-
-	rootSubjectASN1, _ := asn1.Marshal(cs.cert.Subject.ToRDNSequence())
-
-	if plistRoot["trustVersion"].(uint64) != 1 {
-		return fmt.Errorf("unexpected trustVersion: %v", plistRoot["trustVersion"])
-	}
-	trustList := plistRoot["trustList"].(map[string]interface{})
-	for key := range trustList {
-		entry := trustList[key].(map[string]interface{})
-		if _, ok := entry["issuerName"]; !ok {
-			continue
-		}
-		issuerName := entry["issuerName"].([]byte)
-		if !bytes.Equal(rootSubjectASN1, issuerName) {
-			continue
-		}
-		entry["trustSettings"] = trustSettings
-		break
-	}
-
-	plistData, err = plist.MarshalIndent(plistRoot, plist.XMLFormat, "\t")
-	if err != nil {
-		return fmt.Errorf("create plist data: %w", err)
-	}
-	err = os.WriteFile(plistFile.Name(), plistData, 0600) // #nosec G703 -- path is from os.CreateTemp, not user input
-	if err != nil {
-		return fmt.Errorf("write plist file: %w", err)
-	}
-	cmd = exec.Command("security", "trust-settings-import", "-d", plistFile.Name()) // #nosec G204 G702 -- args are not user-controlled
-	out, err = cmd.CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("trust-settings-import: %w\n%s", err, out)
-	}
-
-	return nil
+	return security("add-trusted-cert", "-d", "-r", "trustRoot", "-p", "ssl", "-k", systemKeychain, cs.certPath)
 }
-
-// uninstallCATrust removes the root CA certificate from the system trust store.
 func (cs *DiskCertStore) uninstallCATrust() error {
-	// Select the certificate by hash, not by name: every Resa CA has the same common name, and
-	// delete-certificate -c refuses to delete anything once two of them are installed. The
-	// elevation helper does not pass that failure on, so the CA would silently stay trusted.
-	hash := fmt.Sprintf("%X", sha1.Sum(cs.cert.Raw)) // #nosec G401 -- identifies the certificate, as security expects
-	cmd := elevate.WithPrompt("Authorize Resa to remove the root CA certificate").Command(
-		"security", "delete-certificate", "-Z", hash, "-t", "/Library/Keychains/System.keychain")
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("delete root CA certificate: %w\n%s", err, out)
-	}
-
-	return nil
+	return security("delete-certificate", "-Z", fmt.Sprintf("%X", sha256.Sum256(cs.cert.Raw)), "-t", systemKeychain)
 }

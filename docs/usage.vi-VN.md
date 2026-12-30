@@ -36,15 +36,15 @@ Mở `https://example.org/?resa-check` trong trình duyệt. Khi thấy **Bị c
 
 Mở **Bộ lọc**, tìm theo tên hoặc URL. Tắt một bộ lọc, tải lại trang rồi bật lại bộ lọc đó để so sánh.
 
-Chọn **Thêm bộ lọc** rồi nhập URL. Bộ lọc nào cũng có thể chặn yêu cầu, ẩn phần tử và chạy các scriptlet có sẵn trong Resa. Bộ lọc được đánh dấu **Đáng tin cậy** còn có thể thêm JavaScript và CSS của riêng nó vào trang web và dùng các scriptlet `trusted-`. Chỉ cấp quyền này nếu bạn tin tưởng nhà phát hành. Quy tắc bạn tự viết trong **Quy tắc** luôn được tin cậy.
+Chọn **Thêm bộ lọc** rồi nhập URL. Bộ lọc nào cũng có thể chặn yêu cầu, ẩn phần tử và chạy các scriptlet có sẵn trong Resa. Bộ lọc được đánh dấu **Đáng tin cậy** còn có thể thêm JavaScript và CSS của riêng nó vào trang web và dùng các scriptlet `trusted-`. Chỉ cấp quyền này nếu bạn tin tưởng nhà phát hành. Bộ lọc phải được tải qua HTTPS để không ai sửa được nội dung trên đường truyền. Nếu ở phiên bản cũ bạn đã tin cậy một bộ lọc `http://`, Resa vẫn giữ các quy tắc chặn, tắt JavaScript và CSS riêng của bộ lọc đó rồi thông báo cho bạn một lần. Quy tắc bạn tự viết trong **Quy tắc** luôn được tin cậy.
 
-Trình đơn bên cạnh cho phép nhập và xuất danh sách bộ lọc tùy chỉnh dưới dạng JSON.
+Trình đơn bên cạnh cho phép nhập và xuất danh sách bộ lọc tùy chỉnh dưới dạng JSON. Bộ lọc vừa nhập có thể chặn quảng cáo ngay, nhưng chỉ được chạy JavaScript và thêm CSS của riêng nó sau khi bạn chọn **Cấp quyền**. Điều này vẫn áp dụng khi tệp JSON ghi rằng bộ lọc đáng tin cậy.
 
 ## Đặt ngoại lệ cho ứng dụng hoặc dịch vụ
 
 **Ứng dụng:** Mở **Cài đặt > Định tuyến ứng dụng**, chọn **Lọc mọi ứng dụng trừ các ứng dụng được chọn** rồi nhấn **Thêm ứng dụng**. Chọn tệp thực thi theo **Đường dẫn** trong **Hoạt động**. Mở lại ứng dụng để tạo kết nối mới. Nếu chọn **Chỉ lọc ứng dụng được chọn** và để trống danh sách, Resa sẽ bỏ qua mọi ứng dụng.
 
-**Máy chủ:** Nếu ứng dụng từ chối chứng chỉ của Resa, tắt bảo vệ rồi mở **Cài đặt > Cài đặt proxy > Máy chủ bị bỏ qua**. Nhập mỗi tên máy chủ trên một dòng, ví dụ `service.example.org`. Bỏ phần `https://` và đường dẫn. Bật lại bảo vệ. Ứng dụng dùng tập lệnh cấu hình proxy của Resa sẽ kết nối trực tiếp tới máy chủ đó.
+**Máy chủ:** Nếu ứng dụng từ chối chứng chỉ của Resa, tắt bảo vệ rồi mở **Cài đặt > Cài đặt proxy > Máy chủ bị bỏ qua**. Nhập mỗi tên máy chủ trên một dòng, ví dụ `service.example.org`. Bỏ phần `https://` và đường dẫn. Bật lại bảo vệ. Nhiều ngân hàng, ví điện tử, trình quản lý mật khẩu và trang đăng nhập [đã có sẵn trong danh sách](https://github.com/clover1417/resa/blob/qt-ui/internal/sysproxy/exclusions/common.txt). Ứng dụng dùng tập lệnh cấu hình proxy của Resa sẽ kết nối trực tiếp tới máy chủ đó.
 
 **DNS nội bộ:** Nếu không truy cập được trang nội bộ bằng tên miền, thêm tên miền đó vào **Cài đặt > DNS mã hóa > Tên miền dùng DNS hệ thống**. Resa vẫn dùng nhà cung cấp đã chọn cho các tên miền khác.
 
@@ -60,4 +60,4 @@ Tắt **Phát ảnh động** để ảnh đứng yên. Bật **Giảm chuyển 
 
 Nếu máy có khay hệ thống, Resa vẫn chạy khi bạn đóng cửa sổ. Nhấn **Ctrl+Q** để dừng proxy và thoát ứng dụng.
 
-Để gỡ chứng chỉ, tắt bảo vệ rồi chọn **Cài đặt > Chứng chỉ cục bộ > Gỡ cài đặt CA**. Nếu đã thoát ứng dụng, chạy `resa-core --uninstall-ca` trong thư mục cài đặt. Trên Linux, trình duyệt dùng cơ sở dữ liệu NSS riêng có thể cần công cụ `certutil`.
+Để gỡ chứng chỉ, tắt bảo vệ rồi chọn **Cài đặt > Chứng chỉ cục bộ > Gỡ cài đặt CA**. Nếu muốn gỡ hẳn Resa, hãy thoát ứng dụng rồi chạy `resa cleanup` trước. Lệnh này cũng khôi phục cài đặt proxy và tắt chế độ khởi động cùng hệ thống. Trên Linux, trình duyệt dùng cơ sở dữ liệu NSS riêng có thể cần công cụ `certutil`.

@@ -4,7 +4,7 @@
 
 ## Follow a request
 
-Start with the request in the [demo](../README.md): a Python client asks the running proxy for `/player.js` on a local HTTP server. In Rules, I added `||localhost/player.js$script`. The first request gets a 403. After **Allow domain**, the same request reaches the server and gets a 200.
+Start with the request in the [demo](../README.md): a client asks the running proxy for `/player.js` on a local HTTP server. In Rules, I added `||localhost/player.js$script`. The first request gets a 403. After **Allow domain**, the same request reaches the server and gets a 200.
 
 [platform.rs](../core/src/platform.rs) publishes the PAC script and remembers the previous proxy settings. [proxy.rs](../core/src/proxy.rs) accepts the connection and finds the [client process](../core/src/proxy/owner.rs). HTTPS arrives as a CONNECT, which [tunnel.rs](../core/src/proxy/tunnel.rs) either decrypts or relays untouched.
 
@@ -20,7 +20,13 @@ Everything under `page/` and `jsonprune.rs` takes bytes or strings and returns b
 
 A small testing trap: the proxy returns **403** for a blocked script and can return **200** with a local block page for a navigation. Check the body before congratulating your test server.
 
-[The core](../core/src/app.rs) keeps separate buffers for the latest 200 requests and 200 actions. The [terminal](../core/src/bin/resa.rs) and [Qt bridge](../ui/bridge.cpp) share a [Unix socket](../core/src/main.rs). [Windows](../cmd/resa-core/rpc.go) still uses the Go core and a named pipe.
+[The core](../core/src/app.rs) keeps separate buffers for the latest 200 requests and 200 actions. The [terminal](../core/src/bin/resa.rs) and [Qt bridge](../ui/bridge.cpp) share a [private connection](../core/src/main.rs): a Unix socket on Linux and macOS, a [named pipe](../core/src/system/windows.rs) on Windows.
+
+## Where the systems differ
+
+Filtering is the same Rust code everywhere. What differs sits behind [platform.rs](../core/src/platform.rs): proxy settings, certificate trust, who opened a connection, startup at sign-in and system DNS. On Linux that's [Rust](../core/src/platform/linux.rs). On Windows and macOS the core starts [resa-platform](../cmd/resa-platform/main.go), a small Go program, and asks it over a pipe nobody else can reach. Go already had that part right, so I kept it.
+
+If either of them dies, the old proxy settings still come back. Break that and people lose their internet, so test it first.
 
 ## Run the tests on Linux
 
@@ -40,7 +46,11 @@ scripts/isolated python3 tests/regressions.py
 
 `regressions.py` takes test names as arguments, for example `scripts/isolated python3 tests/regressions.py jsonprune_removes_matching_keys`.
 
+If a local root is already installed in the system anchor directory, the harness uses `unshare` and a private mount to keep the ownership checks inside the test home. This requires util-linux and access to unprivileged user namespaces.
+
 The Python suite runs the binaries in `build/bin`. Run `make` after changing the source if you're invoking the suite directly.
+
+Trying two versions side by side? Give each its own folder, for example `make test BUILD_DIR=build/before`.
 
 ## Why does the second start take less time?
 
@@ -58,9 +68,37 @@ make ui-shots
 
 Open `build/shots` to compare the two window sizes, both themes and both languages. The [UI test fixture](../ui/test.cpp) supplies sample requests so screenshots don't contain anyone's browser history.
 
+## Record the demo again
+
+```sh
+make demo
+```
+
+This starts Resa with a throwaway home folder and a small local server and saves four recordings in `build/demo`. `resa-demo` blocks `player.js` and allows it again. `rule-demo` narrows that exception to one site. Each comes in English and Vietnamese. `overview.png` is a still from the first one. It needs FFmpeg and a Linux that lets normal users create namespaces, which is how the recording gets a clean computer of its own. Watch them before you copy them to `docs/`. If the window changed, so should the picture people see first.
+
+## Check the scripts that run inside pages
+
+```sh
+scripts/check-js
+```
+
+It needs Node 24.15 or a newer 24 release. The script checks and tests [jslibs/](../jslibs), builds both bundles and compares them with the ones inside Resa. If they differ, someone changed one without the other.
+
+## Build the packages
+
+`make packages` puts a deb, an rpm, an Arch package and an archive in `build/packages`. They only run on systems as new as yours, so don't hand them out. The ones people install are built on GitHub.
+
 ## Check a matcher change
 
-`make test` exercises the Linux core. To check the Go code used by Windows and the benchmarks, install Go 1.27.3+ and run `scripts/isolated go test ./...`.
+`make test` exercises the Rust core. To check the Go code, install Go 1.27.3+ and run `scripts/isolated go test ./...`.
+
+To compare every decision with the original Go core on 100,000 requests, run:
+
+```sh
+CARGO_TARGET_DIR=build/native python3 tests/compare.py
+```
+
+One difference is allowed: Rust keeps the remaining query parameters in their original order and Go sorts them. Anything else fails, here and in every pull request.
 
 For [CPU time, latency and memory](performance.md), run:
 

@@ -104,6 +104,35 @@ ApplicationWindow {
         toolTipText: win.ink
     }
 
+    Core.Settings {
+        id: listNotices
+        category: "HttpListNotices"
+    }
+    readonly property var httpLists: enabledLists.filter(l => l.trusted === true && /^http:\/\//i.test(l.url))
+    readonly property bool canShowListNotice: visible && visibility !== Window.Minimized && ready && !intro && core.connected && !notice
+    property string httpListUrl
+    function nextHttpList() {
+        if (!canShowListNotice || httpLists.some(l => l.url === httpListUrl))
+            return;
+        const list = httpLists.find(l => !listNotices.value(Qt.md5(l.url), false));
+        httpListUrl = list?.url || "";
+        if (list) {
+            listNotices.setValue(Qt.md5(list.url), true);
+            listNotices.sync();
+        }
+    }
+    function httpListName() {
+        const list = httpLists.find(l => l.url === httpListUrl);
+        if (!list)
+            return "";
+        const name = typeof list.name === "string" ? list.name.trim() : "";
+        const address = list.url.split(/[?#]/)[0].replace(/^http:\/\/[^/]*@/i, "http://");
+        const label = (name && name !== list.url ? name : address).replace(/\s+/g, " ");
+        return label.length > 80 ? label.slice(0, 58) + "…" + label.slice(-20) : label;
+    }
+    onCanShowListNoticeChanged: Qt.callLater(nextHttpList)
+    onHttpListsChanged: Qt.callLater(nextHttpList)
+
     property string notice
     property bool isError
     property bool dismissed: false
@@ -131,6 +160,7 @@ ApplicationWindow {
             }))).concat([
         {
             symbol: "plus",
+            enabled: !managed("lists"),
             text: t("createFilterList.addList"),
             run: () => {
                 navigate(2);
@@ -146,17 +176,34 @@ ApplicationWindow {
             symbol: "quit",
             text: t("qt.quit"),
             keys: "Ctrl+Q",
-            run: () => core.quit()
+            run: () => win.quit()
         }
-    ])
+    ]).filter(action => action.enabled !== false)
     function t(key) {
         return core.strings[key] || key;
+    }
+    function managed(key) {
+        return (cfg.managed || []).includes(key);
+    }
+    function managedHint(keys) {
+        const locked = keys.filter(key => managed(key));
+        return locked.length ? t("qt.managed").arg(locked.join(", ")) : "";
     }
     function set(method, value) {
         core.call(method, {
             value: value
         });
     }
+    function finishEditing() {
+        if (activeFocusItem)
+            activeFocusItem.focus = false;
+        core.flushRules();
+    }
+    function quit() {
+        finishEditing();
+        core.quit();
+    }
+    onClosing: finishEditing()
     function navigate(index) {
         if (intro)
             return;
@@ -214,13 +261,17 @@ ApplicationWindow {
     }
     Shortcut {
         sequence: "Ctrl+Q"
-        onActivated: core.quit()
+        onActivated: win.quit()
     }
     Shortcut {
         sequence: "Ctrl+Space"
         autoRepeat: false
         enabled: win.ready && !win.intro
-        onActivated: core.toggle()
+        onActivated: {
+            if (win.page === 4)
+                win.finishEditing();
+            core.toggle();
+        }
     }
     readonly property bool cyclePages: ready && !intro && !commandPalette.visible && !docs.visible
     Shortcut {
@@ -366,6 +417,21 @@ ApplicationWindow {
                                     win.notice = "";
                                 else
                                     core.retryStartup();
+                            }
+                        }
+                    ]
+                }
+                Notice {
+                    objectName: "httpListNotice"
+                    visible: win.canShowListNotice && !!win.httpListUrl
+                    tone: "warn"
+                    text: win.t("filterLists.httpNotice").arg(win.httpListName())
+                    actions: [
+                        {
+                            text: win.t("qt.close"),
+                            run: () => {
+                                win.httpListUrl = "";
+                                win.nextHttpList();
                             }
                         }
                     ]

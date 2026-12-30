@@ -40,7 +40,7 @@ public:
     QVariantMap strings() const { return catalog; }
     QVariantList history() const { return recent; }
     QString locale() const { return language; }
-    bool connected() const { return online; }
+    bool connected() const { return ready; }
     QStringList languages() const;
     QStringList labels() const;
     QString text(const QString &key) const;
@@ -53,6 +53,7 @@ public:
     Q_INVOKABLE QUrl mascot(const QString &state) const;
     Q_INVOKABLE QString host(const QString &url) const;
     Q_INVOKABLE QString filePath(const QUrl &url) const;
+    Q_INVOKABLE QString ruleText() const;
     Q_INVOKABLE void editRules(const QString &rules);
     Q_INVOKABLE void flushRules();
 
@@ -72,6 +73,7 @@ private:
     void lostConnection();
     void failStartup(const QString &reason);
     void loadConfig(const QVariantMap &data);
+    bool rulesManaged() const;
     void setLanguage(QString locale);
     void refresh();
     QString socketPath, corePath, language, failure, historyMethod;
@@ -84,7 +86,7 @@ private:
     int serial = 0;
     QVariantMap settings, state, catalog;
     QVariantList recent;
-    bool online = false, startPending = false, quitting = false, watching = false;
+    bool online = false, ready = false, startPending = false, quitting = false, watching = false;
     bool needStatus = false, needHistory = false, dirty = false;
     QString draft;
     int saving = 0;

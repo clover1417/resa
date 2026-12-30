@@ -1,6 +1,6 @@
 # What does a filter cost?
 
-[Measurements](bench-results.json) · [Replay script](../scripts/bench-matcher) · [Build Resa](build.md#linux-installation)
+[Measurements](bench-results.json) · [Replay script](../scripts/bench-matcher) · [Build Resa](build.md#build-it-on-linux)
 
 I was ready to blame Go. Then the profiler showed me 1,783 rules that ran on every URL. Most wanted to remove query parameters. We were looking for tracking parameters on URLs without a question mark.
 
@@ -8,11 +8,11 @@ I was ready to blame Go. Then the profiler showed me 1,783 rules that ran on eve
 
 I kept the indexed Go version in the test. Otherwise Rust would get credit for the work I finally stopped doing.
 
-## One set of requests, four builds
+## Original measurements: one set of requests, four builds
 
 [Original Go](https://github.com/clover1417/resa/commit/eee396644cc171b5f1c747a767ebd2b253a57db4) runs the same measurement harness as [indexed Go](../internal/networkrules/params.go). The latter looks up rules by decoded parameter name. The hybrid adds a [Rust URL index](../matcher/src/lib.rs) but still hands matches back to Go. The Linux build runs the [whole decision](../core/src/engine.rs) in Rust, including regular expressions, exceptions and query cleanup.
 
-Each build saw **35,978 blocks, 7,500 redirects and 56,522 passes**. The harness compared every recorded decision and redirect URL byte for byte across all 16 runs. A single mismatch fails the run.
+Each build saw **35,978 blocks, 7,500 redirects and 56,522 passes**. The harness compared every recorded decision and redirect URL byte for byte across all 16 runs. These measurements predate support for `$badfilter` and changes to query cleanup in the Linux core.
 
 | Build | Mean | p50 | p95 | p99 | CPU time |
 |:--|--:|--:|--:|--:|--:|
@@ -32,7 +32,7 @@ Against indexed Go, the Rust engine used **49.7% less CPU time**. Against the hy
 
 The Rust process started **24.4 MiB above** the hybrid after loading. It ended **42.6 MiB below** it. I kept both readings because picking just one makes for two very different headlines.
 
-## Reproduce it
+## Replay with the current engines
 
 Use a Linux checkout with the baseline commit, Go 1.27.3+, Rust with Cargo, a C compiler, CMake, Make and Python 3. Start protection once to fill the cache.
 
@@ -42,6 +42,8 @@ scripts/bench-matcher "$cache" --rounds 4 --output /tmp/resa-results.json
 ```
 
 I pinned the command to logical CPUs 4 through 7 on a Core i7-12700H with `taskset -c 4-7`. The script sets `GOMAXPROCS=4`, copies the filters once, rotates the order and starts a fresh process for every run. The tables show the median of each metric across four runs. Other work on this laptop included building and recording the UI. See the [individual runs](bench-results.json) for the spread.
+
+The replay checks that all four builds see the same input. It fails if the three Go-based builds disagree or if a build changes its output across runs. It compares Rust and Go byte for byte, with one reported difference allowed: Rust can preserve the original order of the remaining query fields while Go sorts them by key. For example, removing `track` from `?track=a&ref=b&ok=1` leaves `?ref=b&ok=1` on Linux and `?ok=1&ref=b` in Go. Any other difference fails the replay.
 
 The snapshot contained 12 files totaling 54,534,247 bytes. The [generator](../internal/networkrules/differential_test.go) writes a single stream of 100,000 requests using names from the lists, lookalikes, subdomains, navigations, paths and query strings. Updated lists change the workload. The replay stays offline.
 

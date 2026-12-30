@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/clover1417/resa/internal/config"
+	"github.com/clover1417/resa/internal/hwkey"
 	"github.com/hectane/go-acl"
 )
 
@@ -104,6 +105,11 @@ func NewDiskCertStore(caStatusManager CAStatusManager, dataDir string, orgName s
 	cs.installNSSFn = cs.installNSS
 	cs.refreshNSSFn = cs.refreshNSS
 	cs.uninstallNSSFn = cs.uninstallNSS
+	// These systems use the native store. Never remove another profile's CA by nickname.
+	if runtime.GOOS != "linux" {
+		cs.installNSSFn = func(bool) error { return nil }
+		cs.uninstallNSSFn = func() error { return nil }
+	}
 	cs.systemTrustAvailableFn = systemTrustAvailable
 	cs.caTrustedBySystemFn = cs.caTrustedBySystem
 
@@ -120,6 +126,13 @@ func (cs *DiskCertStore) GetCA() (CA, error) {
 	}
 
 	return CA{Cert: cs.cert, Key: cs.key, HardwareBacked: isHardware(cs.key)}, nil
+}
+
+func (cs *DiskCertStore) Close() {
+	cs.mu.Lock()
+	defer cs.mu.Unlock()
+	closeKey(cs.key)
+	cs.key = nil
 }
 
 // Init loads the CA, creating and installing it into the trust stores first if needed.
@@ -154,7 +167,24 @@ func (cs *DiskCertStore) Init() error {
 	// Reuse it instead of regenerating, so trust established out of band
 	// (e.g. NixOS security.pki.certificateFiles) survives retries.
 	if err := cs.loadCA(backend); err != nil {
-		if err := os.RemoveAll(cs.folderPath); err != nil && !os.IsNotExist(err) {
+		if runtime.GOOS != "linux" {
+			for _, name := range []string{cs.certPath, cs.keyPath} {
+				if _, stat := os.Stat(name); !errors.Is(stat, os.ErrNotExist) {
+					return fmt.Errorf("keep existing CA: %w", err)
+				}
+			}
+			if cs.caStatusManager.GetKeyStorage() == config.KeyStorageHardware {
+				key, openErr := hwkey.Open(cs.hardwareKeyName)
+				if openErr == nil {
+					key.Close()
+					return errors.New("existing hardware key has no certificate")
+				}
+				if !errors.Is(openErr, hwkey.ErrNotFound) {
+					return openErr
+				}
+			}
+		}
+		if err := clearCAFiles(cs.folderPath); err != nil && !os.IsNotExist(err) {
 			return fmt.Errorf("remove existing CA folder: %v", err)
 		}
 		if err := os.MkdirAll(cs.folderPath, 0755); err != nil {
@@ -245,13 +275,28 @@ func (cs *DiskCertStore) UninstallCA() error {
 	if err := cs.keyBackend().Remove(); err != nil {
 		log.Printf("remove CA key: %v", err)
 	}
-	if err := os.RemoveAll(cs.folderPath); err != nil && !os.IsNotExist(err) {
+	if err := clearCAFiles(cs.folderPath); err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("remove CA folder: %w", err)
 	}
 
 	cs.cert, cs.certData = nil, nil
 	cs.caStatusManager.SetCAInstalled(false)
 
+	return nil
+}
+
+func clearCAFiles(dir string) error {
+	if runtime.GOOS == "linux" {
+		return os.RemoveAll(dir)
+	}
+	for _, file := range []string{certFilename, keyFilename} {
+		if err := os.Remove(filepath.Join(dir, file)); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
+	if items, err := os.ReadDir(dir); err == nil && len(items) == 0 {
+		return os.Remove(dir)
+	}
 	return nil
 }
 
