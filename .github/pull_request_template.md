@@ -1,4 +1,4 @@
-What changes for someone using Resa?
+What changes for someone using resa?
 
 How did you reproduce the problem and verify the fix?
 

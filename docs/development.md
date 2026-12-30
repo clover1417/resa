@@ -1,4 +1,4 @@
-# Working on Resa
+# Working on resa
 
 [Build and install](build.md) · [Code conventions](reference/code-conventions.md) · [Filter syntax](external/how-to-rules.md)
 
@@ -20,23 +20,23 @@ Everything under `page/` and `jsonprune.rs` takes bytes or strings and returns b
 
 A small testing trap: the proxy returns **403** for a blocked script and can return **200** with a local block page for a navigation. Check the body before congratulating your test server.
 
-[The core](../core/src/app.rs) keeps separate buffers for the latest 200 requests and 200 actions. The [terminal](../core/src/bin/resa.rs) and [Qt bridge](../ui/bridge.cpp) share a [private connection](../core/src/main.rs): a Unix socket on Linux and macOS, a [named pipe](../core/src/system/windows.rs) on Windows.
+[The core](../core/src/app.rs) keeps separate buffers for the latest 200 requests and 200 actions. The [terminal](../core/src/bin/resa.rs) and [qt bridge](../ui/bridge.cpp) share a [private connection](../core/src/main.rs): a unix socket on linux and macOS, a [named pipe](../core/src/system/windows.rs) on windows.
 
 ## Where the systems differ
 
-Filtering is the same Rust code everywhere. What differs sits behind [platform.rs](../core/src/platform.rs): proxy settings, certificate trust, who opened a connection, startup at sign-in and system DNS. On Linux that's [Rust](../core/src/platform/linux.rs). On Windows and macOS the core starts [resa-platform](../cmd/resa-platform/main.go), a small Go program, and asks it over a pipe nobody else can reach. Go already had that part right, so I kept it.
+Filtering is the same rust code everywhere. What differs sits behind [platform.rs](../core/src/platform.rs): proxy settings, certificate trust, who opened a connection, startup at sign-in and system DNS. On linux that's [rust](../core/src/platform/linux.rs). On windows and macOS the core starts [resa-platform](../cmd/resa-platform/main.go), a small go program, and asks it over a pipe nobody else can reach. Go already had that part right, so I kept it.
 
-If either of them dies, the old proxy settings still come back. Break that and people lose their internet, so test it first.
+If either of them dies, the old proxy settings still come back. If you break that, people lose their internet, so test it first.
 
-## Run the tests on Linux
+## Run the tests on linux
 
-Install the [build dependencies](build.md#linux-dependencies), Bash, Python 3, OpenSSL and `dbus-run-session`. The process tests use Linux procfs. From the repository root:
+Install the [build dependencies](build.md#linux-dependencies), bash, python 3, openssl and `dbus-run-session`. The process tests use linux procfs. From the repository root:
 
 ```sh
 make test
 ```
 
-This builds the app, runs both Rust test suites, exercises the proxy against local servers, checks Linux profile migration and drives the Qt interface. [scripts/isolated](../scripts/isolated) creates a temporary home and runtime directory, supplies desktop and trust-store stubs, and uses Qt's offscreen renderer. Use it for individual tests too. Your browser has enough going on already.
+This builds the app, runs both rust test suites, exercises the proxy against local servers, checks linux profile migration and drives the qt interface. [scripts/isolated](../scripts/isolated) creates a temporary home and runtime directory, supplies desktop and trust-store stubs, and uses qt's offscreen renderer. Use it for individual tests too. Your browser has enough going on already.
 
 ```sh
 scripts/isolated python3 tests/terminal.py
@@ -48,7 +48,7 @@ scripts/isolated python3 tests/regressions.py
 
 If a local root is already installed in the system anchor directory, the harness uses `unshare` and a private mount to keep the ownership checks inside the test home. This requires util-linux and access to unprivileged user namespaces.
 
-The Python suite runs the binaries in `build/bin`. Run `make` after changing the source if you're invoking the suite directly.
+The python suite runs the binaries in `build/bin`. Run `make` after changing the source if you're invoking the suite directly.
 
 Trying two versions side by side? Give each its own folder, for example `make test BUILD_DIR=build/before`.
 
@@ -60,7 +60,7 @@ When you pause protection, [the core](../core/src/app.rs) holds the compiled fil
 
 The window lives in [Main.qml](../ui/Main.qml). Follow [Navigation.qml](../ui/Navigation.qml) to the five pages. The skyline combines [QML](../ui/Panorama.qml) with [C++ drawing code](../ui/skyline.cpp). Translations live in [ui/locales](../ui/locales).
 
-The desktop help viewer loads the English and Vietnamese usage and rule guides from Qt resources. Keep those four files readable offline. The reader turns inline GIFs into links to the corresponding recordings on GitHub. Rebuild the UI after editing them.
+The desktop help viewer loads the English and Vietnamese usage and rule guides from qt resources. Keep those four files readable offline. The reader turns inline GIFs into links to the corresponding recordings on github. Rebuild the UI after editing them.
 
 ```sh
 make ui-shots
@@ -74,7 +74,7 @@ Open `build/shots` to compare the two window sizes, both themes and both languag
 make demo
 ```
 
-This starts Resa with a throwaway home folder and a small local server and saves four recordings in `build/demo`. `resa-demo` blocks `player.js` and allows it again. `rule-demo` narrows that exception to one site. Each comes in English and Vietnamese. `overview.png` is a still from the first one. It needs FFmpeg and a Linux that lets normal users create namespaces, which is how the recording gets a clean computer of its own. Watch them before you copy them to `docs/`. If the window changed, so should the picture people see first.
+This starts resa with a throwaway home folder and a small local server and saves four recordings in `build/demo`. `resa-demo` blocks `player.js` and allows it again. `rule-demo` narrows that exception to one site. Each comes in English and Vietnamese. `overview.png` is a still from the first one. It needs ffmpeg and a linux that lets normal users create namespaces, which is how the recording gets a clean computer of its own. Watch them before you copy them to `docs/`. If the window changed, so should the picture people see first.
 
 ## Check the scripts that run inside pages
 
@@ -82,23 +82,23 @@ This starts Resa with a throwaway home folder and a small local server and saves
 scripts/check-js
 ```
 
-It needs Node 24.15 or a newer 24 release. The script checks and tests [jslibs/](../jslibs), builds both bundles and compares them with the ones inside Resa. If they differ, someone changed one without the other.
+It needs node 24.15 or a newer 24 release. The script checks and tests [jslibs/](../jslibs), builds both bundles and compares them with the ones inside resa. If they differ, someone changed one without the other.
 
 ## Build the packages
 
-`make packages` puts a deb, an rpm, an Arch package and an archive in `build/packages`. They only run on systems as new as yours, so don't hand them out. The ones people install are built on GitHub.
+`make packages` puts a deb, an rpm, an arch package and an archive in `build/packages`. They only run on systems as new as yours, so don't hand them out. The ones people install are built on github.
 
 ## Check a matcher change
 
-`make test` exercises the Rust core. To check the Go code, install Go 1.27.3+ and run `scripts/isolated go test ./...`.
+`make test` exercises the rust core. To check the go code, install go 1.27.3+ and run `scripts/isolated go test ./...`.
 
-To compare every decision with the original Go core on 100,000 requests, run:
+To compare every decision with the original go core on 100,000 requests, run:
 
 ```sh
 CARGO_TARGET_DIR=build/native python3 tests/compare.py
 ```
 
-One difference is allowed: Rust keeps the remaining query parameters in their original order and Go sorts them. Anything else fails, here and in every pull request.
+One difference is allowed: rust keeps the remaining query parameters in their original order and go sorts them. Anything else fails, here and in every pull request.
 
 For [CPU time, latency and memory](performance.md), run:
 
@@ -120,11 +120,11 @@ scripts/measure-rss build/bin/resa-core "$cache"
 scripts/compare-matcher "$cache"
 ```
 
-The comparison runs 100,000 generated requests through the indexed Go matcher and the one in commit `3dc48f3`. It needs that commit in the local Git history and an existing filter cache. It reports the number of different decisions and exits with a nonzero status if any differ.
+The comparison runs 100,000 generated requests through the indexed go matcher and the one in commit `3dc48f3`. It needs that commit in the local git history and an existing filter cache. It reports the number of different decisions and exits with a nonzero status if any differ.
 
 ## Artwork and fonts
 
-The [terminal renderer](../core/src/bin/resa/art.rs) reads the desktop SVG and renders it through the Kitty graphics protocol in Konsole. Terminals without inline images get the same artwork in colored cells. If you edit [skyline.cpp](../ui/skyline.cpp), regenerate the two terminal layers from the repository root:
+The [terminal renderer](../core/src/bin/resa/art.rs) reads the desktop SVG and renders it through the kitty graphics protocol in konsole. Terminals without inline images get the same artwork in colored cells. If you edit [skyline.cpp](../ui/skyline.cpp), regenerate the two terminal layers from the repository root:
 
 ```sh
 g++ -fPIC -std=c++20 -Iui scripts/terminal-art.cpp ui/skyline.cpp $(pkg-config --cflags --libs Qt6Quick) -o build/terminal-art

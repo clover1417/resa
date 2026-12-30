@@ -4,7 +4,7 @@
 
 Run `resa` in a terminal. Press **Space** to start the proxy. The train sets off when protection is on. On first use, the desktop may ask for permission to install the local HTTPS certificate.
 
-![Resa in Konsole, from the first blocked request to a live configuration change](terminal.gif)
+![Resa in konsole, from the first blocked request to a live configuration change](terminal.gif)
 
 I blocked my own player. At least the ad blocker works.
 
@@ -14,14 +14,14 @@ The selection stays on that request as new ones arrive, until it leaves the log.
 
 ## Edit resa.conf
 
-Press **E** or run `resa config edit`. Resa opens `$VISUAL`, then `$EDITOR` if needed, with `vi` as the fallback, or Notepad on Windows. You can also open the file directly:
+Press **E** or run `resa config edit`. Resa opens `$VISUAL`, then `$EDITOR` if needed, with `vi` as the fallback, or notepad on windows. You can also open the file directly:
 
 ```sh
 resa config init
 resa config
 ```
 
-The first command creates a commented [example](../core/resa.conf) and leaves an existing file alone. The second prints its path, normally `~/.config/resa/resa.conf` on Linux. If you set `XDG_CONFIG_HOME`, look under `$XDG_CONFIG_HOME/resa`.
+The first command creates a commented [example](../core/resa.conf) and leaves an existing file alone. The second prints its path, normally `~/.config/resa/resa.conf` on linux. If you set `XDG_CONFIG_HOME`, look under `$XDG_CONFIG_HOME/resa`.
 
 The root certificate and the custom pictures have no keys in this file. To remove the certificate together with the proxy and startup settings, run `resa cleanup`. Pick pictures in the desktop app.
 
@@ -43,16 +43,16 @@ Each key takes precedence over the corresponding desktop setting. **Arrays repla
 
 For a still header set `motion = false`. Use `RESA_NO_IMAGES=1 resa` to draw the same artwork with colored cells. Resa also uses that mode inside tmux.
 
-## Launch an app through Resa
+## Launch an app through resa
 
-On Hyprland and other desktops without automatic proxy setup, start protection and launch an app that reads proxy environment variables:
+On hyprland and other desktops without automatic proxy setup, start protection and launch an app that reads proxy environment variables:
 
 ```sh
 resa on
 resa run curl https://example.org/
 ```
 
-The command passes the current PAC URL and HTTP and HTTPS proxy addresses to the new process and its children. Your shell stays unchanged. Existing proxy exclusions still apply. For Chrome, exit all browser processes first, then use `resa run google-chrome-stable`. An existing instance keeps its original settings.
+The command passes the current PAC URL and HTTP and HTTPS proxy addresses to the new process and its children. Your shell stays unchanged. Existing proxy exclusions still apply. For chrome, exit all browser processes first, then use `resa run google-chrome-stable`. An existing instance keeps its original settings.
 
 If you restart protection with automatic ports, relaunch the app so it picks up the new addresses. Close the app before turning protection off.
 
@@ -67,7 +67,7 @@ resa off
 
 `resa status` shows the proxy address and DNS resolver while protection is on. If the core is closed, `resa log --json` returns `[]`. Neither command starts the core.
 
-Use `resa autostart on` to start protection at login. A terminal-only installation starts the core in the background. With the desktop installed, Resa also starts the tray when available. Run `resa autostart` to check the setting or `resa autostart off` to remove the login launcher.
+Use `resa autostart on` to start protection at login. A terminal-only installation starts the core in the background. With the desktop installed, resa also starts the tray when available. Run `resa autostart` to check the setting or `resa autostart off` to remove the login launcher.
 
 `resa --help` lists every command, and `resa-core --help` lists the flags of the background process.
 

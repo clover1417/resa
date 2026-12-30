@@ -17,21 +17,21 @@ Install on [linux](#linux), [windows](#windows) or [macOS](#macos) · [Terminal]
 
 You may have noticed that resa eats stinky ads begins with resa. So what does that one stand for? Resa eats stinky ads. Which makes the proper full name resa eats stinky ads eats stinky ads, where the first word is, well, you see where this is going. I'd write the whole thing out for you, but github has a file size limit.
 
-It blocks ads and trackers from outside the browser, as a proxy running on your own computer. That way it covers every app that uses the system proxy, even the ones that never had extensions.
+Anyway, it blocks ads and trackers from outside the browser, as a proxy running on your own computer. That way it covers every app that uses the system proxy, even the ones that never had extensions.
 
 ## Who broke the page?
 
-I like ad blockers until one of them breaks a page. The text loads fine. Where the video should be, there's an empty rectangle. Turn the blocker off and the video is back, so it was the blocker, but which rule? There are a hundred thousand of them. Usually I'd give up and leave the blocker off for that page. Now the ads are back too.
+I like ad blockers, right until one of them breaks a page. The text loads fine, but where the video should be there's just an empty rectangle. So you turn the blocker off and the video is back, which means it was the blocker, but then which rule was it? There are a hundred thousand of them. Usually I'd give up at that point and leave the blocker off for that page, and now the ads are back too.
 
-In resa every blocked request is a row you can click. It tells you who sent it and which rule killed it.
+That's why in resa every blocked request is a row you can click, and then it tells you who sent it and which rule killed it.
 
-See the blank player in the recording? Resa blocked `player.js` with **403**. I was about to blame easylist, then I clicked the red row and it said **My rules**. Oh. After pressing **Allow domain**, the next request reached my test server with **200**. ([Still image](docs/overview.png).) An exception like that applies on every site. If you only want it on one, [here's how to narrow it down](docs/external/how-to-rules.md#same-player-two-sites).
+Take the blank player in the recording. Resa blocked `player.js` with **403**, and I was about to blame easylist for it, until I clicked the red row and it said **My rules**, so that one was on me. Then I pressed **Allow domain**, and the next request reached my test server with **200** ([still image](docs/overview.png)). That exception works on every site, so if you only want it on one, [here's how to narrow it down](docs/external/how-to-rules.md#same-player-two-sites).
 
 ## In a terminal
 
 ![Resa in konsole. A script gets blocked, then the exception in resa.conf lets the player load.](docs/terminal.gif)
 
-Everything works from a terminal too:
+If you'd rather stay in a terminal, everything works from there too:
 
 - `Space` switches protection on and off
 - `B` lists the blocks, `Enter` on one of them shows the rule
@@ -40,7 +40,7 @@ Everything works from a terminal too:
 
 ## What a filter list can do
 
-Most rules block a request. But some ads arrive together with the page itself. For those there are rules that change the page, the address, or the JSON an app asked for:
+Most rules just block a request. But some ads arrive together with the page itself, so there's nothing left to block, and for those there are rules that change the page, the address, or the JSON an app asked for:
 
 | Rule | What resa does |
 | --- | --- |
@@ -58,11 +58,11 @@ Most rules block a request. But some ads arrive together with the page itself. F
 
 ## Install
 
-None of these packages are published yet. For now you have to [build resa from source](docs/build.md).
+None of these packages are published yet, so for now you have to [build resa from source](docs/build.md).
 
 ### Linux
 
-Resa is in [sweethome](https://github.com/clover1417/sweethome), my package repository. Add that once, your package manager takes care of the updates:
+Resa is in [sweethome](https://github.com/clover1417/sweethome), which is where I keep the packages for all my apps. Add it once and your package manager takes care of the updates from then on:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/clover1417/sweethome/main/setup.sh | sudo bash
@@ -75,28 +75,28 @@ curl -fsSL https://raw.githubusercontent.com/clover1417/sweethome/main/setup.sh 
 | opensuse | `sudo zypper install resa-desktop` |
 | arch, cachyos | `sudo pacman -Syu resa-desktop` |
 
-Then launch **Resa** from your application menu, or run `resa gui`. Only want the terminal version? Install `resa` instead. It does the same things, since both talk to the same rust process.
+Then open **Resa** from your application menu, or run `resa gui`. If you only want the terminal version, install `resa` instead. You're not missing out on anything, since both talk to the same rust process.
 
-Building it yourself is [one command](docs/build.md#build-it-on-linux) once the tools are there.
+If you'd rather build it yourself, it's [one command](docs/build.md#build-it-on-linux) once the tools are there.
 
-On hyprland, or any other desktop that doesn't set the proxy for you, turn protection on first. Then use [`resa run`](docs/terminal.md#launch-an-app-through-resa) to launch a compatible app through resa.
+On hyprland, or any other desktop that doesn't set the proxy for you, there's one more step. Turn protection on first, then use [`resa run`](docs/terminal.md#launch-an-app-through-resa) to launch a compatible app through resa.
 
 ### Windows
 
-Run the setup program from the [latest release](https://github.com/clover1417/resa/releases/latest), x64 or ARM64. It installs for your user only, no administrator needed. To update, run the new one over the old one.
+Get the setup program from the [latest release](https://github.com/clover1417/resa/releases/latest), x64 or ARM64, and run it. It only installs for your user, so it doesn't need an administrator. When there's a new version, just run that one over the old one.
 
-With [scoop](https://scoop.sh) the updates come along with everything else:
+If you use [scoop](https://scoop.sh), the updates come along with everything else:
 
 ```powershell
 scoop bucket add sweethome https://github.com/clover1417/sweethome
 scoop install sweethome/resa
 ```
 
-Windows may warn you that it doesn't know the publisher. That's because I don't pay for a signing certificate. Choose **More info > Run anyway**. The release page has checksums if you want to compare the file first.
+Windows may warn you that it doesn't know the publisher. That's because I don't pay for a signing certificate, so choose **More info > Run anyway**. The release page has checksums in case you want to compare the file first.
 
 ### macOS
 
-You need macOS 13 or later. Both apple silicon and intel work.
+You need macOS 13 or later, and both apple silicon and intel work.
 
 ```sh
 brew tap clover1417/sweethome https://github.com/clover1417/sweethome
@@ -108,7 +108,7 @@ macOS asks for your password when resa changes the proxy settings or installs it
 
 ## Check that it works
 
-**Turn on protection** starts a proxy on your computer. Most of the web is HTTPS now. To filter that, resa has to read the requests locally, then open a separate TLS connection to the site. This is why the first run may ask to install a local root certificate. That's a big thing to say yes to, so please read [what gets installed and how to remove it](docs/build.md#removing-resa) first.
+**Turn on protection** starts a proxy on your computer. Most of the web is HTTPS these days, so in order to filter it, resa has to read the requests locally and then open its own TLS connection to the site. This is also why the first run may ask to install a local root certificate. That's a big thing to say yes to, so please read [what gets installed and how to remove it](docs/build.md#removing-resa) first.
 
 To see it work, open **Rules** with `Ctrl+4` and add:
 
@@ -116,25 +116,25 @@ To see it work, open **Rules** with `Ctrl+4` and add:
 ||example.org^$document
 ```
 
-Open [example.org](https://example.org/?resa-check) and look for **Blocked by Resa**. If it's there, everything works. Delete the line and reload to get the page back. Changes save by themselves.
+Then open [example.org](https://example.org/?resa-check) and look for **Blocked by Resa**. If it's there, everything works, so you can delete the line again and reload to get the page back. Changes save by themselves.
 
-**Blank embed?** Open **Activity** with `Ctrl+2`, clear **Blocked only**, reload the page. For a codepen on web.dev, search for `codepen.io`. Click a blocked row to see the rule. If it says **Allowed**, the request went through, so the next place to look is [the connection and the element hiding rules](docs/usage.md#the-player-is-still-blank).
+**Blank embed?** Open **Activity** with `Ctrl+2`, clear **Blocked only** and reload the page. Then search for the site the embed comes from (for a codepen on web.dev that's `codepen.io`) and click a blocked row to see the rule. If it says **Allowed**, the request went through, so the problem is somewhere else, most likely in [the connection or the element hiding rules](docs/usage.md#the-player-is-still-blank).
 
 Tiếng Việt: [Hướng dẫn sử dụng](docs/usage.vi-VN.md) · [Terminal và tệp cấu hình](docs/terminal.vi-VN.md) · [Cú pháp quy tắc](docs/external/how-to-rules.vi-VN.md)
 
 ## What gets past it
 
-- Resa only sees traffic that's sent through its proxy. Some apps just ignore your proxy settings. Nothing I can do about those.
+- Resa only sees traffic that's sent through its proxy, and some apps just ignore your proxy settings. There's nothing I can do about those.
 - HTTPS filtering needs the local root certificate. You can [remove it](docs/build.md#removing-resa) whenever you like.
 - HTTPS to an IP address, apps that pin their certificate and sites with a broken certificate all pass through unfiltered.
 - Rules using `$redirect`, `$replace` or `$csp` are skipped.
-- I work on linux. The windows and mac versions are tested on github's machines, which are a lot cleaner than a computer somebody has used for three years. [Tell me](https://github.com/clover1417/resa/issues) when something is off.
+- I work on linux, so the windows and mac versions are tested on github's machines, which are a lot cleaner than a computer somebody has used for three years. [Tell me](https://github.com/clover1417/resa/issues) when something is off.
 
 ## Filtering 100,000 requests
 
 ![CPU time, latency and memory for the four builds on the same 12 lists](docs/matcher.svg)
 
-Four builds, the same requests, the same 12 lists. All four agreed on every block, which I was honestly nervous about. Everybody's own benchmark looks good of course, so [run it yourself](docs/performance.md). The rust core has changed a little since that run (it now leaves the rest of a URL alone when it removes tracking stuff).
+I sent the same requests through four builds with the same 12 lists, and I was honestly a bit nervous about whether they'd agree. They did, on every single block. Of course everybody's own benchmark looks good, so you can [run it yourself](docs/performance.md). One thing has changed since then, the rust core now leaves the rest of a URL alone when it removes tracking stuff.
 
 ## The code
 
@@ -146,7 +146,7 @@ Four builds, the same requests, the same 12 lists. All four agreed on every bloc
 | [internal/](internal), [cmd/](cmd) | Go: the proxy settings, certificate and sign-in code for windows and macOS, and the core inherited from Zen Desktop, kept to check the rust one against |
 | [jslibs/](jslibs) | TypeScript: the scriptlets and extended CSS that run inside filtered pages. The UI doesn't use it |
 
-To change something, start with [CONTRIBUTING.md](CONTRIBUTING.md). The [development guide](docs/development.md) follows one request from the desktop proxy to the rule you see in Activity.
+If you want to change something, start with [CONTRIBUTING.md](CONTRIBUTING.md). After that, the [development guide](docs/development.md) follows one request all the way from the desktop proxy to the rule you see in Activity.
 
 Thanks to Zen Desktop for the inspiration.
 

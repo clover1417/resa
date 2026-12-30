@@ -15,7 +15,7 @@ Giữ nguyên dòng đầu tiên. Thay ngoại lệ `@@||localhost^` bằng dòn
 @@||localhost/player.js$script,domain=lesson.example
 ```
 
-Dòng đầu chặn tệp JavaScript. Dòng bắt đầu bằng `@@` cho phép trang bài học tải tệp đó. Trong ví dụ, trang bán hàng nhận mã **403**, còn trang bài học nhận mã **200**. Tôi thêm `?from=` vào địa chỉ để bạn dễ phân biệt hai yêu cầu. Resa dựa vào địa chỉ trang gửi yêu cầu để áp dụng ngoại lệ.
+Dòng đầu chặn tệp javascript. Dòng bắt đầu bằng `@@` cho phép trang bài học tải tệp đó. Trong ví dụ, trang bán hàng nhận mã **403**, còn trang bài học nhận mã **200**. Tôi thêm `?from=` vào địa chỉ để bạn dễ phân biệt hai yêu cầu. Resa dựa vào địa chỉ trang gửi yêu cầu để áp dụng ngoại lệ.
 
 Khi sửa quy tắc của bạn, mở **Hoạt động** để xem tên máy chủ, đường dẫn và **Trang giới thiệu**. Nếu bộ lọc chặn cả khung nội dung nhúng, dùng `subdocument`:
 
@@ -23,9 +23,9 @@ Khi sửa quy tắc của bạn, mở **Hoạt động** để xem tên máy ch�
 @@||media.example.org^$subdocument,domain=news.example.org
 ```
 
-Nếu khung đã hiện mà video vẫn chưa phát, tìm xem yêu cầu tải tệp JavaScript hoặc video nào còn bị chặn.
+Nếu khung đã hiện mà video vẫn chưa phát, tìm xem yêu cầu tải tệp javascript hoặc video nào còn bị chặn.
 
-## Tắt một quy tắc trong danh sách bộ lọc (Linux)
+## Tắt một quy tắc trong danh sách bộ lọc (linux)
 
 Nếu một danh sách bộ lọc chặn trình phát trên mọi trang web, hãy sao chép quy tắc đã chặn yêu cầu trong mục **Hoạt động**. Giữ nguyên thứ tự các tùy chọn và thêm `,badfilter` vào cuối dòng. Ví dụ, để tắt `||media.example.org/player.js$script`, thêm dòng sau vào mục **Quy tắc**:
 
@@ -51,13 +51,13 @@ Nếu bạn tự nhập địa chỉ vào trình duyệt, hãy dùng `$document`
 ||example.org^$document
 ```
 
-## Chặn phản hồi dựa vào trường tiêu đề HTTP (Linux)
+## Chặn phản hồi dựa vào trường tiêu đề HTTP (linux)
 
 ```text
 ||media.example.org^$script,header=x-source:ad
 ```
 
-Resa gửi yêu cầu đến máy chủ. Nếu phản hồi có trường tiêu đề `X-Source: ad`, Resa chặn tệp JavaScript trước khi chuyển đến trình duyệt. Dùng `header=x-source` để chặn bất kể giá trị của trường này hoặc `header=x-source:/^ad-/` để chặn các giá trị bắt đầu bằng `ad-`. Nếu muốn chặn yêu cầu trước khi gửi đến máy chủ, hãy dùng quy tắc theo địa chỉ URL và bỏ tùy chọn `header`.
+Resa gửi yêu cầu đến máy chủ. Nếu phản hồi có trường tiêu đề `X-Source: ad`, resa chặn tệp javascript trước khi chuyển đến trình duyệt. Dùng `header=x-source` để chặn bất kể giá trị của trường này hoặc `header=x-source:/^ad-/` để chặn các giá trị bắt đầu bằng `ad-`. Nếu muốn chặn yêu cầu trước khi gửi đến máy chủ, hãy dùng quy tắc theo địa chỉ URL và bỏ tùy chọn `header`.
 
 ## Nội dung hiện lên rồi biến mất
 
@@ -79,4 +79,4 @@ Thêm `!` vào đầu dòng để biến dòng đó thành chú thích. Vài th�
 ||media.example.org/ads/
 ```
 
-Resa hỗ trợ một phần cú pháp trong [hướng dẫn của AdGuard](https://adguard.com/kb/general/ad-filtering/create-own-filters/) và [bảng tra cứu của Adblock Plus](https://adblockplus.org/filter-cheatsheet).
+Resa hỗ trợ một phần cú pháp trong [hướng dẫn của adguard](https://adguard.com/kb/general/ad-filtering/create-own-filters/) và [bảng tra cứu của Adblock Plus](https://adblockplus.org/filter-cheatsheet).

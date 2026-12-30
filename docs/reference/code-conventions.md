@@ -17,7 +17,7 @@ This document outlines key code conventions followed in this project.
 4. **Function order** <br />
    Follow the stepdown rule: place a function above the functions it calls, so that a file reads top-down and helpers sit below their callers. Where call order does not decide, put exported functions first. Keep the methods of one type together.
 5. **Doc comments** <br />
-   Write doc comments in the form that [Go Doc Comments](https://go.dev/doc/comment) describes, with one exception - an exported name does not need a doc comment if the comment would only restate the name.
+   Write doc comments in the form that [go Doc Comments](https://go.dev/doc/comment) describes, with one exception - an exported name does not need a doc comment if the comment would only restate the name.
 
 ### Tests
 
@@ -40,4 +40,4 @@ This document outlines key code conventions followed in this project.
 
 ### See also
 
-- [Uber Go Style Guide](https://github.com/uber-go/guide/blob/master/style.md)
+- [Uber go Style Guide](https://github.com/uber-go/guide/blob/master/style.md)
