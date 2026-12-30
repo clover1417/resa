@@ -64,6 +64,28 @@ def mac_start():
             proc.wait()
 
 
+def mac_certificate():
+    """Nobody is here to type a password, so close the window and let an admin trust the certificate."""
+    proc = subprocess.Popen([exe, "on", "--json"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        wait_for(lambda: subprocess.run(["pgrep", "-f", "security add-trusted-cert"], stdout=subprocess.DEVNULL).returncode == 0)
+        for _ in range(20):
+            assert run(exe, "status", timeout=2).startswith("Protection starting")
+            time.sleep(.1)
+        assert proc.poll() is None and cert.is_file() and proxy() == before
+        run("pkill", "-f", "security add-trusted-cert")
+        output, _ = proc.communicate(timeout=30)
+        assert proc.returncode != 0 and "Keychain" in output, output
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+    assert json.loads(run(exe, "status", "--json"))["state"] != "on" and proxy() == before
+    run("sudo", "-n", "/usr/bin/security", "add-trusted-cert", "-d", "-r", "trustRoot", "-p", "ssl",
+        "-k", "/Library/Keychains/System.keychain", cert)
+    return hashlib.sha256(ssl.PEM_cert_to_DER_cert(cert.read_text())).hexdigest().upper()
+
+
 def previous_mac_proxy():
     setup = "/usr/sbin/networksetup"
     service = "Resa's test $(date)"
@@ -147,6 +169,7 @@ if windows:
     $root.Thumbprint
     """)
     installed = ssl.PEM_cert_to_DER_cert(cert.read_text())
+fingerprint = None
 app = subprocess.Popen([ui])
 try:
     wait_for(lambda: json.loads(run(exe, "status", "--json")).get("running") is not False)
@@ -181,6 +204,8 @@ try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, run_key) as key:
             assert winreg.QueryValueEx(key, "Resa") == (expected, winreg.REG_SZ)
     run(exe, "autostart", "off")
+    if not windows:
+        fingerprint = mac_certificate()
     status = json.loads(run(exe, "on", "--json", timeout=110)) if windows else mac_start()
     assert status["state"] == "on" and cert.is_file(), status
     anchor = cert.read_bytes()
@@ -215,6 +240,8 @@ finally:
     if windows:
         assert len(thumbprint) == 40 and all(c in "0123456789ABCDEF" for c in thumbprint)
         shell(rf"Remove-Item -LiteralPath Cert:\LocalMachine\Root\{thumbprint}")
+    elif fingerprint:
+        run("sudo", "-n", "/usr/bin/security", "delete-certificate", "-Z", fingerprint, "/Library/Keychains/System.keychain")
     run(exe, "cleanup", timeout=90)
     wait_for(lambda: proxy() == before)
     assert not cert.exists()
