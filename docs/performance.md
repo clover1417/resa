@@ -34,7 +34,7 @@ The rust process started **24.4 MiB above** the hybrid after loading. It ended *
 
 ## Replay with the current engines
 
-Use a linux checkout with the baseline commit, go 1.27.3+, rust with cargo, a C compiler, cmake, make and python 3. Start protection once to fill the cache.
+Use a linux checkout with the baseline commit, go 1.27.5+, rust with cargo, a C compiler, cmake, make and python 3. Start protection once to fill the cache.
 
 ```sh
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/resa/filters"
