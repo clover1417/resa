@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import ssl
 import subprocess
 import sys
@@ -38,7 +39,53 @@ def proxy():
     if windows:
         return shell(r"""Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings' |
           Select-Object AutoConfigURL,ProxyEnable,ProxyServer,ProxyOverride,ResaAutoConfigURL | ConvertTo-Json""")
-    return run("/usr/sbin/scutil", "--proxy")
+    settings = run("/usr/sbin/scutil", "--proxy")
+    return re.sub(r"(?m)^[ \t]*ProxyAutoConfigEnable[ \t]*:[ \t]*0[ \t]*\n", "", settings)
+
+
+def mac_start():
+    proc = subprocess.Popen([exe, "on", "--json"], stdout=subprocess.PIPE)
+    try:
+        deadline = time.monotonic() + 110
+        starting = False
+        while proc.poll() is None:
+            start = time.monotonic()
+            status = run(exe, "status", timeout=2)
+            assert time.monotonic() - start < 2, status
+            starting |= status.startswith("Protection starting")
+            assert time.monotonic() < deadline, status
+            time.sleep(.02)
+        output, _ = proc.communicate(timeout=deadline - time.monotonic())
+        assert proc.returncode == 0 and starting, output
+        return json.loads(output)
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+
+
+def previous_mac_proxy():
+    setup = "/usr/sbin/networksetup"
+    service = "Resa's test $(date)"
+    source = next(s for s in run(setup, "-listallnetworkservices").splitlines()[1:] if s and not s.startswith("*"))
+    run(setup, "-duplicatenetworkservice", source, service)
+    try:
+        # Keep the fixture off the runner's route to GitHub.
+        run(setup, "-setnetworkserviceenabled", service, "off")
+        run(setup, "-setwebproxy", service, "127.0.0.1", "9123")
+        url = "https://previous.resa-check.invalid/proxy.pac"
+        run(setup, "-setautoproxyurl", service, url)
+        pac = run(setup, "-getautoproxyurl", service)
+        web = run(setup, "-getwebproxy", service)
+        assert url in pac and "Enabled: Yes" in pac and "Enabled: Yes" in web, (pac, web)
+        status = json.loads(run(exe, "on", "--json", timeout=110))
+        assert status["pac"] in run(setup, "-getautoproxyurl", service)
+        assert "Enabled: No" in run(setup, "-getwebproxy", service)
+        run(exe, "off")
+        assert run(setup, "-getautoproxyurl", service) == pac
+        assert run(setup, "-getwebproxy", service) == web
+    finally:
+        run(setup, "-removenetworkservice", service)
 
 
 def request(url):
@@ -134,7 +181,7 @@ try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, run_key) as key:
             assert winreg.QueryValueEx(key, "Resa") == (expected, winreg.REG_SZ)
     run(exe, "autostart", "off")
-    status = json.loads(run(exe, "on", "--json", timeout=110))
+    status = json.loads(run(exe, "on", "--json", timeout=110)) if windows else mac_start()
     assert status["state"] == "on" and cert.is_file(), status
     anchor = cert.read_bytes()
     if windows:
@@ -149,6 +196,9 @@ try:
                    and e["process"]["id"] for e in events), events
     run(exe, "off")
     wait_for(lambda: proxy() == before)
+    if not windows:
+        previous_mac_proxy()
+        wait_for(lambda: proxy() == before)
     status = json.loads(run(exe, "on", "--json", timeout=110))
     assert cert.read_bytes() == anchor
     if windows:

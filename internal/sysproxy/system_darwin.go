@@ -1,72 +1,46 @@
 package sysproxy
 
 /*
-#cgo LDFLAGS: -framework SystemConfiguration -framework Security -framework CoreFoundation
+#cgo LDFLAGS: -framework SystemConfiguration -framework CoreFoundation
 #include <SystemConfiguration/SystemConfiguration.h>
-#include <Security/Authorization.h>
 #include <stdlib.h>
 
-typedef struct {
-    AuthorizationRef auth;
-    SCPreferencesRef prefs;
-    CFMutableDictionaryRef services;
-    int locked;
-} session;
+static void *readServices(int *size) {
+    SCPreferencesRef prefs = SCPreferencesCreate(NULL, CFSTR("Resa"), NULL);
+    if (!prefs) return NULL;
+    SCNetworkSetRef set = SCNetworkSetCopyCurrent(prefs);
+    CFArrayRef list = set ? SCNetworkSetCopyServices(set) : NULL;
+    if (set) CFRelease(set);
+    CFRelease(prefs);
+    if (!list) return NULL;
 
-static void finish(session *s) {
-    if(s->services) CFRelease(s->services);
-    if(s->locked) SCPreferencesUnlock(s->prefs);
-    if(s->prefs) CFRelease(s->prefs);
-    if(s->auth) AuthorizationFree(s->auth, kAuthorizationFlagDefaults);
-    free(s);
-}
-
-static session *begin(void) {
-    session *s=calloc(1,sizeof(session));
-    if (!s) return NULL;
-    if (AuthorizationCreate(NULL,kAuthorizationEmptyEnvironment,kAuthorizationFlagDefaults,&s->auth)!=errAuthorizationSuccess) goto fail;
-    s->prefs=SCPreferencesCreateWithAuthorization(NULL,CFSTR("Resa"),NULL,s->auth);
-    if (!s->prefs || !SCPreferencesLock(s->prefs,true)) goto fail;
-    s->locked=1;
-    CFDictionaryRef all=SCPreferencesGetValue(s->prefs,CFSTR("NetworkServices"));
-    if (!all || CFGetTypeID(all)!=CFDictionaryGetTypeID()) goto fail;
-    s->services=(CFMutableDictionaryRef)CFPropertyListCreateDeepCopy(NULL,all,kCFPropertyListMutableContainers);
-    if (s->services) return s;
-fail:
-    finish(s);
-    return NULL;
-}
-
-static void *readServices(session *s, int *size) {
-    CFDataRef d=CFPropertyListCreateData(NULL,s->services,kCFPropertyListBinaryFormat_v1_0,0,NULL);
+    CFMutableDictionaryRef services = CFDictionaryCreateMutable(NULL, 0,
+        &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    for (CFIndex i = 0; i < CFArrayGetCount(list); i++) {
+        SCNetworkServiceRef service = (SCNetworkServiceRef)CFArrayGetValueAtIndex(list, i);
+        CFStringRef id = SCNetworkServiceGetServiceID(service);
+        CFStringRef name = SCNetworkServiceGetName(service);
+        if (!id || !name) continue;
+        SCNetworkProtocolRef protocol = SCNetworkServiceCopyProtocol(service, kSCNetworkProtocolTypeProxies);
+        if (!protocol) continue;
+        CFDictionaryRef proxies = SCNetworkProtocolGetConfiguration(protocol);
+        const void *keys[] = {CFSTR("Name"), CFSTR("Proxies")};
+        const void *values[] = {name, proxies};
+        CFDictionaryRef entry = CFDictionaryCreate(NULL, keys, values, proxies ? 2 : 1,
+            &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+        CFDictionarySetValue(services, id, entry);
+        CFRelease(entry);
+        CFRelease(protocol);
+    }
+    CFRelease(list);
+    CFDataRef d = CFPropertyListCreateData(NULL, services, kCFPropertyListBinaryFormat_v1_0, 0, NULL);
+    CFRelease(services);
     if (!d) return NULL;
-    *size=(int)CFDataGetLength(d);
-    void *buf=malloc(*size);
-    if (buf) CFDataGetBytes(d,CFRangeMake(0,*size),buf);
+    *size = (int)CFDataGetLength(d);
+    void *buf = malloc(*size);
+    if (buf) CFDataGetBytes(d, CFRangeMake(0, *size), buf);
     CFRelease(d);
     return buf;
-}
-
-// Merge only Proxies. Never rewrite any other network preferences from the journal.
-static int writeService(session *s, const char *id, void *bytes, int length) {
-    CFStringRef key=CFStringCreateWithCString(NULL,id,kCFStringEncodingUTF8);
-    if (!key) return 0;
-    CFMutableDictionaryRef service=(CFMutableDictionaryRef)CFDictionaryGetValue(s->services,key);
-    CFRelease(key);
-    if (!service) return 0;
-    CFDataRef data=CFDataCreate(NULL,bytes,length);
-    if (!data) return 0;
-    CFPropertyListRef proxies=CFPropertyListCreateWithData(NULL,data,0,NULL,NULL);
-    CFRelease(data);
-    if (!proxies) return 0;
-    CFDictionarySetValue(service,CFSTR("Proxies"),proxies);
-    CFRelease(proxies);
-    return 1;
-}
-
-static int commit(session *s) {
-    return SCPreferencesSetValue(s->prefs,CFSTR("NetworkServices"),s->services) &&
-        SCPreferencesCommitChanges(s->prefs) && SCPreferencesApplyChanges(s->prefs);
 }
 */
 import "C"
@@ -76,9 +50,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
-	"unsafe"
+	"syscall"
 
 	"github.com/clover1417/resa/internal/config"
 	"howett.net/plist"
@@ -86,11 +61,6 @@ import (
 
 //go:embed exclusions/darwin.txt
 var platformSpecificExcludedHosts []byte
-
-type journal struct {
-	URL      string
-	Services map[string]map[string]any
-}
 
 func journalPath() string { return filepath.Join(config.DataDir, "proxy-owner.plist") }
 
@@ -118,15 +88,33 @@ func (j journal) save() error {
 }
 
 func setSystemProxy(url string) error {
-	if err := Recover(true); err != nil {
+	return changeProxy(url, true)
+}
+
+func Recover(_ bool) error { return clearOwned("") }
+
+func clearOwned(url string) error { return changeProxy(url, false) }
+
+func changeProxy(url string, install bool) error {
+	// After a core crash the old helper may still be finishing its last command.
+	lock, err := os.OpenFile(filepath.Join(config.DataDir, "proxy-owner.lock"), os.O_CREATE|os.O_RDWR, 0600)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+		return err
+	}
+	if !install {
+		return restoreOwned(url)
+	}
+	if err := restoreOwned(""); err != nil {
 		return err
 	}
 	return update(&journal{URL: url, Services: make(map[string]map[string]any)}, true)
 }
 
-func Recover(_ bool) error { return clearOwned("") }
-
-func clearOwned(url string) error {
+func restoreOwned(url string) error {
 	data, err := os.ReadFile(journalPath())
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
@@ -141,7 +129,7 @@ func clearOwned(url string) error {
 	if url != "" && j.URL != url {
 		return nil
 	}
-	if !strings.HasPrefix(j.URL, "http://127.0.0.1:") || !strings.Contains(j.URL, "/proxy.pac?v=") {
+	if !resaPAC(j.URL) {
 		return errors.New("invalid proxy recovery file")
 	}
 	if err := update(&j, false); err != nil {
@@ -151,55 +139,78 @@ func clearOwned(url string) error {
 }
 
 func update(j *journal, install bool) error {
-	s := C.begin()
-	if s == nil {
-		return errors.New("could not lock network settings; authorize Resa in System Settings")
-	}
-	defer C.finish(s)
 	var length C.int
-	data := C.readServices(s, &length)
+	data := C.readServices(&length)
 	if data == nil {
 		return errors.New("could not read network services")
 	}
 	defer C.free(data)
-	var services map[string]struct{ Proxies map[string]any }
+	var services map[string]struct {
+		Name    string
+		Proxies map[string]any
+	}
 	if _, err := plist.Unmarshal(C.GoBytes(data, length), &services); err != nil {
 		return err
 	}
+	known, err := exec.Command(networksetup, "-listallnetworkservices").Output()
+	if err != nil {
+		return fmt.Errorf("could not list network services: %w", err)
+	}
+	var batch [][]string
 	for id, service := range services {
+		// One service networksetup can't change must not stop the others.
+		if !listed(known, service.Name) {
+			continue
+		}
 		p := service.Proxies
 		if p == nil {
-			continue
+			p = make(map[string]any)
 		}
-		if install {
-			if other, ok := p["ProxyAutoConfigURLString"].(string); ok && strings.HasPrefix(other, "http://127.0.0.1:") && strings.Contains(other, "/proxy.pac?v=") && fmt.Sprint(p["ProxyAutoConfigEnable"]) == "1" {
-				return errors.New("another Resa proxy is configured")
-			}
-			j.Services[id] = enablePAC(p, j.URL)
-		} else if !restorePAC(p, j.Services[id], j.URL) {
-			continue
-		}
-		raw, err := plist.Marshal(p, plist.BinaryFormat)
+		cmds, err := j.commands(id, service.Name, p, install)
 		if err != nil {
 			return err
 		}
-		key := C.CString(id)
-		ok := C.writeService(s, key, unsafe.Pointer(&raw[0]), C.int(len(raw)))
-		C.free(unsafe.Pointer(key))
-		if ok == 0 {
-			return fmt.Errorf("write proxy settings for %s", id)
-		}
+		batch = append(batch, cmds...)
 	}
-	if install {
-		if len(j.Services) == 0 {
-			return errors.New("no network services with proxy settings")
-		}
+	if install && len(j.Services) == 0 {
+		return errors.New("no network services with proxy settings")
+	}
+	if install || len(j.Disable) != 0 {
 		if err := j.save(); err != nil {
 			return err
 		}
 	}
-	if C.commit(s) == 0 {
-		return errors.New("could not apply network settings; Resa kept the recovery file")
+	for i, args := range batch {
+		out, err := exec.Command(networksetup, args...).CombinedOutput()
+		if err != nil {
+			if isAdminPrivilegesError(out) {
+				return runElevated(batch[i:])
+			}
+			return fmt.Errorf("could not change proxy settings for %s: %w: %s", args[1], err, strings.TrimSpace(string(out)))
+		}
+	}
+	return nil
+}
+
+const networksetup = "/usr/sbin/networksetup"
+
+func runElevated(batch [][]string) error {
+	var commands []string
+	for _, args := range batch {
+		words := []string{networksetup}
+		for _, arg := range args {
+			words = append(words, shellQuote(arg))
+		}
+		commands = append(commands, strings.Join(words, " "))
+	}
+	script := "do shell script " + appleScriptQuote(strings.Join(commands, " && ")) +
+		" with administrator privileges with prompt \"Allow Resa to change the proxy settings.\""
+	out, err := exec.Command("/usr/bin/osascript", "-e", script).CombinedOutput()
+	if err != nil {
+		if strings.Contains(string(out), "(-128)") {
+			return errors.New("You canceled the change to the proxy settings.")
+		}
+		return fmt.Errorf("could not change proxy settings: %w: %s", err, strings.TrimSpace(string(out)))
 	}
 	return nil
 }

@@ -60,7 +60,8 @@ fn respond(app: &Arc<App>, line: &str) -> Option<(Value, bool)> {
             failure(id, code, &message)
         }
     };
-    Some((response, method == "Quit"))
+    let quit = method == "Quit" && (!cfg!(target_os = "macos") || response.get("error").is_none());
+    Some((response, quit))
 }
 
 async fn serve(

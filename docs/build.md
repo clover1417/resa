@@ -98,7 +98,7 @@ If the desktop cannot apply the script, launch a compatible linux app with [`res
 
 On windows, an existing manual proxy or proxy script can prevent startup. Check **Settings > Network & internet > Proxy** before changing anything. If you need that proxy for work, keep it in place.
 
-On macOS, resa writes down the proxy settings of every network connection before it changes them, and puts them back when protection goes off. After a crash it does that the next time it starts. Anything you changed yourself in the meantime stays the way you set it.
+On macOS, resa writes down the proxy settings of every connection in your current network location before it changes them, and puts them back when protection goes off. After a crash it does that the next time it starts. Anything you changed yourself in the meantime stays the way you set it. If you look in System Settings afterwards you may still find resa's address there with the switch off. macOS only lets it turn that off, so the text stays behind and does nothing.
 
 ## Importing an older linux profile
 
