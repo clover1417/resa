@@ -122,14 +122,8 @@ def macos():
     run("cmake", "--build", work, "--target", "resa")
     build(folder)
     stage(folder)
-    icons = work / "Resa.iconset"
-    icons.mkdir(exist_ok=True)
-    for size in (16, 32, 128, 256, 512):
-        for scale in (1, 2):
-            file = icons / f"icon_{size}x{size}{'@2x' if scale == 2 else ''}.png"
-            run("rsvg-convert", "-w", str(size * scale), "-o", file, "assets/resa/app.svg")
     (bundle / "Contents/Resources").mkdir(exist_ok=True)
-    run("iconutil", "-c", "icns", icons, "-o", bundle / "Contents/Resources/Resa.icns")
+    shutil.copy("assets/resa/app.icns", bundle / "Contents/Resources/Resa.icns")
     run("macdeployqt", bundle, "-qmldir=ui", "-always-overwrite", "-no-codesign")
     run("codesign", "--force", "--deep", "--sign", "-", bundle)
     run("codesign", "--verify", "--strict", "--deep", bundle)

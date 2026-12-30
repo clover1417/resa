@@ -215,7 +215,8 @@ jobs:
       - name: Build and ad hoc sign the Mac app
         if: runner.os == 'macOS'
         run: |
-          brew install librsvg ninja
+          iconutil -c iconset assets/resa/app.icns -o "$RUNNER_TEMP/app.iconset"
+          test "$(ls "$RUNNER_TEMP/app.iconset" | wc -l)" -eq 10
           python3 -m venv "$RUNNER_TEMP/qt-installer"
           source "$RUNNER_TEMP/qt-installer/bin/activate"
           python -m pip install aqtinstall==3.3.0
