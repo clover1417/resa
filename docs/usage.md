@@ -6,7 +6,7 @@ Click the red lever in **Overview** or press **Ctrl+Space**. Wait for **Protecti
 
 In this recording I gave a test page one script. Then I blocked it. The giveaway is **My rules** at the bottom of the request details.
 
-![Watch resa block player.js, show the matching rule and let the next request through](resa-demo.gif)
+![Watch resa block player.js, show the matching rule and let the next request through](block-demo.gif)
 
 Click the **Blocked** counter to open **Activity**. Search for the host or process and open the red row. If the rule is yours, edit it in **Rules** (**Ctrl+4**) and reload the page. Resa saves as you type.
 

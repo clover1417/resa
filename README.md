@@ -11,7 +11,7 @@ Resa stands for **Resa eats stinky ads**.
 
 Install on [linux](#linux), [windows](#windows) or [macOS](#macos) · [Terminal](docs/terminal.md) · [User guide](docs/usage.md) · [Writing rules](docs/external/how-to-rules.md) · [Tiếng Việt](docs/usage.vi-VN.md)
 
-![Turn protection on, inspect the rule that blocked player.js and let the next request through](docs/resa-demo.gif)
+![Turn protection on, inspect the rule that blocked player.js and let the next request through](docs/block-demo.gif)
 
 </div>
 

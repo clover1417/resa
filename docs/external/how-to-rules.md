@@ -6,7 +6,7 @@ Open **Rules** with **Ctrl+4**. Changes save automatically. Reload the page and 
 
 I clicked **Allow domain** to get the player working. That gave every site permission to load everything from the host. I only needed one script for the lesson.
 
-![Watch the exception change, then compare the shop and lesson requests in Activity](../rule-demo.gif)
+![Watch the exception change, then compare the shop and lesson requests in Activity](../exception-demo.gif)
 
 Keep the first line. Replace the broad `@@||localhost^` exception with the second line:
 

@@ -6,7 +6,7 @@ Trong **Tổng quan**, nhấn vào cần gạt màu đỏ hoặc nhấn **Ctrl+S
 
 Trang tôi dùng để thử có mỗi một tệp javascript. Tôi chặn luôn tệp đó. Mở yêu cầu bị chặn, nhìn xuống dòng **My rules** là biết ai viết quy tắc.
 
-![Xem cách tìm quy tắc đã chặn player.js và cho phép tải lại tệp](resa-demo.vi-VN.gif)
+![Xem cách tìm quy tắc đã chặn player.js và cho phép tải lại tệp](block-demo.vi-VN.gif)
 
 Nhấn vào số **Đã chặn** để mở **Hoạt động**. Tìm theo tên miền hoặc tên tiến trình rồi nhấn vào dòng màu đỏ. Nếu bạn tự viết quy tắc đó, nhấn **Ctrl+4** để mở **Quy tắc**, sửa dòng tương ứng rồi tải lại trang. Resa tự động lưu khi bạn sửa.
 

@@ -6,7 +6,7 @@ Nhấn **Ctrl+4** để mở **Quy tắc**. Resa tự động lưu thay đổi. 
 
 Tôi nhấn **Cho phép tên miền** để xem video bài giảng. Thế là trang bán hàng cũng tải được mọi thứ từ máy chủ đó. Tôi chỉ cần cho phép trang bài học tải một tệp.
 
-![Xem cách sửa ngoại lệ rồi đối chiếu hai yêu cầu trong mục Hoạt động](../rule-demo.vi-VN.gif)
+![Xem cách sửa ngoại lệ rồi đối chiếu hai yêu cầu trong mục Hoạt động](../exception-demo.vi-VN.gif)
 
 Giữ nguyên dòng đầu tiên. Thay ngoại lệ `@@||localhost^` bằng dòng thứ hai trong ví dụ sau:
 

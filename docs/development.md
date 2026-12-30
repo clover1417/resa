@@ -74,7 +74,7 @@ Open `build/shots` to compare the two window sizes, both themes and both languag
 make demo
 ```
 
-This starts resa with a throwaway home folder and a small local server and saves four recordings in `build/demo`. `resa-demo` blocks `player.js` and allows it again. `rule-demo` narrows that exception to one site. Each comes in English and Vietnamese. `overview.png` is a still from the first one. It needs ffmpeg and a linux that lets normal users create namespaces, which is how the recording gets a clean computer of its own. Watch them before you copy them to `docs/`. If the window changed, so should the picture people see first.
+This starts resa with a throwaway home folder and a small local server and saves four recordings in `build/demo`. `block-demo` blocks `player.js` and allows it again. `exception-demo` narrows that exception to one site. Each comes in English and Vietnamese. `overview.png` is a still from the first one. It needs ffmpeg and a linux that lets normal users create namespaces, which is how the recording gets a clean computer of its own. Watch them before you copy them to `docs/`. If the window changed, so should the picture people see first.
 
 ## Check the scripts that run inside pages
 

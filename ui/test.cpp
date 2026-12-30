@@ -310,7 +310,7 @@ static int recordDemo(const QString &frames, int port) {
         return obj->mapToScene(obj->boundingRect().center()).toPoint();
     };
 
-    beginClip("resa-demo");
+    beginClip("block-demo");
     QTest::mouseMove(win, cursor);
     hold(10);
     glide(center("protection") + QPoint(0, 31), 16);
@@ -392,7 +392,7 @@ static int recordDemo(const QString &frames, int port) {
 
     // Continue in the same window, with the exception just saved by Allow domain.
     saved(broad);
-    beginClip("rule-demo");
+    beginClip("exception-demo");
     hold(9);
     glide(center("nav3") - QPoint(31, 0), 11);
     press();
@@ -974,7 +974,7 @@ int main(int argc, char **argv) {
         check(bridge.help(true).contains(vi ? "Mỗi dòng" : "one rule"), "local rules guide");
         for (bool rules : {false, true}) {
             const QString guide = bridge.help(rules);
-            const QString clip = QString(rules ? "rule-demo" : "resa-demo") + (vi ? ".vi-VN.gif" : ".gif");
+            const QString clip = QString(rules ? "exception-demo" : "block-demo") + (vi ? ".vi-VN.gif" : ".gif");
             check(!guide.contains("![") && guide.contains("https://github.com/clover1417/resa/blob/qt-ui/docs/" + clip),
                   "local guide links to the recording in the selected language");
         }

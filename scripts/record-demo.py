@@ -26,7 +26,7 @@ def encode(frames, gif, seconds):
         sys.exit(f'{gif}: unexpected frame count {count}')
     # Moving paper grain otherwise dominates the Rules palette. Group similar
     # brightness levels only when choosing colors, never filter the text itself.
-    sample = 'format=yuv444p,lutyuv=y=round(val/12)*12,' if frames.name == 'rule-demo' else ''
+    sample = 'format=yuv444p,lutyuv=y=round(val/12)*12,' if frames.name == 'exception-demo' else ''
     # Wipe back to the exact opening grab, with the cursor already in position.
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-threads', '2', '-framerate', '20',
                     '-i', frames / '%05d.png', '-threads', '1', '-framerate', '20', '-loop', '1',
@@ -90,9 +90,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), Player) as origin:
             if origin.requests != [('/player.js', 'https://lesson.example/'),
                                    ('/player.js?from=lesson', 'https://lesson.example/')]:
                 sys.exit(f'Unexpected requests at the origin: {origin.requests}')
-            for name, seconds in [('resa-demo', 13), ('rule-demo', 18)]:
+            for name, seconds in [('block-demo', 13), ('exception-demo', 18)]:
                 encode(Path(frames) / name, out / f'{name}{suffix}.gif', seconds)
             if not suffix:
                 # The still in the README: protection on, one request just blocked.
-                shutil.copy(Path(frames) / 'resa-demo/00060.png', out / 'overview.png')
+                shutil.copy(Path(frames) / 'block-demo/00060.png', out / 'overview.png')
     origin.shutdown()
