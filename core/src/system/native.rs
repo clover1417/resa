@@ -16,7 +16,7 @@ pub fn data() -> PathBuf {
         })
         .join("Resa")
 }
-#[cfg(target_os = "macos")]
+#[cfg(unix)]
 pub fn data() -> PathBuf {
     PathBuf::from(env::var_os("HOME").expect("HOME")).join("Library/Application Support/Resa")
 }
@@ -26,7 +26,7 @@ pub fn dir() -> PathBuf {
 pub fn cache() -> PathBuf {
     #[cfg(windows)]
     return data().join("filters");
-    #[cfg(target_os = "macos")]
+    #[cfg(unix)]
     PathBuf::from(env::var_os("HOME").expect("HOME")).join("Library/Caches/Resa/filters")
 }
 #[cfg(target_os = "macos")]
@@ -65,6 +65,11 @@ struct Helper {
 impl Helper {
     fn start() -> Result<Self> {
         let mut cmd = Command::new(sibling("resa-platform")?);
+        #[cfg(target_os = "macos")]
+        {
+            use std::os::unix::process::CommandExt;
+            cmd.process_group(0);
+        }
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -85,40 +90,68 @@ impl Helper {
             self.output.read_line(&mut line)? > 0,
             "resa-platform disconnected"
         );
-        let mut reply: V = serde_json::from_str(&line)?;
-        if let Some(error) = reply["error"].as_str() {
-            anyhow::bail!("{error}")
-        }
-        Ok(reply["result"].take())
+        Ok(serde_json::from_str(&line)?)
     }
 }
-// Only the core holds these anonymous pipes. Never send root key material over them.
-pub fn native(method: &str, value: V) -> Result<V> {
-    static SERVICE: Mutex<Option<Helper>> = Mutex::new(None);
-    let mut slot = SERVICE.lock().unwrap();
-    if let Some(helper) = slot.as_mut()
-        && helper.child.try_wait()?.is_some()
-    {
-        *slot = None;
+impl Drop for Helper {
+    fn drop(&mut self) {
+        // wait closes stdin first. The helper sees EOF and releases its keys.
+        let _ = tokio::task::block_in_place(|| self.child.wait());
     }
-    if slot.is_none() {
-        *slot = Some(Helper::start()?);
-    }
-    slot.as_mut()
-        .unwrap()
-        .call(&json!({"method":method,"value":value}))
 }
+
+// Each service owns a private pair of pipes. Root keys stay in the signing process.
+#[derive(Default)]
+pub struct Service(Mutex<Option<Helper>>);
+
+impl Service {
+    pub const fn new() -> Self {
+        Self(Mutex::new(None))
+    }
+    pub fn call(&self, method: &str, value: V) -> Result<V> {
+        // Even a network check can block, both on the lock and on the pipe.
+        tokio::task::block_in_place(|| {
+            let mut slot = self.0.lock().unwrap();
+            if let Some(helper) = slot.as_mut()
+                && helper.child.try_wait()?.is_some()
+            {
+                *slot = None;
+            }
+            if slot.is_none() {
+                ensure!(
+                    !matches!(method, "leaf" | "trusted"),
+                    "certificate store closed"
+                );
+                *slot = Some(Helper::start()?);
+            }
+            let request = json!({"method":method,"value":value});
+            let mut reply = slot.as_mut().unwrap().call(&request).inspect_err(|_| {
+                *slot = None;
+            })?;
+            if let Some(error) = reply["error"].as_str() {
+                anyhow::bail!("{error}")
+            }
+            Ok(reply["result"].take())
+        })
+    }
+    pub fn close(&self) {
+        tokio::task::block_in_place(|| drop(self.0.lock().unwrap().take()));
+    }
+}
+pub static QUERIES: Service = Service::new();
+
 pub fn login_enabled() -> bool {
-    native("login", V::Null).is_ok_and(|v| v == true)
+    QUERIES.call("login", V::Null).is_ok_and(|v| v == true)
 }
 pub fn autostart(enabled: bool) -> Result<()> {
-    native("login", json!(enabled)).map(drop)
+    QUERIES.call("login", json!(enabled)).map(drop)
 }
 pub fn hardware_unavailable() -> String {
     static STATUS: OnceLock<String> = OnceLock::new();
     STATUS
         .get_or_init(|| {
-            native("hardware", V::Null)
+            QUERIES
+                .call("hardware", V::Null)
                 .err()
                 .map(|e| e.to_string())
                 .unwrap_or_default()

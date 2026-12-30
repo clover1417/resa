@@ -16,7 +16,7 @@ use serde_json::{Value as V, json};
 use sha2::{Digest, Sha256};
 use std::{
     env, fs,
-    io::{self, BufRead, BufReader, IsTerminal, Read, Write},
+    io::{self, BufRead, BufReader, ErrorKind, IsTerminal, Read, Write},
     process::{Command, Stdio},
     thread,
     time::{Duration, Instant},
@@ -77,21 +77,23 @@ fn connect(start: bool) -> Result<Connection> {
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
                 .spawn()?;
-            let until = Instant::now() + Duration::from_secs(4);
+            let mut waiting = Instant::now();
             loop {
                 if let Ok(s) = open() {
                     break s;
                 }
+                // Crash recovery runs before the core opens its socket.
+                if cfg!(target_os = "macos") && cfg::data().join("proxy-owner.plist").exists() {
+                    waiting = Instant::now();
+                }
                 ensure!(
-                    child.try_wait()?.is_none() && Instant::now() < until,
+                    child.try_wait()?.is_none() && waiting.elapsed() < Duration::from_secs(4),
                     "could not start resa-core"
                 );
                 thread::sleep(Duration::from_millis(50))
             }
         }
     };
-    #[cfg(unix)]
-    stream.set_read_timeout(Some(Duration::from_secs(6)))?;
     Ok(stream)
 }
 
@@ -116,7 +118,18 @@ impl Rpc {
         self.call(method, json!({}))
     }
 
+    fn filter(&mut self) -> Result<V> {
+        self.call("GetConfig", json!({"filterOnly":true}))
+    }
+
     fn call(&mut self, method: &str, params: V) -> Result<V> {
+        #[cfg(unix)]
+        {
+            let interactive = matches!(method, "StartProxy" | "StopProxy" | "Quit");
+            self.0
+                .get_ref()
+                .set_read_timeout((!interactive).then_some(Duration::from_secs(6)))?;
+        }
         writeln!(
             self.0.get_mut(),
             "{}",
@@ -125,7 +138,14 @@ impl Rpc {
         let mut line = String::new();
         loop {
             line.clear();
-            ensure!(self.0.read_line(&mut line)? > 0, "resa-core disconnected");
+            match self.0.read_line(&mut line) {
+                Ok(0) => bail!("resa-core disconnected"),
+                Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
+                    bail!("Resa took too long to answer. Please try again.")
+                }
+                Err(e) => return Err(e.into()),
+                Ok(_) => {}
+            }
             let mut reply: V = serde_json::from_str(&line)?;
             if reply["id"] != 1 {
                 continue;
@@ -407,7 +427,7 @@ impl View {
     fn refresh(&mut self, rpc: &mut Rpc) -> Result<()> {
         self.status = rpc.get("Status")?;
         self.motion = motion_enabled();
-        self.conf = rpc.get("GetConfig")?;
+        self.conf = rpc.filter()?;
         self.replace_activity(rpc.get("GetActivity")?);
         Ok(())
     }
@@ -647,7 +667,16 @@ fn terminal_ui(mut rpc: Rpc) -> Result<()> {
         ..Default::default()
     };
     let mut refresh = Instant::now() - Duration::from_secs(1);
+    #[cfg(not(target_os = "linux"))]
+    let mut toggle: Option<thread::JoinHandle<Result<V>>> = None;
     loop {
+        #[cfg(not(target_os = "linux"))]
+        if let Some(done) = toggle.take_if(|t| t.is_finished()) {
+            if let Err(e) = done.join().unwrap() {
+                view.note = e.to_string()
+            }
+            refresh = Instant::now() - Duration::from_secs(1);
+        }
         if refresh.elapsed() >= Duration::from_millis(650) {
             view.refresh(&mut rpc)?;
             refresh = Instant::now()
@@ -720,6 +749,14 @@ fn terminal_ui(mut rpc: Rpc) -> Result<()> {
                 } else {
                     "Reload"
                 };
+                #[cfg(not(target_os = "linux"))]
+                if key.code == KeyCode::Char(' ') {
+                    // Keep reading status and keys while the system waits for a password.
+                    toggle.get_or_insert_with(|| {
+                        thread::spawn(move || Rpc(BufReader::new(connect(false)?)).get(cmd))
+                    });
+                    continue;
+                }
                 if let Err(e) = rpc.get(cmd) {
                     view.note = e.to_string()
                 }
@@ -919,7 +956,7 @@ fn main() -> Result<()> {
             }
         }
         "lists" => {
-            let config = rpc.get("GetConfig")?;
+            let config = rpc.filter()?;
             for list in config["lists"]
                 .as_array()
                 .into_iter()
@@ -930,7 +967,7 @@ fn main() -> Result<()> {
             }
         }
         "rules" => {
-            for rule in cfg::strings(&rpc.get("GetConfig")?["rules"]) {
+            for rule in cfg::strings(&rpc.filter()?["rules"]) {
                 println!("{}", plain(rule))
             }
         }
@@ -947,27 +984,37 @@ fn main() -> Result<()> {
             } else if cmd == "off" {
                 rpc.get("StopProxy")?;
             }
-            let start = Instant::now();
+            let mut loading = Duration::ZERO;
+            let mut last = Instant::now();
             let v = loop {
                 let v = rpc.get("Status")?;
                 if cmd != "on" || v["state"] != "starting" {
                     break v;
                 }
+                if v["waitingForSystem"] != true {
+                    loading += last.elapsed();
+                }
+                last = Instant::now();
                 ensure!(
-                    start.elapsed() < Duration::from_secs(90),
+                    loading < Duration::from_secs(90),
                     "still starting; check resa status"
                 );
                 thread::sleep(Duration::from_millis(120))
             };
             if cmd == "on" && v["state"] != "on" {
-                bail!("{}", plain(string(&v, "error")))
+                let error = string(&v, "error");
+                ensure!(
+                    !error.is_empty(),
+                    "Protection was turned off during startup."
+                );
+                bail!("{}", plain(error))
             }
             if sub == "--json" {
                 println!("{v}")
             } else {
                 println!("{}", status(&v));
                 if cmd == "status" {
-                    let config = rpc.get("GetConfig")?;
+                    let config = rpc.filter()?;
                     http_list_notices(&config["lists"], &cfg::data(), io::stdout().lock())?;
                 }
                 for message in [&v["warning"], &v["error"], &v["dnsStatus"]["error"]] {

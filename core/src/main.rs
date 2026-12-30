@@ -37,12 +37,9 @@ fn failure(id: &Value, code: i32, message: &str) -> Value {
     json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}})
 }
 
-/// Returns the response to a request line and whether it asked the core to quit.
+/// Returns the response to a request and whether it asked the core to quit.
 /// Notifications get no response.
-fn respond(app: &Arc<App>, line: &str) -> Option<(Value, bool)> {
-    let Ok(msg) = serde_json::from_str::<Value>(line) else {
-        return Some((failure(&Value::Null, -32700, "parse error"), false));
-    };
+fn respond(app: &Arc<App>, msg: Value) -> Option<(Value, bool)> {
     let method = msg["method"].as_str().unwrap_or("");
     if msg["jsonrpc"] != "2.0" || method.is_empty() {
         return Some((failure(&Value::Null, -32600, "invalid request"), false));
@@ -60,7 +57,8 @@ fn respond(app: &Arc<App>, line: &str) -> Option<(Value, bool)> {
             failure(id, code, &message)
         }
     };
-    Some((response, method == "Quit"))
+    let quit = method == "Quit" && (!cfg!(target_os = "macos") || response.get("error").is_none());
+    Some((response, quit))
 }
 
 async fn serve(
@@ -70,9 +68,21 @@ async fn serve(
     let (rx, mut tx) = tokio::io::split(socket);
     let mut events = app.tx.subscribe();
     let mut lines = BufReader::new(rx).lines();
+    let mut changes = std::collections::VecDeque::new();
+    let mut active = tokio::task::JoinSet::new();
     loop {
+        if active.is_empty()
+            && let Some(msg) = changes.pop_front()
+        {
+            let app = app.clone();
+            active.spawn_blocking(move || respond(&app, msg));
+        }
         let (response, quit) = tokio::select! {
             _ = app.quit.cancelled() => break,
+            Some(reply) = active.join_next(), if !active.is_empty() => {
+                let Some(answer) = reply? else { continue };
+                answer
+            }
             topic = events.recv() => {
                 let topic = topic.unwrap_or("status");
                 let event = json!({"jsonrpc": "2.0", "method": "changed", "params": {"topic": topic}});
@@ -80,8 +90,24 @@ async fn serve(
             }
             line = lines.next_line() => {
                 let Some(line) = line? else { break };
-                let Some(answer) = respond(&app, &line) else { continue };
-                answer
+                match serde_json::from_str::<Value>(&line) {
+                    Err(_) => (failure(&Value::Null, -32700, "parse error"), false),
+                    Ok(msg) => {
+                        // The window sends reads and changes on the same socket. Keep
+                        // changes in order while it waits for a system prompt.
+                        let queue = match msg["method"].as_str().unwrap_or("") {
+                            "Status" | "GetConfig" | "GetActivity" | "GetRecentActivity" => false,
+                            "StartProxy" | "StopProxy" | "Quit" | "SetCAKeyStorage" | "UninstallCA" => true,
+                            _ => !active.is_empty(),
+                        };
+                        if cfg!(any(test, not(target_os = "linux"))) && queue {
+                            changes.push_back(msg);
+                            continue;
+                        }
+                        let Some(answer) = respond(&app, msg) else { continue };
+                        answer
+                    }
+                }
             }
         };
         tx.write_all(format!("{response}\n").as_bytes()).await?;

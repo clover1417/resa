@@ -36,6 +36,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 )
 
 var firefoxProfiles = []string{os.Getenv("HOME") + "/Library/Application Support/Firefox/Profiles/*"}
@@ -52,8 +53,21 @@ func systemTrustAvailable() bool { return true }
 
 const systemKeychain = "/Library/Keychains/System.keychain"
 
+func security(args ...string) (string, error) {
+	out, err := exec.Command("/usr/bin/security", args...).CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("Keychain: %w: %s", err, out)
+	}
+	return string(out), nil
+}
+
+func loginKeychain() (string, error) {
+	out, err := security("login-keychain")
+	return strings.Trim(strings.TrimSpace(out), `"`), err
+}
+
 // Pass paths as separate arguments so they cannot change the AppleScript.
-func security(args ...string) error {
+func asAdmin(args ...string) error {
 	const script = `on run argv
         set cmd to "/usr/bin/security"
         repeat with arg in argv
@@ -71,9 +85,46 @@ func security(args ...string) error {
 	return nil
 }
 
+// Trust it for this person only. macOS asks for their own password once, and nobody has to be an
+// admin. With -d it's the whole Mac, an admin, and since macOS 26 two password windows in a row.
 func (cs *DiskCertStore) installCATrust() error {
-	return security("add-trusted-cert", "-d", "-r", "trustRoot", "-p", "ssl", "-k", systemKeychain, cs.certPath)
+	if cs.caTrustedBySystem() {
+		return nil
+	}
+	login, err := loginKeychain()
+	if err != nil {
+		return err
+	}
+	_, err = security("add-trusted-cert", "-r", "trustRoot", "-p", "ssl", "-k", login, cs.certPath)
+	return err
 }
+
+// -t takes the trust away too. Without it the certificate disappears, but a new copy of it would
+// still be trusted.
 func (cs *DiskCertStore) uninstallCATrust() error {
-	return security("delete-certificate", "-Z", fmt.Sprintf("%X", sha256.Sum256(cs.cert.Raw)), "-t", systemKeychain)
+	hash := fmt.Sprintf("%X", sha256.Sum256(cs.cert.Raw))
+	login, err := loginKeychain()
+	if err != nil {
+		return err
+	}
+	// Zen Desktop put it in the system keychain, where only an admin can remove it.
+	for _, keychain := range []string{login, systemKeychain} {
+		found, err := security("find-certificate", "-a", "-Z", keychain)
+		if err != nil {
+			return err
+		}
+		if !strings.Contains(found, hash) {
+			continue
+		}
+		args := []string{"delete-certificate", "-Z", hash, "-t", keychain}
+		if keychain == systemKeychain {
+			err = asAdmin(args...)
+		} else {
+			_, err = security(args...)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }

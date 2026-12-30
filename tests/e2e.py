@@ -391,6 +391,45 @@ def exercise():
     print('PASS: stop during initial download before CA installation')
 
 
+def slow_proxy():
+    seed([])
+    launch()
+    cli = binaries / 'resa'
+    hold = runtime / 'hold-proxy'
+    waiting = runtime / 'proxy-waiting'
+    for applying in (True, False):
+        if not applying:
+            call('StartProxy')
+            running()
+        waiting.unlink(missing_ok=True)
+        hold.touch()
+        try:
+            if applying:
+                call('StartProxy')
+                wait_for(waiting.exists)
+                status = json.loads(subprocess.check_output([cli, 'status', '--json'], timeout=2))
+                assert status['state'] == 'starting', status
+                assert kde.read_text() and (runtime / 'kde.ProxyType').read_text() == '2'
+                call('StartProxy')
+            stop = subprocess.Popen([cli, 'off', '--json'], stdout=subprocess.PIPE)
+            wait_for(waiting.exists)
+            try:
+                stop.wait(.25)
+                raise AssertionError('off returned before the settings change finished')
+            except subprocess.TimeoutExpired:
+                pass
+            state = 'starting' if applying else 'on'
+            assert f'Protection {state}' in subprocess.check_output([cli, 'status'], text=True, timeout=2)
+        finally:
+            hold.unlink()
+        output, _ = stop.communicate(timeout=10)
+        assert stop.returncode == 0 and json.loads(output)['state'] == 'off', output
+        cleared()
+        assert not (home / '.local/share/resa/proxy-owner.json').exists()
+    end()
+    print('PASS: status during slow apply and restore, repeated start and stop during apply')
+
+
 def migration(executable):
     previous = 'rei' if executable == 'rei' else 'zen'
     nickname = f'{previous.title()} Personal CA'
@@ -679,6 +718,7 @@ try:
         memory()
     else:
         exercise()
+        slow_proxy()
         resume_filter()
         desktop()
         tray()

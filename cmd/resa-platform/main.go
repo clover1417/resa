@@ -10,8 +10,10 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"sync/atomic"
+	"syscall"
 
 	"github.com/clover1417/resa/internal/autostart"
 	"github.com/clover1417/resa/internal/certgen"
@@ -76,7 +78,6 @@ func (s *service) call(method string, raw json.RawMessage) (any, error) {
 			return nil, err
 		}
 		s.pac = ""
-		s.closeCA()
 		return true, nil
 	case "apply":
 		var url string
@@ -149,10 +150,15 @@ func (s *service) call(method string, raw json.RawMessage) (any, error) {
 	return nil, fmt.Errorf("unknown method: %s", method)
 }
 
+type request struct {
+	Method string
+	Value  json.RawMessage
+}
+
 func main() {
+	// A broken reply pipe must not bypass the deferred proxy restore.
+	signal.Ignore(syscall.SIGPIPE)
 	var s service
-	monitor := netmon.New(func(state netmon.State) { s.network.Store(state) }, func() { s.generation.Add(1) })
-	defer monitor.Close()
 	defer s.closeCA()
 	defer func() {
 		if s.pac != "" {
@@ -162,15 +168,32 @@ func main() {
 		}
 	}()
 	in, out := json.NewDecoder(os.Stdin), json.NewEncoder(os.Stdout)
-	for {
-		var req struct {
-			Method string
-			Value  json.RawMessage
+	// Keep reading during a password prompt. Only the proxy owner needs to
+	// finish its work after the core disappears.
+	requests := make(chan request)
+	var busy atomic.Bool
+	go func() {
+		defer close(requests)
+		for {
+			var req request
+			if in.Decode(&req) != nil {
+				if busy.Load() {
+					abort()
+				}
+				return
+			}
+			busy.Store(req.Method != "apply" && req.Method != "restore" && req.Method != "preflight")
+			requests <- req
 		}
-		if in.Decode(&req) != nil {
-			return
+	}()
+	var monitor *netmon.Monitor
+	for req := range requests {
+		if req.Method == "network" && monitor == nil {
+			monitor = netmon.New(func(state netmon.State) { s.network.Store(state) }, func() { s.generation.Add(1) })
+			defer monitor.Close()
 		}
 		result, err := s.call(req.Method, req.Value)
+		busy.Store(false)
 		reply := map[string]any{"result": result}
 		if err != nil {
 			reply = map[string]any{"error": err.Error()}

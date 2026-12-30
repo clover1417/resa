@@ -4,7 +4,12 @@ cd "$XDG_RUNTIME_DIR"
 tool=${0##*/}
 printf '%s %s\n' "$tool" "$*" >> desktop.calls
 case "$tool" in
-    kwriteconfig*) printf %s "$7" > "kde.$6" ;;
+    kwriteconfig*)
+        printf %s "$7" > "kde.$6"
+        if [[ $6 == ProxyType && -f hold-proxy ]]; then
+            touch proxy-waiting
+            while [[ -f hold-proxy ]]; do sleep .02; done
+        fi ;;
     kreadconfig*) if test -f "kde.$6"; then cat "kde.$6"; fi ;;
     gsettings)
         if [[ -f fail-gnome-mode && $1 == set && $3 == mode ]]; then

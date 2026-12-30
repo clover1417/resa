@@ -42,6 +42,8 @@ pub struct State {
     base: V,
     over: V,
     active_proxy: V,
+    #[cfg(not(target_os = "linux"))]
+    authority: Option<Arc<platform::Authority>>,
     first: bool,
     status: V,
     history: Activity,
@@ -82,6 +84,7 @@ fn passthrough_key(process: &V, host: &str) -> (String, String) {
 
 pub struct App {
     inner: Mutex<State>,
+    settings: tokio::sync::Mutex<()>,
     pub tx: broadcast::Sender<&'static str>,
     pub quit: CancellationToken,
 }
@@ -254,6 +257,7 @@ impl App {
         let mut status = idle();
         status["warning"] = json!(warning);
         Ok(Arc::new(Self {
+            settings: tokio::sync::Mutex::new(()),
             tx: broadcast::channel(512).0,
             quit: CancellationToken::new(),
             inner: Mutex::new(State {
@@ -262,6 +266,8 @@ impl App {
                 conf,
                 over,
                 active_proxy: V::Null,
+                #[cfg(not(target_os = "linux"))]
+                authority: None,
                 client,
                 status,
                 engine: None,
@@ -314,17 +320,23 @@ impl App {
     }
 
     fn start(self: &Arc<Self>) -> Result<()> {
-        let mut s = self.state();
-        if s.status["state"] != "off" {
+        if self.state().status["state"] == "starting" {
             return Ok(());
         }
+        let _settings = self.settings.blocking_lock();
+        if self.state().status["state"] != "off" || self.quit.is_cancelled() {
+            return Ok(());
+        }
+        let mut s = self.state();
         let settings = cfg::read_conf()?;
         if settings != s.over {
             let base = s.base.clone();
             self.update(&mut s, base, settings)?;
         }
         cfg::check_ports(&s.conf["proxy"])?;
+        drop(s);
         let desktops = platform::preflight()?;
+        let mut s = self.state();
         s.status = idle();
         s.status["state"] = json!("starting");
         s.history = Activity::default();
@@ -365,8 +377,11 @@ impl App {
             .filter(|t| t.elapsed() < Duration::from_secs(300))
             .and_then(|_| s.engine.clone());
         let app = self.clone();
+        let initial = s.status["state"] == "starting";
+        if initial {
+            s.status["waitingForSystem"] = json!(false);
+        }
         s.job = Some(tokio::spawn(async move {
-            let initial = desktops.is_some();
             let result = async {
                 let ready = match paused {
                     Some(engine) => Ready {
@@ -377,12 +392,11 @@ impl App {
                     },
                     None => Ready::load(conf.clone(), mode, initial).await?,
                 };
-                match desktops {
-                    Some(desktops) => app.go_live(epoch, &conf, desktops, ready).await,
-                    None => {
-                        app.swap_engine(epoch, ready);
-                        Ok(())
-                    }
+                if initial {
+                    app.go_live(epoch, &conf, desktops, ready).await
+                } else {
+                    app.swap_engine(epoch, ready);
+                    Ok(())
                 }
             }
             .await;
@@ -403,9 +417,21 @@ impl App {
         self: &Arc<Self>,
         epoch: u64,
         conf: &V,
-        desktops: V,
+        desktops: Option<V>,
         ready: Ready,
     ) -> Result<()> {
+        // Only one build can own the settings, including while it rolls back.
+        let _settings = self.settings.lock().await;
+        {
+            let Some(mut s) = self.state_at(epoch) else {
+                return Ok(());
+            };
+            s.status["waitingForSystem"] = json!(true);
+        }
+        let desktops = match desktops {
+            Some(desktops) => desktops,
+            None => tokio::task::block_in_place(platform::preflight)?,
+        };
         let proxy = listen(&conf["proxy"]["port"]).await?;
         let pac = listen(&conf["proxy"]["pacPort"]).await?;
         let port = proxy.local_addr()?.port();
@@ -416,8 +442,7 @@ impl App {
         );
         let installed = conf["certmanager"]["caInstalled"] == true;
         let storage = conf["certmanager"]["keyStorage"].clone();
-        let ca =
-            tokio::task::spawn_blocking(move || platform::authority(installed, &storage)).await??;
+        let ca = tokio::task::block_in_place(|| platform::authority(installed, &storage))?;
         let Some(mut s) = self.state_at(epoch) else {
             return Ok(());
         };
@@ -427,7 +452,12 @@ impl App {
             s.conf["certmanager"]["caInstalled"] = json!(true);
             self.notify("config")
         }
-        platform::apply(&desktops, &pac_url)?;
+        drop(s);
+        tokio::task::block_in_place(|| platform::apply(&desktops, &pac_url))?;
+        let Some(mut s) = self.state_at(epoch) else {
+            // A settings edit superseded this build while the system was asking for permission.
+            return tokio::task::block_in_place(platform::restore);
+        };
         s.active_proxy = conf["proxy"].clone();
         let desktop_warning = if desktops.as_array().is_some_and(Vec::is_empty) {
             format!(
@@ -448,6 +478,10 @@ impl App {
             "error": "",
         });
         ca.write_warnings(&mut s.status);
+        #[cfg(not(target_os = "linux"))]
+        {
+            s.authority = Some(ca.clone());
+        }
         self.watch_browsers(ca.clone(), s.session.clone());
         proxy::serve(self.clone(), proxy, pac, ca, s.session.clone());
         if ready.stale {
@@ -512,6 +546,29 @@ impl App {
     }
 
     pub fn stop(self: &Arc<Self>) -> Result<()> {
+        tokio::task::block_in_place(|| {
+            let _settings = self.settings.blocking_lock();
+            let restore = if self.state().status["state"] == "on" {
+                platform::restore()
+            } else {
+                Ok(())
+            };
+            // If authorization was canceled, the Mac may still be using these ports.
+            if restore.is_ok() || !cfg!(target_os = "macos") {
+                #[cfg(not(target_os = "linux"))]
+                {
+                    let ca = self.state().authority.take();
+                    if let Some(ca) = ca {
+                        ca.close();
+                    }
+                }
+                self.pause();
+            }
+            restore
+        })
+    }
+
+    fn pause(self: &Arc<Self>) {
         let mut s = self.state();
         s.epoch += 1;
         if let Some(job) = s.job.take() {
@@ -521,11 +578,6 @@ impl App {
             job.abort()
         }
         s.session.cancel();
-        let restore = if s.status["state"] == "on" {
-            platform::restore()
-        } else {
-            Ok(())
-        };
         if !s.exceptions.is_empty()
             || s.status["refreshing"] == true
             || s.status["listWarning"]
@@ -555,7 +607,6 @@ impl App {
             }
         });
         self.notify("status");
-        restore
     }
 
     fn update(self: &Arc<Self>, s: &mut State, base: V, over: V) -> Result<()> {
@@ -585,10 +636,8 @@ impl App {
         s.over = over;
         if rebuild || (changed && s.status["state"] == "starting") {
             s.paused = None;
-            if s.status["state"] == "on" {
+            if live || s.status["state"] == "starting" {
                 self.build(s, None, lists::Mode::Cached)
-            } else if s.status["state"] == "starting" {
-                self.build(s, Some(platform::preflight()?), lists::Mode::Cached)
             } else {
                 s.engine = None
             }
@@ -652,10 +701,39 @@ impl App {
         }
     }
 
+    fn change_ca(self: &Arc<Self>, storage: Option<&V>) -> Result<()> {
+        let _settings = self.settings.blocking_lock();
+        let manager = {
+            let s = self.state();
+            ensure!(s.status["state"] == "off", "stop protection first");
+            s.conf["certmanager"].clone()
+        };
+        if let Some(value) = storage {
+            if value == &manager["keyStorage"] {
+                return Ok(());
+            }
+            platform::storage(value, &manager)?;
+        } else {
+            let legacy = cfg::dir().join("legacy-ca");
+            platform::uninstall(legacy.exists(), &manager)?;
+            if legacy.exists() {
+                fs::remove_file(legacy)?
+            }
+        }
+        let mut s = self.state();
+        let mut base = s.base.clone();
+        let over = s.over.clone();
+        if let Some(value) = storage {
+            base["certmanager"]["keyStorage"] = value.clone();
+        }
+        base["certmanager"]["caInstalled"] = json!(false);
+        self.update(&mut s, base, over)
+    }
+
     pub fn call(self: &Arc<Self>, name: &str, p: &V) -> Result<V> {
         match name {
             "StartProxy" => {
-                self.start()?;
+                tokio::task::block_in_place(|| self.start())?;
                 return Ok(V::Null);
             }
             "StopProxy" | "Quit" => {
@@ -664,6 +742,18 @@ impl App {
             }
             "Reload" => {
                 self.reload()?;
+                return Ok(V::Null);
+            }
+            "SetAutostart" => {
+                let on = p["value"].as_bool().context("expected boolean")?;
+                tokio::task::block_in_place(|| system::autostart(on))?;
+                self.notify("config");
+                self.notify("status");
+                return Ok(V::Null);
+            }
+            "SetCAKeyStorage" | "UninstallCA" => {
+                let storage = (name == "SetCAKeyStorage").then_some(&p["value"]);
+                tokio::task::block_in_place(|| self.change_ca(storage))?;
                 return Ok(V::Null);
             }
             "OpenLogsDirectory" => {
@@ -691,7 +781,14 @@ impl App {
                 ));
             }
             "GetConfig" => {
-                let mut view = cfg::view(conf, s.first, &p["languages"]);
+                if p["filterOnly"] == true {
+                    let filter = &conf["filter"];
+                    return Ok(json!({"lists":filter["filterLists"], "rules":filter["rules"]}));
+                }
+                let (conf, first) = (conf.clone(), s.first);
+                drop(s);
+                let mut view =
+                    tokio::task::block_in_place(|| cfg::view(&conf, first, &p["languages"]));
                 view["managed"] = json!(over.as_object().unwrap().keys().collect::<Vec<_>>());
                 return Ok(view);
             }
@@ -722,7 +819,6 @@ impl App {
                 };
                 base[key] = v.clone()
             }
-            "SetAutostart" => system::autostart(v.as_bool().context("expected boolean")?)?,
             "SetRouting" => {
                 for (key, field) in [("routing", "mode"), ("apps", "appPaths")] {
                     if v[field] == conf["proxy"]["routing"][field] {
@@ -731,24 +827,6 @@ impl App {
                     unmanaged(&over, key)?;
                     cfg::edit(&mut base, key, &v[field])?;
                 }
-            }
-            "SetCAKeyStorage" => {
-                ensure!(off, "stop protection first");
-                if v == &conf["certmanager"]["keyStorage"] {
-                    return Ok(V::Null);
-                }
-                platform::storage(v, &conf["certmanager"])?;
-                base["certmanager"]["keyStorage"] = v.clone();
-                base["certmanager"]["caInstalled"] = json!(false);
-            }
-            "UninstallCA" => {
-                ensure!(off, "stop protection first");
-                let legacy = cfg::dir().join("legacy-ca");
-                platform::uninstall(legacy.exists(), &conf["certmanager"])?;
-                if legacy.exists() {
-                    fs::remove_file(legacy)?
-                }
-                base["certmanager"]["caInstalled"] = json!(false)
             }
             "SetRules"
             | "SetDNSServer"
@@ -796,6 +874,10 @@ impl App {
         Ok(V::Null)
     }
 }
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "native_test.rs"]
+mod native_test;
 
 #[cfg(test)]
 mod tests {
@@ -875,6 +957,8 @@ mod tests {
             base: V::Null,
             over: V::Null,
             active_proxy: V::Null,
+            #[cfg(not(target_os = "linux"))]
+            authority: None,
             first: false,
             status: idle(),
             history: Activity::default(),

@@ -95,7 +95,7 @@ brew tap clover1417/sweethome https://github.com/clover1417/sweethome && brew in
 resa gui
 ```
 
-macOS asks for your password when resa changes the proxy settings or installs its certificate.
+macOS asks for your password the first time, because resa has to install its certificate. After that you can turn it on and off as often as you like without typing it again, unless your account isn't an admin.
 
 ## Check that it works
 
