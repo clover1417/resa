@@ -94,6 +94,8 @@ install_packages "${core[@]}"
 start_cli /usr/bin
 if [[ $1 != cli ]]; then
     install_packages "${desktop[@]}"
+    # Qt can't open a window on Wayland without this, and openSUSE has it in a separate package.
+    [[ -n $(find /usr/lib* -path '*/wayland-shell-integration/libxdg-shell.so') ]]
     start_desktop /usr/bin
     uninstall resa-desktop
 fi

@@ -73,7 +73,7 @@ build\windows\app\resa-desktop.exe
 
 ## Build it on macOS
 
-You need go 1.27.3+, stable rust, cmake 3.24+, ninja, python 3 and qt 6.8+ with qt image formats. Put qt's `bin` folder on your `PATH`.
+You need go 1.27.3+, stable rust, cmake 3.24+, ninja, python 3 and qt 6.8+ with qt image formats. Put qt's `bin` folder on your `PATH`. With xcode 26 it has to be qt 6.9.2 or newer, because apple threw out the AGL framework and older versions still ask for it.
 
 ```sh
 git clone https://github.com/clover1417/resa.git

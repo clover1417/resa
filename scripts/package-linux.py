@@ -82,6 +82,7 @@ def rpm(root, name, summary, desktop, glibc):
         f'resa = {version}-1', 'libQt6Widgets.so.6()(64bit)', 'libQt6Core.so.6(Qt_6.8)(64bit)', 'libQt6QuickControls2.so.6()(64bit)',
         'libQt6Svg.so.6()(64bit)', 'libQt6DBus.so.6()(64bit)', '(qt6-qtdeclarative or qt6-declarative-imports)',
         '(qt6-qtimageformats or qt6-imageformats)',
+        '(qt6-qtwayland or qt6-wayland)',
     ] if desktop else [
         'libgcc_s.so.1()(64bit)', 'ca-certificates', '/usr/bin/pkexec',
         '/usr/bin/certutil', '/usr/bin/gsettings', 'gsettings-desktop-schemas', 'dconf',
