@@ -32,7 +32,9 @@ def validate(tag, changelog):
     ]
     if len(entries) != 1 or not entries[0].strip():
         raise ValueError(f"Expected one non-empty CHANGELOG.md section for {tag}")
-    return entries[0].strip("\r\n") + "\n"
+    # A release page doesn't know where the repository's own files are.
+    link = rf"](https://github.com/clover1417/resa/blob/{tag}/"
+    return re.sub(r"\]\((?!https?:|#)", link, entries[0].strip("\r\n")) + "\n"
 
 
 def sbom():

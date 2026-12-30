@@ -32,11 +32,11 @@ jobs:
         with:
           pattern: deliver-*
           merge-multiple: true
-          path: assets
+          path: downloads
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - run: python3 scripts/release.py "$GITHUB_REF_NAME" --assets assets --notes-file notes.txt
+      - run: python3 scripts/release.py "$GITHUB_REF_NAME" --assets downloads --notes-file notes.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-notes
@@ -46,7 +46,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verified-assets
-          path: assets/*
+          path: downloads/*
           if-no-files-found: error
 
   draft:
