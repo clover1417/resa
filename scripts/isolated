@@ -11,8 +11,27 @@ export DBUS_SESSION_BUS_ADDRESS="unix:path=$HOME/no-bus" DBUS_SYSTEM_BUS_ADDRESS
 export XDG_CURRENT_DESKTOP=KDE GSETTINGS_BACKEND=memory QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_SCALE_FACTOR=1
 unset DISPLAY WAYLAND_DISPLAY SESSION_MANAGER RESA_EXEC_PATH QT_STYLE_OVERRIDE QT_QPA_PLATFORMTHEME QT_QUICK_CONTROLS_STYLE
 mkdir -m 700 "$XDG_RUNTIME_DIR" "$HOME/bin"
+export SSL_CERT_DIR="$XDG_RUNTIME_DIR/anchors"
+unset SSL_CERT_FILE
+mkdir "$SSL_CERT_DIR"
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=Fixture \
+    -keyout /dev/null -out "$SSL_CERT_DIR/fixture.pem" 2>/dev/null
 for name in pkexec certutil sudo trust update-ca-trust update-ca-certificates kwriteconfig6 kreadconfig6 kwriteconfig5 kreadconfig5 gsettings xdg-open; do
     ln -s "$(realpath "$(dirname "$0")/desktop-stub")" "$HOME/bin/$name"
 done
 export PATH="$HOME/bin:$PATH"
+for store in /etc/pki/ca-trust/source/anchors /usr/local/share/ca-certificates /etc/ca-certificates/trust-source/anchors /usr/share/pki/trust/anchors; do
+    if [[ -d "$store" ]]; then
+        if compgen -G "$store/*-rootCA.*" >/dev/null; then
+            # Isolate the real anchor from the core's certificate ownership checks.
+            unshare --map-root-user --mount bash -ec '
+                mount --bind "$SSL_CERT_DIR" "$1"
+                shift
+                exec "$@"
+            ' bash "$store" "$@"
+            exit
+        fi
+        break
+    fi
+done
 "$@"

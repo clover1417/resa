@@ -160,7 +160,14 @@ ColumnLayout {
     Notice {
         visible: !!win.stateInfo.warning
         tone: "warn"
-        text: win.stateInfo.warning || ""
+        text: {
+            const message = win.stateInfo.warning || "";
+            if (win.stateInfo.unknownWarning)
+                return message.replace(win.stateInfo.unknownWarning, win.t("qt.unknownTrust").arg(win.stateInfo.unknownBrowsers));
+            if (win.stateInfo.systemTrustWarning)
+                return message.replace(win.stateInfo.httpsWarning, win.t("qt.systemTrust"));
+            return message;
+        }
         actions: [
             {
                 text: win.t("qt.guide"),

@@ -32,12 +32,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
 import (
+	"bytes"
 	"crypto/x509"
 	"encoding/pem"
 	"errors"
 	"fmt"
 	"log"
-	"math/big"
 	"os"
 	"syscall"
 	"unsafe"
@@ -93,7 +93,7 @@ func (cs *DiskCertStore) uninstallCATrust() error {
 		return fmt.Errorf("open root store: %v", err)
 	}
 	defer store.close()
-	deletedAny, err := store.deleteCertsWithSerial(cs.cert.SerialNumber)
+	deletedAny, err := store.deleteCertificate(cs.cert.Raw)
 	if err == nil && !deletedAny {
 		// this is a non-critical error, so just log it
 		log.Printf("No certs with serial %v found in root store", cs.cert.SerialNumber)
@@ -142,7 +142,7 @@ func (w windowsRootStore) addCert(cert []byte) error {
 	return fmt.Errorf("add cert to root store: %v", err)
 }
 
-func (w windowsRootStore) deleteCertsWithSerial(serial *big.Int) (bool, error) {
+func (w windowsRootStore) deleteCertificate(der []byte) (bool, error) {
 	// Go over each, deleting the ones we find
 	var cert *syscall.CertContext
 	deletedAny := false
@@ -159,7 +159,7 @@ func (w windowsRootStore) deleteCertsWithSerial(serial *big.Int) (bool, error) {
 		certBytes := unsafe.Slice(cert.EncodedCert, cert.Length)
 		parsedCert, err := x509.ParseCertificate(certBytes)
 		// We'll just ignore parse failures for now
-		if err == nil && parsedCert.SerialNumber != nil && parsedCert.SerialNumber.Cmp(serial) == 0 {
+		if err == nil && bytes.Equal(parsedCert.Raw, der) {
 			// Duplicate the context so it doesn't stop the enum when we delete it
 			dupCertPtr, _, err := procCertDuplicateCertificateContext.Call(uintptr(unsafe.Pointer(cert)))
 			if dupCertPtr == 0 {

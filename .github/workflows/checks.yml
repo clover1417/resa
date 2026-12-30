@@ -1,0 +1,267 @@
+name: Check Resa
+on:
+  pull_request:
+  push:
+    branches: [qt-ui]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUILD_DIR: build
+  CARGO_BUILD_JOBS: 2
+  CMAKE_BUILD_PARALLEL_LEVEL: 2
+  GOMAXPROCS: 2
+  RUST_TEST_THREADS: 2
+
+jobs:
+  sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Go format, vet and tests
+        run: |
+          test -z "$(gofmt -l cmd internal)"
+          go vet ./...
+          scripts/isolated go test -timeout 3m -p 2 ./...
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: TypeScript
+        run: scripts/check-js
+      - name: Path scanner regression
+        run: python3 tests/check-paths.py
+
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu: [x86_64, aarch64]
+    runs-on: ${{ matrix.cpu == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build, test, package
+        run: scripts/ci-linux
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deliver-linux-${{ matrix.cpu }}
+          path: build/packages/*
+          if-no-files-found: error
+          retention-days: 5
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.cpu == 'x86_64'
+        with:
+          name: desktop-demo
+          path: build/demo/*.gif
+          if-no-files-found: error
+          retention-days: 5
+
+  install:
+    needs: linux
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu: [x86_64, aarch64]
+        system: [debian12, debian13, ubuntu24, ubuntu, fedora, opensuse, arch, portable]
+    runs-on: ${{ matrix.cpu == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: deliver-linux-${{ matrix.cpu }}
+          path: packages
+      - name: Get the previous packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/previous.py "${{ matrix.cpu }}" "${{ matrix.system }}"
+      - name: Test the installer
+        env:
+          SYSTEM: ${{ matrix.system }}
+          CPU: ${{ matrix.cpu }}
+        run: |
+          case "$SYSTEM" in
+            debian12) image=debian:12; kind=cli ;;
+            debian13) image=debian:13; kind=deb ;;
+            ubuntu24) image=ubuntu:24.04; kind=deb ;;
+            ubuntu) image=ubuntu:26.04; kind=deb ;;
+            fedora) image=fedora:latest; kind=fedora ;;
+            opensuse) image=opensuse/tumbleweed; kind=suse ;;
+            arch)
+              image=archlinux:latest
+              if [[ $CPU == aarch64 ]]; then image=menci/archlinuxarm:latest; fi
+              kind=arch ;;
+            portable) image=debian:13-slim; kind=portable ;;
+          esac
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("core/Cargo.toml", "rb"))["package"]["version"])')
+          docker run --rm -v "$PWD/previous:/previous:ro" -v "$PWD/packages:/packages:ro" -v "$PWD/tests:/tests:ro" \
+            -e VERSION="$version" "$image" bash /tests/packages.sh "$kind"
+
+  desktop:
+    needs: linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: deliver-linux-x86_64
+          path: packages
+      - name: Install Resa and Xfce in the hosted VM
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ./packages/*.deb xfce4 xfce4-session \
+            xfdesktop4 xfwm4 dbus-x11 xvfb xauth wmctrl xdotool scrot jq
+      - name: Test in Xfce
+        run: |
+          export HOME="$RUNNER_TEMP/desktop"
+          # dconf starts with the session, so it has to see the same folder as the test.
+          export XDG_CONFIG_HOME="$HOME/.config"
+          mkdir -m700 "$HOME"
+          xvfb-run -a -s '-screen 0 1440x900x24' dbus-run-session -- tests/desktop-vm.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: xfce
+          path: pictures/*.png
+          retention-days: 5
+
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-2025, id: windows-x64, host: windows, kit: msvc2022_64, vc: amd64}
+          - {os: windows-11-arm, id: windows-arm64, host: windows_arm64, kit: msvc2022_arm64, vc: arm64}
+          - {os: macos-15, id: macos-aarch64}
+          - {os: macos-15-intel, id: macos-x86_64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 70
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/build/native
+      MACOSX_DEPLOYMENT_TARGET: '13.0'
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Select native build tools
+        shell: bash
+        run: |
+          case "${{ matrix.id }}" in
+            windows-arm64) target=aarch64-pc-windows-msvc; cpu=arm64 ;;
+            windows-x64) target=x86_64-pc-windows-msvc; cpu=amd64 ;;
+            macos-aarch64) target=aarch64-apple-darwin; cpu=arm64 ;;
+            macos-x86_64) target=x86_64-apple-darwin; cpu=amd64 ;;
+          esac
+          rustup toolchain install "stable-$target" --profile minimal
+          echo "RUSTUP_TOOLCHAIN=stable-$target" >> "$GITHUB_ENV"
+          echo "GOARCH=$cpu" >> "$GITHUB_ENV"
+          if [[ "$target" == *apple* ]]; then echo "CGO_ENABLED=1" >> "$GITHUB_ENV"; fi
+      - name: Core, terminal and platform tests
+        shell: bash
+        run: |
+          cargo test --locked --release --manifest-path core/Cargo.toml
+          cargo test --locked --manifest-path matcher/Cargo.toml
+          go test -p 2 -timeout 3m ./internal/certgen ./internal/certstore ./internal/hwkey ./internal/netmon ./internal/process ./internal/sysproxy
+      - name: Compare Go and Rust on EasyList and EasyPrivacy
+        run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} tests/compare.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: decisions-${{ matrix.id }}
+          path: build/differences.tsv
+      - name: Build the Windows programs, portable zip and installer
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          python -m pip install aqtinstall==3.3.0 || exit /b 1
+          python -m aqt install-qt ${{ matrix.host }} desktop 6.8.3 win64_${{ matrix.kit }} -O C:\Qt -m qtimageformats || exit /b 1
+          set "PATH=C:\Qt\6.8.3\${{ matrix.kit }}\bin;%PATH%"
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath`) do set "VS=%%i"
+          call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" ${{ matrix.vc }} || exit /b 1
+          call scripts\build-windows.cmd || exit /b 1
+          python scripts\native.py windows "%BUILD_DIR%\windows\app"
+      - name: Install and test
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./tests/windows.ps1
+      - name: Build and ad hoc sign the Mac app
+        if: runner.os == 'macOS'
+        run: |
+          iconutil -c iconset assets/resa/app.icns -o "$RUNNER_TEMP/app.iconset"
+          test "$(ls "$RUNNER_TEMP/app.iconset" | wc -l)" -eq 10
+          python3 -m venv "$RUNNER_TEMP/qt-installer"
+          source "$RUNNER_TEMP/qt-installer/bin/activate"
+          python -m pip install aqtinstall==3.3.0
+          python -m aqt install-qt mac desktop 6.8.3 clang_64 -O "$RUNNER_TEMP/Qt" -m qtimageformats
+          export PATH="$RUNNER_TEMP/Qt/6.8.3/macos/bin:$PATH"
+          python scripts/native.py macos
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deliver-${{ matrix.id }}
+          path: build/packages/*
+          compression-level: 0
+          if-no-files-found: error
+
+  formula:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: deliver-macos-*
+          merge-multiple: true
+          path: build/packages
+      - run: python3 scripts/native.py formula
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deliver-formula
+          path: build/packages/resa.rb
+          if-no-files-found: error
+
+  homebrew:
+    needs: formula
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - *checkout
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: deliver-{macos-*,formula}
+          merge-multiple: true
+          path: packages
+      - name: Install and test
+        run: bash tests/homebrew.sh

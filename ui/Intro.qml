@@ -59,6 +59,10 @@ ColumnLayout {
             text: win.t("intro.filterLists.description").replace(/<[^>]*>/g, "")
         }
         Note {
+            visible: setup.step === 1 && win.managed("lists")
+            text: win.managedHint(["lists"])
+        }
+        Note {
             visible: setup.step === 1 && (win.cfg.regional || []).length > 0
             text: win.t("intro.filterLists.recommendation")
         }
@@ -73,6 +77,7 @@ ColumnLayout {
                     }
                     Toggle {
                         Accessible.name: modelData.name
+                        enabled: !win.managed("lists")
                         checked: modelData.enabled
                         onClicked: core.call("ToggleFilterList", {
                             url: modelData.url,

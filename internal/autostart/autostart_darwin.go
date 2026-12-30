@@ -29,11 +29,12 @@ const (
 			<string>{{.ReverseDNSAppName}}</string>
 		</array>
 		<key>Program</key>
-		<string>{{.Program}}</string>
+		<string>{{.Program | html}}</string>
 		<key>ProgramArguments</key>
 		<array>
-			<string>{{.Program}}</string>
+			<string>{{.Program | html}}</string>
 			<string>--start</string>
+			<string>--hidden</string>
 		</array>
 		<key>RunAtLoad</key>
 		<true/>

@@ -14,7 +14,7 @@ func findPIDByIP(srcPort, dstPort uint16, srcIP, dstIP net.IP) (PID, error) {
 		return 0, ErrNotFound
 	}
 
-	pid, err := findPidByPort(srcPort)
+	pid, err := findPidByPort(srcPort, dstPort)
 	if err != nil {
 		return 0, err
 	}
@@ -22,7 +22,7 @@ func findPIDByIP(srcPort, dstPort uint16, srcIP, dstIP net.IP) (PID, error) {
 	return PID(pid), nil
 }
 
-func findPidByPort(port uint16) (uint32, error) {
+func findPidByPort(port, peer uint16) (uint32, error) {
 	tcpTable, err := getTCPTable()
 	if err != nil {
 		return 0, fmt.Errorf("get tcp table: %v", err)
@@ -30,9 +30,10 @@ func findPidByPort(port uint16) (uint32, error) {
 
 	// Pre-convert to network byte order.
 	netPort := port<<8 | port>>8
+	netPeer := peer<<8 | peer>>8
 
 	for _, r := range tcpTable {
-		if uint16(r.dwLocalPort) == netPort { // #nosec G115 -- port numbers always fit in uint16
+		if r.dwLocalPort == uint32(netPort) && r.dwRemotePort == uint32(netPeer) && r.dwOwningPid != 0 {
 			return r.dwOwningPid, nil
 		}
 	}

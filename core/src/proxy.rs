@@ -1,5 +1,6 @@
 mod exchange;
 mod local;
+#[cfg(target_os = "linux")]
 mod owner;
 mod rewrite;
 mod tunnel;
@@ -17,9 +18,8 @@ use hyper_util::rt::TokioIo;
 use std::{
     collections::HashMap,
     convert::Infallible,
-    fs,
     future::Future,
-    io::{self, Read},
+    io,
     net::SocketAddr,
     sync::{Arc, Mutex},
     time::{Duration, Instant},
@@ -54,7 +54,10 @@ fn header<'a>(h: &'a HeaderMap, k: &str) -> &'a str {
 
 fn random_hex() -> io::Result<String> {
     let mut bytes = [0; 16];
-    fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+    tokio_rustls::rustls::crypto::aws_lc_rs::default_provider()
+        .secure_random
+        .fill(&mut bytes)
+        .map_err(|_| io::Error::other("randomness unavailable"))?;
     Ok(format!("{:032x}", u128::from_le_bytes(bytes)))
 }
 
@@ -74,7 +77,12 @@ struct Certificates(Mutex<HashMap<String, (Instant, Arc<ServerConfig>)>>);
 impl Certificates {
     fn get(&self, host: &str, ca: &platform::Authority) -> Result<Arc<ServerConfig>> {
         if let Some((made, conf)) = self.0.lock().unwrap().get(host)
-            && made.elapsed() < Duration::from_secs(86400)
+            && made.elapsed()
+                < Duration::from_secs(if cfg!(target_os = "linux") {
+                    86400
+                } else {
+                    300
+                })
         {
             return Ok(conf.clone());
         }
@@ -117,7 +125,10 @@ pub fn serve(
     accept(proxy, stop, move |stream, client| {
         let s = session.clone();
         async move {
-            let process = owner::of(client).await;
+            #[cfg(target_os = "linux")]
+            let process = owner::of(client, s.port).await;
+            #[cfg(not(target_os = "linux"))]
+            let process = platform::owner(client.port(), s.port).await;
             let _ = http(stream, move |req| {
                 tunnel::handle(s.clone(), req, process.clone())
             })

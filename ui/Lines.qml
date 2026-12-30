@@ -5,6 +5,7 @@ import QtQuick.Layouts
 ScrollView {
     id: box
     required property var lines
+    readonly property string savedText: (lines || []).join("\n")
     required property string command
     required property string label
     Layout.fillWidth: true
@@ -24,12 +25,12 @@ ScrollView {
             color: win.bg
             border.color: input.activeFocus ? win.accent : win.borderColor
         }
-        text: (box.lines || []).join("\n")
+        text: box.savedText
         property bool dirty: false
         onTextChanged: if (activeFocus)
-            dirty = true
+            dirty = text !== box.savedText
         function save() {
-            if (!dirty)
+            if (!dirty || !enabled)
                 return;
             dirty = false;
             win.set(box.command, text.split("\n").map(s => s.trim()).filter(Boolean));

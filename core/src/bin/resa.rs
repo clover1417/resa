@@ -7,12 +7,16 @@ use crossterm::{
     execute,
     terminal::{self, EnterAlternateScreen, LeaveAlternateScreen},
 };
-use resa_core::config as cfg;
+use resa_core::{config as cfg, system};
+#[cfg(unix)]
+use std::os::unix::{net::UnixStream as Connection, process::CommandExt};
+#[cfg(windows)]
+type Connection = fs::File;
 use serde_json::{Value as V, json};
+use sha2::{Digest, Sha256};
 use std::{
     env, fs,
-    io::{self, BufRead, BufReader, IsTerminal, Write},
-    os::unix::{fs::OpenOptionsExt, net::UnixStream, process::CommandExt},
+    io::{self, BufRead, BufReader, IsTerminal, Read, Write},
     process::{Command, Stdio},
     thread,
     time::{Duration, Instant},
@@ -22,8 +26,11 @@ use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 const HELP: &str = "resa   Resa eats stinky ads
 
   resa                    Live terminal view
+  resa tui                Open the live view explicitly
   resa gui                Open the Qt desktop
-  resa on | off           Start or pause protection
+  resa on | off [--json]  Start or pause protection
+  resa run APP [ARGS...]  Launch an app through the active proxy
+  resa autostart [on|off] Check or change startup at login
   resa status [--json]    Show proxy, DNS and request counts
   resa log [--json]       Print recent decisions
   resa rules              Print effective personal rules
@@ -34,21 +41,41 @@ const HELP: &str = "resa   Resa eats stinky ads
   resa config check       Validate without starting the proxy
   resa reload             Apply the file now
   resa quit               Shut down the standalone service
+  resa cleanup            Restore proxy settings and remove login and certificate trust
 
-  Space switches protection. Tab shows rules. Q leaves the view.";
+  Space toggles protection. Tab switches views. B filters blocks.
+  Enter shows details. Left/Right page through rules. Home jumps to
+  the newest request. E edits settings. R reloads. Q leaves the view.";
 
-fn connect(start: bool) -> Result<UnixStream> {
+fn connect(start: bool) -> Result<Connection> {
     let socket = cfg::socket()?;
-    let open = || UnixStream::connect(&socket);
+    #[cfg(unix)]
+    let open = || Connection::connect(&socket);
+    #[cfg(windows)]
+    let open = || {
+        use std::os::windows::fs::OpenOptionsExt;
+        fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .security_qos_flags(0x00010000)
+            .open(&socket)
+    };
     let stream = match open() {
         Ok(s) => s,
         Err(e) if !start => return Err(e.into()),
         Err(_) => {
-            let mut child = Command::new(env::current_exe()?.with_file_name("resa-core"))
+            let mut daemon = Command::new(system::sibling("resa-core")?);
+            #[cfg(unix)]
+            daemon.process_group(0);
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                daemon.creation_flags(0x08000200);
+            }
+            let mut child = daemon
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
-                .process_group(0)
                 .spawn()?;
             let until = Instant::now() + Duration::from_secs(4);
             loop {
@@ -63,18 +90,37 @@ fn connect(start: bool) -> Result<UnixStream> {
             }
         }
     };
+    #[cfg(unix)]
     stream.set_read_timeout(Some(Duration::from_secs(6)))?;
     Ok(stream)
 }
 
-struct Rpc(BufReader<UnixStream>);
+struct Rpc(BufReader<Connection>);
+
+#[cfg(windows)]
+trait RunCommand {
+    fn exec(&mut self) -> io::Error;
+}
+#[cfg(windows)]
+impl RunCommand for Command {
+    fn exec(&mut self) -> io::Error {
+        match self.status() {
+            Ok(status) => std::process::exit(status.code().unwrap_or(1)),
+            Err(err) => err,
+        }
+    }
+}
 
 impl Rpc {
     fn get(&mut self, method: &str) -> Result<V> {
+        self.call(method, json!({}))
+    }
+
+    fn call(&mut self, method: &str, params: V) -> Result<V> {
         writeln!(
             self.0.get_mut(),
             "{}",
-            json!({"id":1,"jsonrpc":"2.0","method":method,"params":{}})
+            json!({"id":1,"jsonrpc":"2.0","method":method,"params":params})
         )?;
         let mut line = String::new();
         loop {
@@ -85,7 +131,7 @@ impl Rpc {
                 continue;
             }
             if let Some(message) = reply["error"]["message"].as_str() {
-                bail!("{}", clean(message, 200))
+                bail!("{}", plain(message))
             }
             return Ok(reply["result"].take());
         }
@@ -105,6 +151,10 @@ fn clean(s: &str, width: usize) -> String {
     out
 }
 
+fn plain(s: &str) -> String {
+    clean(s, usize::MAX)
+}
+
 fn string<'a>(v: &'a V, key: &str) -> &'a str {
     v[key].as_str().unwrap_or("")
 }
@@ -122,9 +172,20 @@ fn resource(row: &V) -> String {
         .unwrap_or_default()
 }
 
+fn resolver(v: &V) -> &str {
+    let dns = &v["dnsStatus"];
+    match string(dns, "mode") {
+        "failing" => "system",
+        "" if v["state"] == "on" => "system",
+        "active" if dns["server"].is_null() => "encrypted",
+        _ => string(dns, "server"),
+    }
+}
+
 fn status(v: &V) -> String {
     let port = if v["activePort"].as_u64().unwrap_or(0) > 0 {
-        format!(" · 127.0.0.1:{}", v["activePort"])
+        let dns = plain(resolver(v));
+        format!(" · 127.0.0.1:{} · DNS {dns}", v["activePort"])
     } else {
         String::new()
     };
@@ -137,13 +198,62 @@ fn status(v: &V) -> String {
     )
 }
 
+fn http_list(list: &V) -> Option<(String, String)> {
+    if list["enabled"] != true || list["trusted"] != true {
+        return None;
+    }
+    let address = string(list, "url");
+    let url = cfg::list_url(address).ok()?;
+    if url.scheme() != "http" {
+        return None;
+    }
+    let name = string(list, "name").trim();
+    let label = if name.is_empty() || name == address {
+        format!("{}{}", url.origin().ascii_serialization(), url.path())
+    } else {
+        plain(name)
+    };
+    Some((format!("{:x}", Sha256::digest(address)), label))
+}
+
+fn http_list_notices(lists: &V, dir: &std::path::Path, mut out: impl Write) -> Result<()> {
+    let mut affected = lists
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(http_list)
+        .peekable();
+    if affected.peek().is_none() {
+        return Ok(());
+    }
+    fs::create_dir_all(dir)?;
+    let mut receipts = system::private_file()
+        .read(true)
+        .append(true)
+        .create(true)
+        .open(dir.join("http-list-notices"))?;
+    receipts.lock()?;
+    let mut text = String::new();
+    receipts.read_to_string(&mut text)?;
+    let mut seen: std::collections::HashSet<_> = text.lines().map(str::to_owned).collect();
+    for (id, name) in affected {
+        if seen.insert(id.clone()) {
+            writeln!(
+                out,
+                "Resa disabled custom JavaScript and CSS for {name} because the list uses HTTP. Blocking rules still work."
+            )?;
+            writeln!(receipts, "{id}")?;
+        }
+    }
+    Ok(())
+}
+
 fn init() -> Result<()> {
     fs::create_dir_all(cfg::dir())?;
     if !cfg::file().exists() {
-        fs::OpenOptions::new()
+        system::private_file()
             .write(true)
             .create_new(true)
-            .mode(0o600)
             .open(cfg::file())?
             .write_all(cfg::EXAMPLE.as_bytes())?;
     }
@@ -152,9 +262,17 @@ fn init() -> Result<()> {
 
 fn edit() -> Result<()> {
     init()?;
-    let editor = env::var("VISUAL")
-        .or_else(|_| env::var("EDITOR"))
-        .unwrap_or_else(|_| "vi".into());
+    let editor = ["VISUAL", "EDITOR"]
+        .into_iter()
+        .filter_map(|name| env::var(name).ok())
+        .find(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| {
+            if cfg!(windows) {
+                "notepad.exe".into()
+            } else {
+                "vi".into()
+            }
+        });
     let mut words = editor.split_whitespace();
     let status = Command::new(words.next().context("empty editor")?)
         .args(words)
@@ -236,19 +354,36 @@ fn activity_row(row: &V, w: usize) -> String {
     format!("{color}{label:<10} {INK}{resource}  {DIM}{name}")
 }
 
-fn detail_line(row: &V, w: usize) -> String {
-    let rule = &row["rules"][0];
-    let list = string(rule, "filterName");
-    let (context, text) = if list.is_empty() {
-        ("Request", string(row, "url"))
-    } else {
-        (list, string(rule, "rawRule"))
+fn detail_pages(row: &V, w: usize) -> Vec<String> {
+    let mut pages = Vec::new();
+    let mut add = |label: &str, text: &str| {
+        let mut line = String::from("   ");
+        let mut used = 0;
+        for (color, part) in [(AMBER, label), (INK, "   "), (INK, text)] {
+            line.push_str(color);
+            for ch in part.chars().filter(|ch| !ch.is_control()) {
+                let width = ch.width().unwrap_or_default();
+                if used + width > w - 6 {
+                    pages.push(line);
+                    line = format!("   {color}");
+                    used = 0;
+                }
+                used += width;
+                line.push(ch);
+            }
+        }
+        pages.push(line);
     };
-    format!(
-        "   {AMBER}{}   {INK}{}",
-        clean(context, 20),
-        clean(text, w - 29)
-    )
+    if let Some(rule) = row.as_str() {
+        add("My rules", rule)
+    } else if let Some(rules) = row["rules"].as_array().filter(|r| !r.is_empty()) {
+        for rule in rules {
+            add(string(rule, "filterName"), string(rule, "rawRule"))
+        }
+    } else {
+        add("Request", string(row, "url"))
+    }
+    pages
 }
 
 #[derive(Default)]
@@ -257,6 +392,7 @@ struct View {
     rules: bool,
     blocked: bool,
     detail: bool,
+    page: usize,
     frame: usize,
     motion: bool,
     note: String,
@@ -272,8 +408,29 @@ impl View {
         self.status = rpc.get("Status")?;
         self.motion = motion_enabled();
         self.conf = rpc.get("GetConfig")?;
-        self.rows = rpc.get("GetActivity")?;
+        self.replace_activity(rpc.get("GetActivity")?);
         Ok(())
+    }
+
+    fn replace_activity(&mut self, rows: V) {
+        if self.rules || (self.index == 0 && !self.detail) {
+            self.rows = rows;
+            return;
+        }
+        let identity = |r: &V| (r["id"].as_u64(), r["time"].as_i64());
+        let selected = self.items().get(self.index).copied().map(identity);
+        self.rows = rows;
+        if let Some(i) = self
+            .items()
+            .into_iter()
+            .position(|r| Some(identity(r)) == selected)
+        {
+            self.index = i;
+        } else {
+            self.index = 0;
+            self.detail = false;
+            self.page = 0;
+        }
     }
 
     fn on(&self) -> bool {
@@ -294,6 +451,11 @@ impl View {
             .collect()
     }
 
+    fn visible_rows(&self, h: usize) -> usize {
+        let details = if self.detail { DETAIL_ROWS } else { 0 };
+        h.saturating_sub(LIST_ROW + FOOTER_ROWS + details).max(1)
+    }
+
     fn state_line(&self, w: usize) -> String {
         let color = if self.on() { MINT } else { AMBER };
         let state = string(&self.status, "state").to_ascii_uppercase();
@@ -302,7 +464,7 @@ impl View {
         } else {
             String::new()
         };
-        let dns = clean(string(&self.conf["dns"], "server"), 12);
+        let dns = clean(resolver(&self.status), 12);
         let left = format!("●  Protection {state}   {address}");
         let right = format!("DNS  {dns}");
         let gap = " ".repeat(w.saturating_sub(6 + left.width() + right.width()));
@@ -332,6 +494,8 @@ impl View {
     fn empty_message(&self) -> &'static str {
         if self.rules {
             "No personal rules. Press E to edit resa.conf."
+        } else if self.blocked {
+            "No blocked requests. Press B to show all."
         } else if self.on() {
             "Waiting for a request…"
         } else {
@@ -344,27 +508,49 @@ impl View {
             self.note.as_str(),
             string(&self.status, "error"),
             string(&self.status, "warning"),
+            string(&self.status["dnsStatus"], "error"),
         ]
         .into_iter()
         .find(|s| !s.is_empty());
         if let Some(text) = warning {
+            if self.note.is_empty() && text.width() > w - 4 {
+                let hint = "…  resa status";
+                return format!("  {AMBER}{}{INK}{hint}", clean(text, w - 4 - hint.width()));
+            }
             return format!("  {AMBER}{}", clean(text, w - 4));
         }
-        let home = env::var("HOME").unwrap_or_default();
+        let home = env::var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).unwrap_or_default();
         let path = cfg::file().display().to_string().replacen(&home, "~", 1);
         format!("   {DIM}{}", clean(&path, w - 4))
     }
 
     fn keys_line(&self, w: usize) -> String {
         let tab = if self.rules { "activity" } else { "rules" };
-        let more = if w >= 85 {
-            format!("    {AMBER}B {INK}blocked    {AMBER}↵ {INK}detail    {AMBER}R {INK}reload")
+        let filter = if self.blocked { "all" } else { "blocks" };
+        let mut keys = vec![("Space", "toggle"), ("Tab", tab)];
+        if !self.rules {
+            keys.push(("B", filter));
+        }
+        keys.extend([
+            ("↵", "detail"),
+            ("R", "reload"),
+            ("E", "edit"),
+            ("Q", "exit"),
+        ]);
+        let space = if w >= 88 {
+            "    "
+        } else if w >= 76 {
+            "  "
         } else {
-            String::new()
+            keys[0].1 = "";
+            keys[1].1 = "";
+            " "
         };
-        format!(
-            "   {AMBER}Space {INK}toggle    {AMBER}Tab {INK}{tab}{more}    {AMBER}E {INK}edit    {AMBER}Q {INK}exit"
-        )
+        let labels = keys
+            .into_iter()
+            .map(|(key, action)| format!("{AMBER}{key} {INK}{action}"))
+            .collect::<Vec<_>>();
+        format!("   {}", labels.join(space))
     }
 
     /// The text of every row for a terminal of `w` by `h`.
@@ -381,9 +567,9 @@ impl View {
         lines[DIVIDER_ROW] = divider(w);
         let items = self.items();
         let selected = items.get(self.index).copied();
-        let detail = selected.filter(|_| self.detail && !self.rules && h >= 19);
+        let detail = selected.filter(|_| self.detail);
         let footer = h - FOOTER_ROWS;
-        let visible = footer - LIST_ROW - detail.map_or(0, |_| DETAIL_ROWS);
+        let visible = self.visible_rows(h);
         let start = self.index.saturating_sub(visible - 1);
         if items.is_empty() {
             lines[LIST_ROW + 1] = format!("  {DIM}{}", self.empty_message());
@@ -402,8 +588,15 @@ impl View {
             lines[LIST_ROW + i - start] = format!("{cursor}{text}");
         }
         if let Some(row) = detail {
-            lines[footer - DETAIL_ROWS] = divider(w);
-            lines[footer - DETAIL_ROWS + 1] = detail_line(row, w);
+            let pages = detail_pages(row, w);
+            let page = self.page.min(pages.len() - 1);
+            if footer - DETAIL_ROWS > LIST_ROW {
+                lines[footer - DETAIL_ROWS] = divider(w);
+            }
+            lines[footer - DETAIL_ROWS + 1] = pages[page].clone();
+            if pages.len() > 1 {
+                lines[footer - 1] = format!("   {DIM}← →   {} / {}", page + 1, pages.len());
+            }
         }
         lines[footer] = self.message_line(w);
         lines[footer + 1] = self.keys_line(w);
@@ -447,10 +640,6 @@ impl View {
 }
 
 fn terminal_ui(mut rpc: Rpc) -> Result<()> {
-    ensure!(
-        io::stdin().is_terminal() && io::stdout().is_terminal(),
-        "use resa status outside a terminal"
-    );
     let mut banner = art::Banner::new()?;
     let mut screen = Screen::enter()?;
     let mut view = View {
@@ -474,22 +663,39 @@ fn terminal_ui(mut rpc: Rpc) -> Result<()> {
             continue;
         }
         view.note.clear();
+        let previous = view.index;
+        let step = view.visible_rows(view.last.len());
         match key.code {
             KeyCode::Esc | KeyCode::Char('q' | 'Q') => break,
             KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => break,
             KeyCode::Up | KeyCode::Char('k') => view.index = view.index.saturating_sub(1),
             KeyCode::Down | KeyCode::Char('j') => view.index += 1,
-            KeyCode::Enter if !view.rules => view.detail = !view.detail,
+            KeyCode::Home => view.index = 0,
+            KeyCode::End => view.index = view.items().len().saturating_sub(1),
+            KeyCode::PageUp => view.index = view.index.saturating_sub(step),
+            KeyCode::PageDown => view.index += step,
+            KeyCode::Enter if !view.items().is_empty() => {
+                view.detail = !view.detail;
+                view.page = 0;
+            }
+            KeyCode::Left => view.page = view.page.saturating_sub(1),
+            KeyCode::Right if view.detail && view.width >= 60 => {
+                if let Some(row) = view.items().get(view.index) {
+                    view.page = (view.page + 1).min(detail_pages(row, view.width).len() - 1);
+                }
+            }
             KeyCode::Char('l') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                 view.last.clear()
             }
             KeyCode::Tab | KeyCode::BackTab => {
                 view.rules = !view.rules;
+                view.detail = false;
                 view.index = 0
             }
             KeyCode::Char('b' | 'B') => {
                 view.blocked = !view.blocked;
                 view.rules = false;
+                view.detail = false;
                 view.index = 0
             }
             KeyCode::Char(' ' | 'r' | 'R' | 'e' | 'E') => {
@@ -521,11 +727,40 @@ fn terminal_ui(mut rpc: Rpc) -> Result<()> {
             }
             _ => {}
         }
+        if view.index != previous {
+            view.page = 0;
+        }
     }
     Ok(())
 }
 
 fn main() -> Result<()> {
+    let mut raw = env::args_os().skip(1);
+    if raw.next().as_deref() == Some(std::ffi::OsStr::new("run")) {
+        let program = raw.next().context("use resa run APP [ARGS...]")?;
+        let socket = connect(false).context("start protection with resa on first")?;
+        let status = Rpc(BufReader::new(socket)).get("Status")?;
+        ensure!(
+            status["state"] == "on",
+            "start protection with resa on first"
+        );
+        let port = status["activePort"]
+            .as_u64()
+            .context("missing proxy port")?;
+        let proxy = format!("http://127.0.0.1:{port}");
+        let error = Command::new(&program)
+            .args(raw)
+            .env(
+                "auto_proxy",
+                status["pac"].as_str().context("missing proxy script")?,
+            )
+            .env("http_proxy", &proxy)
+            .env("https_proxy", &proxy)
+            .env("HTTP_PROXY", &proxy)
+            .env("HTTPS_PROXY", &proxy)
+            .exec();
+        return Err(error).with_context(|| format!("cannot launch {}", program.to_string_lossy()));
+    }
     let args = env::args().skip(1).collect::<Vec<_>>();
     let cmd = args.first().map(String::as_str).unwrap_or(
         if io::stdin().is_terminal() && io::stdout().is_terminal() {
@@ -537,15 +772,39 @@ fn main() -> Result<()> {
     let sub = args.get(1).map(String::as_str).unwrap_or("");
     match cmd {
         "gui" | "--hidden" | "--start" | "--window" | "-start" | "-hidden" => {
-            let bin = env::current_exe()?.with_file_name("resa-desktop");
+            let bin = system::sibling(if cfg!(target_os = "macos") {
+                "Resa"
+            } else {
+                "resa-desktop"
+            })?;
+            let starts = |a: &String| matches!(a.as_str(), "--start" | "-start");
+            let hidden = |a: &String| matches!(a.as_str(), "--hidden" | "-hidden");
+            if !bin.is_file()
+                && args.iter().any(starts)
+                && args.iter().all(|a| starts(a) || hidden(a))
+            {
+                if let Ok(socket) = connect(false) {
+                    Rpc(BufReader::new(socket)).get("StartProxy")?;
+                    return Ok(());
+                }
+                return Err(Command::new(system::sibling("resa-core")?)
+                    .arg("--start")
+                    .exec()
+                    .into());
+            }
             ensure!(
                 bin.is_file(),
                 "Resa desktop is missing. Run make install for Qt or use resa tui."
             );
-            return Err(Command::new(bin)
-                .args(args.iter().skip(usize::from(cmd == "gui")))
-                .exec()
-                .into());
+            let mut desktop = Command::new(bin);
+            desktop.args(args.iter().skip(usize::from(cmd == "gui")));
+            #[cfg(windows)]
+            {
+                desktop.spawn()?;
+                return Ok(());
+            }
+            #[cfg(unix)]
+            return Err(desktop.exec().into());
         }
         "-h" | "--help" | "help" => {
             println!("{HELP}");
@@ -553,6 +812,28 @@ fn main() -> Result<()> {
         }
         "--version" | "version" => {
             println!("Resa {}", cfg::VERSION);
+            return Ok(());
+        }
+        "cleanup" => {
+            if let Ok(socket) = connect(false) {
+                Rpc(BufReader::new(socket)).get("Quit")?;
+                let deadline = Instant::now() + Duration::from_secs(10);
+                while connect(false).is_ok() {
+                    ensure!(
+                        Instant::now() < deadline,
+                        "quit the desktop app before cleanup"
+                    );
+                    thread::sleep(Duration::from_millis(100));
+                }
+            }
+            let output = Command::new(system::sibling("resa-core")?)
+                .arg("--cleanup")
+                .output()?;
+            ensure!(
+                output.status.success(),
+                "cleanup failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
             return Ok(());
         }
         "config" => {
@@ -571,18 +852,27 @@ fn main() -> Result<()> {
             println!("{}", cfg::file().display());
             return Ok(());
         }
-        "tui" | "status" | "on" | "off" | "quit" | "log" | "rules" | "lists" | "reload" => {}
+        "tui" => ensure!(
+            io::stdin().is_terminal() && io::stdout().is_terminal(),
+            "use resa status outside a terminal"
+        ),
+        "status" | "on" | "off" | "quit" | "log" | "rules" | "lists" | "reload" | "autostart" => {}
         _ => bail!("{HELP}"),
     }
-    let json_allowed = matches!(cmd, "log" | "on" | "off" | "status");
+    let valid_sub = match cmd {
+        "log" | "on" | "off" | "status" => sub == "--json",
+        "autostart" => matches!(sub, "on" | "off"),
+        _ => false,
+    };
     ensure!(
-        args.len() <= 1 || (json_allowed && args.len() == 2 && sub == "--json"),
+        args.len() <= 1 || (args.len() == 2 && valid_sub),
         "unexpected argument; see resa --help"
     );
-    let socket = match connect(matches!(cmd, "tui" | "on" | "rules" | "lists")) {
+    let start = matches!(cmd, "tui" | "on" | "rules" | "lists" | "autostart");
+    let socket = match connect(start) {
         Ok(s) => s,
         Err(e)
-            if matches!(cmd, "status" | "off" | "quit")
+            if matches!(cmd, "status" | "off" | "quit" | "log")
                 && e.downcast_ref::<io::Error>().is_some_and(|e| {
                     matches!(
                         e.kind(),
@@ -590,10 +880,19 @@ fn main() -> Result<()> {
                     )
                 }) =>
         {
-            if sub == "--json" {
+            if cmd == "log" {
+                if sub == "--json" {
+                    println!("[]")
+                }
+            } else if sub == "--json" {
                 println!("{}", json!({"state":"off","running":false}))
             } else {
-                println!("Protection off · core idle")
+                println!("Protection off · core idle");
+                if cmd == "status"
+                    && let Ok(lists) = cfg::saved_lists()
+                {
+                    http_list_notices(&lists, &cfg::data(), io::stdout().lock())?;
+                }
             }
             return Ok(());
         }
@@ -602,6 +901,13 @@ fn main() -> Result<()> {
     let mut rpc = Rpc(BufReader::new(socket));
     match cmd {
         "tui" => terminal_ui(rpc)?,
+        "autostart" => {
+            if !sub.is_empty() {
+                rpc.call("SetAutostart", json!({"value":sub == "on"}))?;
+            }
+            let enabled = rpc.get("GetConfig")?["autostart"] == true;
+            println!("Start at login: {}", if enabled { "on" } else { "off" })
+        }
         "log" => {
             let rows = rpc.get("GetActivity")?;
             if sub == "--json" {
@@ -620,12 +926,12 @@ fn main() -> Result<()> {
                 .flatten()
                 .filter(|l| l["enabled"] == true)
             {
-                println!("{}", clean(string(list, "url"), 4096))
+                println!("{}", plain(string(list, "url")))
             }
         }
         "rules" => {
             for rule in cfg::strings(&rpc.get("GetConfig")?["rules"]) {
-                println!("{}", clean(rule, 4096))
+                println!("{}", plain(rule))
             }
         }
         "quit" => {
@@ -654,15 +960,19 @@ fn main() -> Result<()> {
                 thread::sleep(Duration::from_millis(120))
             };
             if cmd == "on" && v["state"] != "on" {
-                bail!("{}", clean(string(&v, "error"), 300))
+                bail!("{}", plain(string(&v, "error")))
             }
             if sub == "--json" {
                 println!("{v}")
             } else {
                 println!("{}", status(&v));
-                for k in ["warning", "error"] {
-                    if let Some(s) = v[k].as_str().filter(|s| !s.is_empty()) {
-                        println!("{}", clean(s, 200))
+                if cmd == "status" {
+                    let config = rpc.get("GetConfig")?;
+                    http_list_notices(&config["lists"], &cfg::data(), io::stdout().lock())?;
+                }
+                for message in [&v["warning"], &v["error"], &v["dnsStatus"]["error"]] {
+                    if let Some(s) = message.as_str().filter(|s| !s.is_empty()) {
+                        println!("{}", plain(s))
                     }
                 }
             }
@@ -675,13 +985,47 @@ fn main() -> Result<()> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn http_list_notice_is_persistent_and_per_url() {
+        let dir = env::temp_dir().join(format!("resa-notices-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let mut lists = json!([
+            {"name":"Home filters","url":"http://lists.test/home","enabled":true,"trusted":true},
+            {"url":"http://lists.test/plain","enabled":true},
+            {"url":"https://lists.test/secure","enabled":true,"trusted":true},
+            {"url":"http://user:password@lists.test/disabled?token=secret","enabled":false,"trusted":true}
+        ]);
+        let show = |lists: &V| {
+            let mut output = Vec::new();
+            http_list_notices(lists, &dir, &mut output).unwrap();
+            String::from_utf8(output).unwrap()
+        };
+        let message = show(&lists);
+        assert!(message.contains("Home filters") && message.contains("HTTP"));
+        assert!(message.contains("JavaScript") && message.contains("CSS"));
+        assert_eq!(message.lines().count(), 1);
+        assert!(show(&lists).is_empty());
+        lists[3]["enabled"] = json!(true);
+        let message = show(&lists);
+        assert!(message.contains("http://lists.test/disabled"));
+        assert!(!message.contains("Home filters"));
+        assert!(!message.contains("password") && !message.contains("secret"));
+        assert!(
+            !fs::read_to_string(dir.join("http-list-notices"))
+                .unwrap()
+                .contains("lists.test")
+        );
+        fs::remove_dir_all(dir).unwrap();
+    }
+
     fn view() -> View {
         let row = |kind: &str, host: &str| {
             json!({"kind": kind, "url": format!("https://{host}/a.js"),
                    "rules": [{"filterName": "My rules", "rawRule": "||ads.test^"}]})
         };
         View {
-            status: json!({"state": "on", "activePort": 8080, "seen": 2, "blocked": 1}),
+            status: json!({"state": "on", "activePort": 8080, "seen": 2, "blocked": 1,
+                           "dnsStatus": {"mode": "active", "server": "quad9"}}),
             conf: json!({"dns": {"server": "quad9"}, "rules": []}),
             rows: json!([row("block", "ads.test"), row("allow", "site.test")]),
             ..Default::default()
@@ -714,6 +1058,70 @@ mod tests {
             ..view()
         };
         assert!(view.screen(100, 24)[19].contains("||ads.test^"));
+    }
+
+    #[test]
+    fn selection_follows_new_requests_until_a_row_is_opened() {
+        let mut view = view();
+        view.replace_activity(json!([{"id": 1, "time": 1}]));
+        view.replace_activity(json!([{"id": 2, "time": 2}, {"id": 1, "time": 1}]));
+        assert_eq!(view.index, 0);
+        view.detail = true;
+        view.replace_activity(json!([{"id": 3, "time": 3}, {"id": 2, "time": 2}]));
+        assert_eq!(view.index, 1);
+        assert!(view.detail);
+        view.replace_activity(json!([{"id": 2, "time": 4}]));
+        assert_eq!(view.index, 0);
+        assert!(!view.detail);
+    }
+
+    #[test]
+    fn all_rules_can_be_read_in_a_short_terminal() {
+        let mut view = view();
+        view.detail = true;
+        view.rows[0]["rules"] = json!([
+            {"filterName": "My rules", "rawRule": format!("{}$script", "界".repeat(24))},
+            {"filterName": "Second list", "rawRule": "||another.test^"}
+        ]);
+        let page = |view: &View| view.screen(60, 16).join("\n");
+        assert!(page(&view).contains("1 / 3"));
+        assert!(page(&view).contains("ads.test/a.js"));
+        view.page = 1;
+        assert!(page(&view).contains("$script"));
+        view.page = 2;
+        assert!(page(&view).contains("||another.test^"));
+        view.rules = true;
+        view.conf["rules"] = json!([format!("||{}^$document", "a".repeat(55))]);
+        view.page = 1;
+        assert!(page(&view).contains("$document"));
+    }
+
+    #[test]
+    fn shortcuts_fit_even_in_narrow_terminals() {
+        let view = view();
+        for width in 60..=100 {
+            let mut line = view.keys_line(width);
+            for code in [INK, AMBER] {
+                line = line.replace(code, "");
+            }
+            assert!(line.width() < width, "{line:?} exceeds {width}");
+            for label in ["B blocks", "↵ detail", "R reload"] {
+                assert!(line.contains(label), "{line:?} is missing {label}");
+            }
+        }
+    }
+
+    #[test]
+    fn dns_fallback_shows_the_resolver_in_use() {
+        let mut view = view();
+        assert!(status(&view.status).contains("DNS quad9"));
+        view.status["dnsStatus"]["mode"] = json!("failing");
+        view.status["dnsStatus"]["error"] = json!("Encrypted DNS unavailable");
+        assert!(status(&view.status).contains("DNS system"));
+        assert!(view.state_line(60).contains("system"));
+        assert!(view.message_line(60).contains("Encrypted DNS unavailable"));
+        view.status["warning"] = json!("Long warning. ".repeat(20));
+        assert!(view.message_line(60).contains("resa status"));
     }
 
     #[test]

@@ -51,7 +51,7 @@ Rectangle {
             ghost: true
             symbol: "quit"
             text: win.t("qt.quit")
-            onClicked: core.quit()
+            onClicked: win.quit()
         }
     }
 }

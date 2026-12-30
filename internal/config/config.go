@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -324,6 +325,28 @@ func (c *Config) RemoveFilterList(url string) error {
 		}
 		return nil
 	})
+}
+
+// SetFilterListTrust changes script permission without disabling network rules.
+func (c *Config) SetFilterListTrust(address string, trusted bool) error {
+	return c.update(func() error {
+		for i, list := range c.Filter.FilterLists {
+			if list.URL == address && list.Type == FilterListTypeCustom {
+				if trusted && !list.CanTrust() {
+					return fmt.Errorf("trusted lists require HTTPS")
+				}
+				c.Filter.FilterLists[i].Trusted = trusted
+				return nil
+			}
+		}
+		return fmt.Errorf("unknown custom list")
+	})
+}
+
+// CanTrust also applies to subscriptions saved by older versions.
+func (l FilterList) CanTrust() bool {
+	u, err := url.Parse(l.URL)
+	return err == nil && u.Scheme == "https" && u.Hostname() != ""
 }
 
 // ToggleFilterList toggles the enabled state of a filter list.

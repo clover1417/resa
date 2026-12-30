@@ -1,7 +1,4 @@
-build/bin
-build/ui/
-build/windows/
-build/shots/
+/build/
 .DS_Store
 *.dmg
 *.app
@@ -12,8 +9,7 @@ build/shots/
 .idea
 **/*.pprof
 **/*.out
-build/matcher/
 matcher/target/
-build/native/
+jslibs/*/node_modules/
 core/target/
 .ruff_cache/

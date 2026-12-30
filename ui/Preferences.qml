@@ -16,6 +16,7 @@ Panel {
         }
         Select {
             objectName: "language"
+            Accessible.name: win.t("settings.language.label")
             Layout.fillWidth: true
             Layout.maximumWidth: 360
             model: core.labels
@@ -27,6 +28,7 @@ Panel {
         }
         Select {
             objectName: "theme"
+            Accessible.name: win.t("settings.theme.chooseTheme")
             Layout.fillWidth: true
             Layout.maximumWidth: 360
             property var values: ["system", "light", "dark"]

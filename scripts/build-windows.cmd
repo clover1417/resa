@@ -1,16 +1,19 @@
 @echo off
 setlocal
 pushd "%~dp0.." || exit /b 1
-set "OUT=%CD%\build\windows\app"
+if not defined BUILD_DIR set "BUILD_DIR=build"
+if not defined CARGO_TARGET_DIR set "CARGO_TARGET_DIR=%CD%\%BUILD_DIR%\native"
+set "OUT=%CD%\%BUILD_DIR%\windows\app"
 if not exist "%OUT%" mkdir "%OUT%" || goto failed
-go build -tags prod -ldflags "-s -w -H=windowsgui -X github.com/clover1417/resa/internal/config.Version=local" -o "%OUT%\resa-core.exe" ./cmd/resa-core || goto failed
-cmake -S ui -B build/windows -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY:PATH=%OUT%" || goto failed
-cmake --build build/windows --target resa || goto failed
-windeployqt --release --qmldir ui "%OUT%\resa.exe" || goto failed
-copy /Y LICENSE "%OUT%\" >nul || goto failed
-copy /Y COPYING.md "%OUT%\" >nul || goto failed
-copy /Y ui\fonts\*.txt "%OUT%\" >nul || goto failed
-echo Built "%OUT%\resa.exe"
+cmake -S ui -B "%BUILD_DIR%\windows" -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY:PATH=%OUT%" || goto failed
+python scripts\native.py build "%OUT%" || goto failed
+cmake --build "%BUILD_DIR%\windows" --target resa || goto failed
+windeployqt --release --qmldir ui --no-compiler-runtime "%OUT%\resa-desktop.exe" || goto failed
+if not defined VCToolsRedistDir goto failed
+for /D %%d in ("%VCToolsRedistDir%%VSCMD_ARG_TGT_ARCH%\Microsoft.VC*.CRT") do copy /Y "%%d\*.dll" "%OUT%\" >nul || goto failed
+if not exist "%OUT%\msvcp140.dll" goto failed
+python scripts\native.py stage "%OUT%" || goto failed
+echo Built "%OUT%\resa-desktop.exe"
 popd
 exit /b 0
 :failed

@@ -1,183 +1,207 @@
 package sysproxy
 
+/*
+#cgo LDFLAGS: -framework SystemConfiguration -framework Security -framework CoreFoundation
+#include <SystemConfiguration/SystemConfiguration.h>
+#include <Security/Authorization.h>
+#include <stdlib.h>
+
+typedef struct {
+    AuthorizationRef auth;
+    SCPreferencesRef prefs;
+    CFMutableDictionaryRef services;
+    int locked;
+} session;
+
+static void finish(session *s) {
+    if(s->services) CFRelease(s->services);
+    if(s->locked) SCPreferencesUnlock(s->prefs);
+    if(s->prefs) CFRelease(s->prefs);
+    if(s->auth) AuthorizationFree(s->auth, kAuthorizationFlagDefaults);
+    free(s);
+}
+
+static session *begin(void) {
+    session *s=calloc(1,sizeof(session));
+    if (!s) return NULL;
+    if (AuthorizationCreate(NULL,kAuthorizationEmptyEnvironment,kAuthorizationFlagDefaults,&s->auth)!=errAuthorizationSuccess) goto fail;
+    s->prefs=SCPreferencesCreateWithAuthorization(NULL,CFSTR("Resa"),NULL,s->auth);
+    if (!s->prefs || !SCPreferencesLock(s->prefs,true)) goto fail;
+    s->locked=1;
+    CFDictionaryRef all=SCPreferencesGetValue(s->prefs,CFSTR("NetworkServices"));
+    if (!all || CFGetTypeID(all)!=CFDictionaryGetTypeID()) goto fail;
+    s->services=(CFMutableDictionaryRef)CFPropertyListCreateDeepCopy(NULL,all,kCFPropertyListMutableContainers);
+    if (s->services) return s;
+fail:
+    finish(s);
+    return NULL;
+}
+
+static void *readServices(session *s, int *size) {
+    CFDataRef d=CFPropertyListCreateData(NULL,s->services,kCFPropertyListBinaryFormat_v1_0,0,NULL);
+    if (!d) return NULL;
+    *size=(int)CFDataGetLength(d);
+    void *buf=malloc(*size);
+    if (buf) CFDataGetBytes(d,CFRangeMake(0,*size),buf);
+    CFRelease(d);
+    return buf;
+}
+
+// Merge only Proxies. Never rewrite any other network preferences from the journal.
+static int writeService(session *s, const char *id, void *bytes, int length) {
+    CFStringRef key=CFStringCreateWithCString(NULL,id,kCFStringEncodingUTF8);
+    if (!key) return 0;
+    CFMutableDictionaryRef service=(CFMutableDictionaryRef)CFDictionaryGetValue(s->services,key);
+    CFRelease(key);
+    if (!service) return 0;
+    CFDataRef data=CFDataCreate(NULL,bytes,length);
+    if (!data) return 0;
+    CFPropertyListRef proxies=CFPropertyListCreateWithData(NULL,data,0,NULL,NULL);
+    CFRelease(data);
+    if (!proxies) return 0;
+    CFDictionarySetValue(service,CFSTR("Proxies"),proxies);
+    CFRelease(proxies);
+    return 1;
+}
+
+static int commit(session *s) {
+    return SCPreferencesSetValue(s->prefs,CFSTR("NetworkServices"),s->services) &&
+        SCPreferencesCommitChanges(s->prefs) && SCPreferencesApplyChanges(s->prefs);
+}
+*/
+import "C"
+
 import (
-	"bytes"
 	_ "embed"
 	"errors"
 	"fmt"
-	"os/exec"
+	"os"
+	"path/filepath"
 	"strings"
+	"unsafe"
 
-	"github.com/hashicorp/go-multierror"
+	"github.com/clover1417/resa/internal/config"
 	"howett.net/plist"
 )
 
-var (
-	//go:embed exclusions/darwin.txt
-	platformSpecificExcludedHosts []byte
+//go:embed exclusions/darwin.txt
+var platformSpecificExcludedHosts []byte
 
-	// networkServices remembers the services we modified, for unsetSystemProxy.
-	networkServices []string
-)
+type journal struct {
+	URL      string
+	Services map[string]map[string]any
+}
 
-// setSystemProxy sets the system proxy PAC URL.
-func setSystemProxy(pacURL string) error {
-	svcs, err := discoverNetworkServices()
+func journalPath() string { return filepath.Join(config.DataDir, "proxy-owner.plist") }
+
+func (j journal) save() error {
+	data, err := plist.Marshal(j, plist.BinaryFormat)
 	if err != nil {
-		return fmt.Errorf("discover network services: %v", err)
+		return err
 	}
-	networkServices = svcs
-
-	cmds := make([][]string, 0, len(networkServices)*3)
-	for _, svc := range networkServices {
-		cmds = append(cmds,
-			[]string{"networksetup", "-setwebproxystate", svc, "off"},
-			[]string{"networksetup", "-setsecurewebproxystate", svc, "off"},
-			[]string{"networksetup", "-setautoproxyurl", svc, pacURL},
-		)
+	f, err := os.CreateTemp(config.DataDir, ".proxy-*")
+	if err != nil {
+		return err
 	}
+	defer os.Remove(f.Name())
+	if _, err = f.Write(data); err == nil {
+		err = f.Sync()
+	}
+	closeErr := f.Close()
+	if err != nil {
+		return err
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	return os.Rename(f.Name(), journalPath())
+}
 
-	if requiresAdminPrivileges() {
-		if out, err := runElevated(cmds); err != nil {
-			// Forget the services so that Manager.Set's rollback does not show a second
-			// password prompt right after the user declined the first. If the batch
-			// instead failed partway after being authorised, undoing it would take
-			// another prompt too, so those services are left as they are.
-			networkServices = nil
-			return fmt.Errorf("set system proxy with elevation: %v (%q)", err, out)
-		}
+func setSystemProxy(url string) error {
+	if err := Recover(true); err != nil {
+		return err
+	}
+	return update(&journal{URL: url, Services: make(map[string]map[string]any)}, true)
+}
+
+func Recover(_ bool) error { return clearOwned("") }
+
+func clearOwned(url string) error {
+	data, err := os.ReadFile(journalPath())
+	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
-
-	for _, args := range cmds {
-		if out, err := exec.Command(args[0], args[1:]...).CombinedOutput(); err != nil { // #nosec G204 -- command input comes from trusted sources
-			if isAdminPrivilegesError(out) {
-				// The pre-check reads system.preferences.network, but since macOS 26 networksetup
-				// denies standard users regardless of that right (see discussion #751).
-				// Retry the whole batch elevated; re-running already-succeeded commands is harmless.
-				if out, err := runElevated(cmds); err != nil {
-					networkServices = nil // See the elevated path above.
-					return fmt.Errorf("set system proxy with elevation: %v (%q)", err, out)
-				}
-				return nil
-			}
-			return fmt.Errorf("%s: %v (%q)", strings.Join(args, " "), err, out)
-		}
+	if err != nil {
+		return err
 	}
-
-	return nil
-}
-
-func unsetSystemProxy() error {
-	if len(networkServices) == 0 {
+	var j journal
+	if _, err := plist.Unmarshal(data, &j); err != nil {
+		return err
+	}
+	if url != "" && j.URL != url {
 		return nil
 	}
-
-	cmds := make([][]string, 0, len(networkServices))
-	for _, svc := range networkServices {
-		cmds = append(cmds, []string{"networksetup", "-setautoproxystate", svc, "off"})
+	if !strings.HasPrefix(j.URL, "http://127.0.0.1:") || !strings.Contains(j.URL, "/proxy.pac?v=") {
+		return errors.New("invalid proxy recovery file")
 	}
-
-	var finalErr error
-	if requiresAdminPrivileges() {
-		if out, err := runElevated(cmds); err != nil {
-			finalErr = fmt.Errorf("unset system proxy with elevation: %v (%q)", err, out)
-		}
-	} else {
-		for _, args := range cmds {
-			if out, err := exec.Command(args[0], args[1:]...).CombinedOutput(); err != nil { // #nosec G204 -- command input comes from trusted sources
-				if isAdminPrivilegesError(out) {
-					// See the equivalent fallback in setSystemProxy. The elevated batch retries
-					// every command, superseding any per-command errors collected so far.
-					if out, err := runElevated(cmds); err != nil {
-						finalErr = fmt.Errorf("unset system proxy with elevation: %v (%q)", err, out)
-					} else {
-						finalErr = nil
-					}
-					break
-				}
-				finalErr = multierror.Append(finalErr, fmt.Errorf("%s: %v (%q)", strings.Join(args, " "), err, out))
-			}
-		}
+	if err := update(&j, false); err != nil {
+		return err
 	}
-
-	// Keep the services after a failure so that a retry unsets them again.
-	if finalErr == nil {
-		networkServices = nil
-	}
-	return finalErr
+	return os.Remove(journalPath())
 }
 
-// requiresAdminPrivileges checks whether macOS requires admin privileges to modify network settings.
-func requiresAdminPrivileges() bool {
-	out, err := exec.Command("security", "authorizationdb", "read", "system.preferences.network").CombinedOutput()
-	if err != nil {
-		return false
+func update(j *journal, install bool) error {
+	s := C.begin()
+	if s == nil {
+		return errors.New("could not lock network settings; authorize Resa in System Settings")
 	}
-
-	var entry struct {
-		Shared bool `plist:"shared"`
+	defer C.finish(s)
+	var length C.int
+	data := C.readServices(s, &length)
+	if data == nil {
+		return errors.New("could not read network services")
 	}
-	if _, err := plist.Unmarshal(out, &entry); err != nil {
-		return false
+	defer C.free(data)
+	var services map[string]struct{ Proxies map[string]any }
+	if _, err := plist.Unmarshal(C.GoBytes(data, length), &services); err != nil {
+		return err
 	}
-	// When "Require an administrator password to access system-wide settings" is enabled, "shared" is false.
-	return !entry.Shared
-}
-
-// isAdminPrivilegesError reports whether networksetup output indicates the command
-// was denied for lack of admin privileges ("** Error: Command requires admin privileges.",
-// exit status 14). Matched on the message rather than the exit status, whose meaning
-// is undocumented.
-func isAdminPrivilegesError(out []byte) bool {
-	return strings.Contains(strings.ToLower(string(out)), "requires admin privileges")
-}
-
-// discoverNetworkServices returns a list of all network service names.
-func discoverNetworkServices() ([]string, error) {
-	cmd := exec.Command("networksetup", "-listallnetworkservices")
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return nil, fmt.Errorf("list network services: %v (%q)", err, out)
-	}
-
-	lines := bytes.Split(out, []byte{'\n'})
-	if len(lines) < 2 {
-		return nil, errors.New("no network services found")
-	}
-
-	// The first line contains "An asterisk (*) denotes that a network service is disabled."
-	services := make([]string, 0, len(lines)-1)
-	for _, raw := range lines[1:] {
-		line := strings.TrimSpace(string(raw))
-		if line == "" {
+	for id, service := range services {
+		p := service.Proxies
+		if p == nil {
 			continue
 		}
-		if line[0] == '*' {
-			// Disabled service; remove the asterisk.
-			line = strings.TrimSpace(line[1:])
+		if install {
+			if other, ok := p["ProxyAutoConfigURLString"].(string); ok && strings.HasPrefix(other, "http://127.0.0.1:") && strings.Contains(other, "/proxy.pac?v=") && fmt.Sprint(p["ProxyAutoConfigEnable"]) == "1" {
+				return errors.New("another Resa proxy is configured")
+			}
+			j.Services[id] = enablePAC(p, j.URL)
+		} else if !restorePAC(p, j.Services[id], j.URL) {
+			continue
 		}
-
-		services = append(services, line)
-	}
-
-	return services, nil
-}
-
-// runElevated runs the given commands with administrator privileges via osascript (which sets real uid=0).
-// The user will see a single macOS password prompt.
-func runElevated(cmds [][]string) ([]byte, error) {
-	parts := make([]string, len(cmds))
-	for i, args := range cmds {
-		quoted := make([]string, len(args))
-		for j, a := range args {
-			quoted[j] = shellQuote(a)
+		raw, err := plist.Marshal(p, plist.BinaryFormat)
+		if err != nil {
+			return err
 		}
-		parts[i] = strings.Join(quoted, " ")
+		key := C.CString(id)
+		ok := C.writeService(s, key, unsafe.Pointer(&raw[0]), C.int(len(raw)))
+		C.free(unsafe.Pointer(key))
+		if ok == 0 {
+			return fmt.Errorf("write proxy settings for %s", id)
+		}
 	}
-	shellCmd := strings.Join(parts, "&&")
-	script := fmt.Sprintf(`do shell script %s with administrator privileges with prompt "Authorize Resa to modify system proxy settings"`, appleScriptQuote(shellCmd))
-	return exec.Command("osascript", "-e", script).CombinedOutput()
+	if install {
+		if len(j.Services) == 0 {
+			return errors.New("no network services with proxy settings")
+		}
+		if err := j.save(); err != nil {
+			return err
+		}
+	}
+	if C.commit(s) == 0 {
+		return errors.New("could not apply network settings; Resa kept the recovery file")
+	}
+	return nil
 }
 
 // shellQuote wraps s in single quotes so that sh treats every character in it literally.

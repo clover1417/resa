@@ -63,7 +63,7 @@ static int list_pids(pid_t **pids, size_t *count) {
 
 // find_pid_by_port looks up the PID owning the given TCP source port.
 // Returns: 0 = success (PID written to *out_pid), 1 = not found, negative = -errno.
-int find_pid_by_port(uint16_t port, pid_t *out_pid) {
+int find_pid_by_port(uint16_t port, uint16_t peer, pid_t *out_pid) {
 	pid_t *pids = NULL;
 	size_t pid_count;
 	int err = list_pids(&pids, &pid_count);
@@ -71,6 +71,7 @@ int find_pid_by_port(uint16_t port, pid_t *out_pid) {
 
 	// Pre-convert to network byte order.
 	uint16_t net_port = htons(port);
+	uint16_t net_peer = htons(peer);
 
 	// Reusable FD buffer, grown as needed across PIDs.
 	size_t fds_bufsize = sizeof(struct proc_fdinfo) * 256;
@@ -122,7 +123,8 @@ int find_pid_by_port(uint16_t port, pid_t *out_pid) {
 			if ((size_t)nb < sizeof(si)) continue;
 
 			if (si.psi.soi_kind != SOCKINFO_TCP) continue;
-			if (si.psi.soi_proto.pri_tcp.tcpsi_ini.insi_lport != net_port) continue;
+			if (si.psi.soi_proto.pri_tcp.tcpsi_ini.insi_lport != net_port ||
+			    si.psi.soi_proto.pri_tcp.tcpsi_ini.insi_fport != net_peer) continue;
 
 			// Match found.
 			*out_pid = pid;

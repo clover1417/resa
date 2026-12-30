@@ -8,6 +8,12 @@ use std::{
     time::Instant,
 };
 
+#[cfg(not(target_os = "linux"))]
+fn counters() -> Result<(f64, f64, f64)> {
+    Ok((f64::NAN, f64::NAN, f64::NAN))
+}
+
+#[cfg(target_os = "linux")]
 fn counters() -> Result<(f64, f64, f64)> {
     let raw = fs::read_to_string("/proc/self/status")?;
     let mib = |key: &str| {

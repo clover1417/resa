@@ -21,6 +21,7 @@ type params struct {
 	Value     json.RawMessage `json:"value"`
 	URL       string          `json:"url"`
 	Enabled   *bool           `json:"enabled"`
+	Trusted   *bool           `json:"trusted"`
 	Path      string          `json:"path"`
 	Languages []string        `json:"languages"`
 }
@@ -116,6 +117,12 @@ func (a *App) Call(method string, raw json.RawMessage) (any, error) {
 		}
 		err = c.ToggleFilterList(p.URL, *p.Enabled)
 		reload = true
+	case "SetFilterListTrust":
+		if p.Trusted == nil || p.URL == "" {
+			return nil, ErrParams
+		}
+		err = c.SetFilterListTrust(p.URL, *p.Trusted)
+		reload = true
 	case "RemoveFilterList":
 		if p.URL == "" {
 			return nil, ErrParams
@@ -205,6 +212,9 @@ func customList(l *config.FilterList) error {
 	if err != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") {
 		return errors.New("enter an HTTP or HTTPS list URL")
 	}
+	if l.Trusted && u.Scheme != "https" {
+		return errors.New("trusted lists require HTTPS")
+	}
 	l.Type = config.FilterListTypeCustom
 	if l.Name == "" {
 		l.Name = l.URL
@@ -217,11 +227,18 @@ func (a *App) importLists(path string) error {
 	if err != nil {
 		return fmt.Errorf("read lists: %w", err)
 	}
-	var lists []config.FilterList
-	if json.Unmarshal(b, &lists) != nil || len(lists) == 0 {
+	var entries []struct {
+		config.FilterList
+		Enabled *bool `json:"enabled"`
+	}
+	if json.Unmarshal(b, &entries) != nil || len(entries) == 0 {
 		return errors.New("expected a nonempty array of filter lists")
 	}
-	for i := range lists {
+	lists := make([]config.FilterList, len(entries))
+	for i, entry := range entries {
+		lists[i] = entry.FilterList
+		lists[i].Enabled = entry.Enabled == nil || *entry.Enabled
+		lists[i].Trusted = false
 		if err := customList(&lists[i]); err != nil {
 			return err
 		}

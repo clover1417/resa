@@ -1,0 +1,58 @@
+#!/bin/bash
+# Both containers share only the checkout and the build output.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export BUILD_DIR=${BUILD_DIR:-build}
+export DEBIAN_FRONTEND=noninteractive
+case "${1:-}" in
+    core)
+        [[ -f /.dockerenv ]] || exit 2
+        apt-get update
+        apt-get install -y --no-install-recommends cmake python3
+        rustup component add rustfmt clippy
+        export CARGO_TARGET_DIR="$PWD/$BUILD_DIR/native"
+        for crate in core matcher; do
+            cargo fmt --manifest-path "$crate/Cargo.toml" --check
+            cargo clippy --manifest-path "$crate/Cargo.toml" --locked --release --all-targets -- -D warnings
+        done
+        make core unit notices
+        ;;
+    desktop)
+        [[ -f /.dockerenv ]] || exit 2
+        apt-get update
+        apt-get install -y --no-install-recommends g++ make cmake ninja-build python3-venv \
+            libgl-dev libegl-dev libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 \
+            libxcb-image0 libxcb-render-util0 libxcb-xinerama0 libxcb-xkb1 libxcb-glx0 libx11-xcb1 \
+            libxrender1 libxi6 libsm6 libxext6 libfontconfig1-dev libdbus-1-dev libglib2.0-0t64 \
+            libwayland-dev libwayland-egl1 libxkbcommon-dev libopengl-dev libdouble-conversion3 \
+            libwebp7 libwebpdemux2 libwebpmux3 \
+            dbus-daemon ca-certificates openssl nodejs fonts-dejavu-core rpm patchelf libarchive-tools \
+            xz-utils zstd ffmpeg
+        python3 -m venv /opt/aqt
+        /opt/aqt/bin/python -m pip install aqtinstall==3.3.0
+        host=linux kit=gcc_64
+        if [[ $(uname -m) == aarch64 ]]; then host=linux_arm64 kit=gcc_arm64; fi
+        (cd /opt/aqt && bin/python -m aqt install-qt "$host" desktop 6.8.3 "linux_$kit" -O /opt/Qt -m qtimageformats)
+        export QTDIR="/opt/Qt/6.8.3/$kit"
+        export PATH="$QTDIR/bin:$PATH" CMAKE_PREFIX_PATH="$QTDIR" LD_LIBRARY_PATH="$QTDIR/lib"
+        make ui
+        python3 scripts/check-paths.py "$BUILD_DIR"/bin/{resa,resa-core,resa-desktop}
+        make integration
+        # Docker blocks unshare. Give the client its own path inside this disposable image.
+        install "$BUILD_DIR/bin/resa-ui-test" /usr/bin/player-demo
+        scripts/isolated python3 scripts/record-demo.py "$BUILD_DIR"
+        RESA_CHECK_BASELINE=1 python3 -B scripts/package-linux.py "$BUILD_DIR"
+        ;;
+    "")
+        mkdir -p "$BUILD_DIR"
+        for step in core desktop; do
+            image=rust:1-bookworm
+            if [[ $step == desktop ]]; then image=ubuntu:24.04; fi
+            docker run --rm --add-host resa.localhost:127.0.0.1 -v "$PWD:/workspace/resa:ro" \
+                -v "$PWD/$BUILD_DIR:/workspace/resa/$BUILD_DIR" -w /workspace/resa \
+                -e BUILD_DIR -e CARGO_BUILD_JOBS=2 -e CMAKE_BUILD_PARALLEL_LEVEL=2 -e RUST_TEST_THREADS=2 \
+                -e LANG=C.UTF-8 "$image" bash scripts/ci-linux "$step"
+        done
+        ;;
+    *) exit 2 ;;
+esac

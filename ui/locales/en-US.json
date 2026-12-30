@@ -87,6 +87,11 @@
     "tooltip": "Open logs directory"
   },
   "filterLists": {
+    "trust": "Trust list",
+    "revoke": "Revoke trust",
+    "permission": "This list can run JavaScript and add CSS on websites you visit. Only allow this if you trust the publisher.",
+    "httpNotice": "Resa disabled custom JavaScript and CSS for %1 because the list uses HTTP. Blocking rules still work.",
+    "https": "Only HTTPS lists can run custom JavaScript and CSS.",
     "copied": "Copied",
     "copy": "Copy link",
     "delete": "Delete",
@@ -114,7 +119,7 @@
   "importFilterList": {
     "errorMessage": "Failed to import filter lists: {{error}}",
     "import": "Import",
-    "successMessage": "Custom filter lists imported successfully"
+    "successMessage": "Imported. New lists cannot run custom JavaScript or CSS."
   },
   "intro": {
     "buttons": {
@@ -239,6 +244,8 @@
     "unsupportedDEGuide": "Automatic system proxy configuration is currently only supported on GNOME and KDE.<br />Please follow <guide-link>this guide</guide-link> to set the proxy on a per-app basis."
   },
   "qt": {
+    "systemTrust": "Resa cannot verify trust in its certificate. HTTPS traffic passes through without filtering. Reinstall the certificate in Settings.",
+    "unknownTrust": "HTTPS filtering off for %1: cannot verify certificate trust.",
     "overview": "Overview",
     "activity": "Activity",
     "filters": "Filters",
@@ -265,6 +272,7 @@
     "name": "Name (optional)",
     "noLists": "No matching lists",
     "saved": "Changes are saved automatically and applied while protection is on.",
+    "managed": "Edit in resa.conf: %1",
     "about": "About Resa",
     "certificate": "Local certificate",
     "ca": "Resa uses a local root certificate to filter HTTPS. The first start may ask for permission to install it.",

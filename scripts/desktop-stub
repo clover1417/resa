@@ -7,6 +7,10 @@ case "$tool" in
     kwriteconfig*) printf %s "$7" > "kde.$6" ;;
     kreadconfig*) if test -f "kde.$6"; then cat "kde.$6"; fi ;;
     gsettings)
+        if [[ -f fail-gnome-mode && $1 == set && $3 == mode ]]; then
+            echo 'Cannot set mode' >&2
+            exit 1
+        fi
         if [[ -f missing-gnome-schema ]]; then
             echo 'No such schema org.gnome.system.proxy' >&2
             exit 1
@@ -20,5 +24,28 @@ case "$tool" in
             get) if test -f "gnome.$3"; then cat "gnome.$3"; fi ;;
             reset) : > "gnome.$3" ;;
         esac ;;
-    pkexec) if test "$1" = tee; then cat >/dev/null; fi ;;
+    certutil)
+        db=${3#sql:}
+        [[ $2 == -d && $db == "$HOME/"* && -f "$db/cert9.db" ]] || exit 1
+        case "$1" in
+            -A) openssl x509 -in "$9" -outform DER -out "$db/$7.der" ;;
+            -L)
+                [[ ! -f "$db/unreadable" ]] || exit 1
+                if [[ $# == 3 ]]; then
+                    echo 'Certificate Nickname'
+                    for file in "$db"/*.der; do
+                        if [[ -f "$file" ]]; then basename "$file" .der; fi
+                    done
+                else
+                    cat "$db/$5.der"
+                fi ;;
+            -V) [[ -f "$db/$5.der" && ! -f "$db/distrust" ]] ;;
+            -D) rm "$db/$5.der" ;;
+            *) exit 1 ;;
+        esac ;;
+    pkexec)
+        case "$1" in
+            tee) cat > "anchors/${2##*/}" ;;
+            rm) rm -f "anchors/${3##*/}" ;;
+        esac ;;
 esac

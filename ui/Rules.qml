@@ -9,7 +9,8 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Note {
-            text: win.t("qt.saved")
+            objectName: "ruleHint"
+            text: win.managedHint(["rules"]) || win.t("qt.saved")
             font.pixelSize: 12
         }
         Btn {
@@ -70,6 +71,8 @@ ColumnLayout {
             TextArea {
                 id: rulesInput
                 objectName: "editor"
+                Accessible.name: win.t("qt.newRule")
+                readOnly: win.managed("rules")
                 RuleColors {
                     editor: rulesInput.textDocument
                     dark: win.dark
@@ -91,9 +94,19 @@ ColumnLayout {
                     return out;
                 }
                 property bool loading: true
-                Component.onCompleted: {
-                    text = (win.cfg.rules || []).join("\n");
+                function refresh() {
+                    const next = core.ruleText();
+                    loading = true;
+                    if (text !== next)
+                        text = next;
                     loading = false;
+                }
+                Component.onCompleted: refresh()
+                Connections {
+                    target: core
+                    function onConfigChanged() {
+                        rulesInput.refresh();
+                    }
                 }
                 onTextChanged: if (!loading)
                     core.editRules(text)

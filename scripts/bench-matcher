@@ -83,9 +83,34 @@ def snapshot(source, directory):
     return {"files": len(files), "sha256": digest.hexdigest()}
 
 
+def compare(go, rust, requests):
+    order_changes = 0
+    rows = zip(go.splitlines(), rust.splitlines(), requests.splitlines(), strict=True)
+    for i, (old, new, request) in enumerate(rows, 1):
+        if old == new:
+            continue
+        # Only accept an ordering difference when Rust kept the original fields
+        # in order, and Go returned precisely those fields sorted by key.
+        source, _, query = request.split(b"\t", 2)[1].partition(b"?")
+        old_base, _, old_query = old.partition(b"?")
+        new_base, _, new_query = new.partition(b"?")
+        fields = new_query.split(b"&")
+        incoming = iter(query.split(b"&"))
+        if (
+            old_base != new_base
+            or new_base != b"false " + source
+            or old_query.split(b"&") != sorted(fields, key=lambda field: field.partition(b"=")[0])
+            or not all(field in incoming for field in fields)
+        ):
+            raise SystemExit(f"Rust vs Go: unexpected decision at request {i}: {new!r} vs {old!r}")
+        order_changes += 1
+    return order_changes
+
+
 def replay(work, rounds):
     runs = {name: [] for name in ENGINES}
-    expected = None
+    references = {}
+    input_digest = None
     subprocess.run(
         [
             ROOT / "scripts/isolated",
@@ -125,19 +150,24 @@ def replay(work, rounds):
             stream = output.read_bytes()
             if result["requests"] != 100000 or stream.count(b"\n") != 100000:
                 raise SystemExit("Incomplete run")
-            identity = (result["input_sha256"], sha256(stream).hexdigest())
-            if expected is None:
-                expected = identity
-                (work / "reference").write_bytes(stream)
-            if identity != expected or stream != (work / "reference").read_bytes():
-                raise SystemExit(f"{name}: input or output mismatch in run {i + 1}")
+            if input_digest is None:
+                input_digest = result["input_sha256"]
+            if result["input_sha256"] != input_digest:
+                raise SystemExit(f"{name}: input mismatch in run {i + 1}")
+            # The hybrid uses the Go rule parser and query serializer.
+            engine = "rust" if name == "rust" else "go"
+            reference = references.setdefault(engine, stream)
+            if stream != reference:
+                raise SystemExit(f"{name}: output mismatch in run {i + 1}")
             runs[name].append(result)
             print(
                 f"{i + 1} {name:8} {result['mean_us']:7.2f} us/request  "
                 f"{result['cpu_seconds']:6.2f} CPU s  {result['loaded_mib']:6.1f} MiB loaded",
                 flush=True,
             )
-    return runs, expected[1]
+    digests = {name: sha256(data).hexdigest() for name, data in references.items()}
+    changes = compare(references["go"], references["rust"], (work / "requests").read_bytes())
+    return runs, digests, changes
 
 
 def main():
@@ -152,8 +182,15 @@ def main():
         work = Path(temp)
         lists = snapshot(args.cache, work / "lists")
         build(work)
-        runs, digest = replay(work, args.rounds)
-    print("All 100,000 decisions and redirect targets match. Medians:")
+        runs, digests, order_changes = replay(work, args.rounds)
+    if order_changes:
+        print(
+            f"All 100,000 blocking decisions match. {order_changes:,} redirects differ "
+            "only in query order: Rust preserved it and Go sorted the keys."
+        )
+    else:
+        print("All 100,000 decisions and redirect targets match.")
+    print("Medians:")
     keys = [
         "load_ms",
         "cpu_seconds",
@@ -173,7 +210,9 @@ def main():
         report = dict(
             baseline=BASE,
             lists=lists,
-            decision_sha256=digest,
+            decision_sha256=digests["go"],
+            rust_decision_sha256=digests["rust"],
+            query_order_changes=order_changes,
             runs=runs,
             medians=summary,
             cpus=sorted(os.sched_getaffinity(0)),

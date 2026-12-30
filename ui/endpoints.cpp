@@ -3,6 +3,11 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QStandardPaths>
+#ifdef Q_OS_MACOS
+#include <QFile>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
@@ -34,6 +39,14 @@ Endpoints endpoints() {
     if (!dir.mkpath("."))
         qFatal("Cannot create the desktop lock directory");
     return {"resa-core-" + id, "resa-ui-" + id, dir.filePath("resa-ui.lock")};
+#elif defined(Q_OS_MACOS)
+    const auto runtime = QDir::homePath() + "/Library/Application Support/Resa/run";
+    const auto bytes = QFile::encodeName(runtime);
+    struct stat meta {};
+    if (!QDir().mkpath(runtime) || lstat(bytes.constData(), &meta) || !S_ISDIR(meta.st_mode) ||
+        meta.st_uid != geteuid() || chmod(bytes.constData(), 0700))
+        qFatal("Cannot create the private Resa runtime directory");
+    return {runtime + "/resa.sock", runtime + "/resa-ui.sock", runtime + "/resa-ui.sock.lock"};
 #else
     const auto runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
     if (!QDir::isAbsolutePath(runtime))

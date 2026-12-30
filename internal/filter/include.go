@@ -11,32 +11,32 @@ func resolveInclude(base *url.URL, after string) (includeURL string, err error) 
 	if target == "" {
 		return "", fmt.Errorf("empty !#include")
 	}
-	absURL, isAbs, err := resolveURL(base, target)
+	absURL, err := resolveURL(base, target)
 	if err != nil {
 		return "", fmt.Errorf("resolve %q with base %q: %w", target, base, err)
 	}
-	if isAbs && base != nil && !sameHost(base, absURL) {
+	if base != nil && (base.Scheme != absURL.Scheme || !sameHost(base, absURL)) {
 		return "", fmt.Errorf("forbidden cross-origin include %q with base %q", absURL.String(), base.String())
 	}
 	return absURL.String(), nil
 }
 
-func resolveURL(base *url.URL, raw string) (parsedURL *url.URL, isAbs bool, err error) {
+func resolveURL(base *url.URL, raw string) (*url.URL, error) {
 	u, err := url.Parse(raw)
 	if err != nil {
-		return nil, false, fmt.Errorf("invalid url/path %q: %w", raw, err)
+		return nil, fmt.Errorf("invalid url/path %q: %w", raw, err)
 	}
 
 	if u.IsAbs() {
-		return u, true, nil
+		return u, nil
 	}
 
 	if base == nil {
-		return nil, false, fmt.Errorf("%q is relative but base url is empty", raw)
+		return nil, fmt.Errorf("%q is relative but base url is empty", raw)
 	}
 
 	resolved := base.ResolveReference(u)
-	return resolved, false, nil
+	return resolved, nil
 }
 
 func sameHost(a, b *url.URL) bool {

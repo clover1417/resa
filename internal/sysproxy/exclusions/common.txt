@@ -22,6 +22,7 @@ state.gov
 whitehouse.gov
 gov.ph
 gov.au
+gov.vn
 e-estonia.com
 eesti.ee
 
@@ -56,6 +57,29 @@ onlinebank.kz
 freedompay.kz
 wlp-acs.com
 homebank.kz
+vietcombank.com.vn
+bidv.com.vn
+vietinbank.vn
+agribank.com.vn
+mbbank.com.vn
+techcombank.com
+techcombank.com.vn
+vpbank.com.vn
+acb.com.vn
+sacombank.com.vn
+isacombank.com.vn
+tpb.vn
+vib.com.vn
+hdbank.com.vn
+shb.com.vn
+msb.com.vn
+lpbank.com.vn
+seabank.com.vn
+eximbank.com.vn
+ocb.com.vn
+pvcombank.com.vn
+namabank.com.vn
+timo.vn
 
 # Payment processors
 paypal.com
@@ -72,6 +96,23 @@ payment.airastana.com
 commonpay.ajet.com
 mollie.com
 worldpay.com
+momo.vn
+zalopay.vn
+zalopay.com.vn
+viettelmoney.vn
+viettelpay.vn
+shopeepay.vn
+vnptmoney.vn
+vnptpay.vn
+vnpay.vn
+vnpayment.vn
+napas.com.vn
+onepay.vn
+nganluong.vn
+baokim.vn
+payoo.vn
+payos.vn
+vietqr.io
 
 # Messengers
 whatsapp.net

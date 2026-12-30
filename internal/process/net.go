@@ -50,7 +50,11 @@ func FindByRequest(r *http.Request) (Info, error) {
 		return Info{}, fmt.Errorf("invalid destination IP: %s", dstHost)
 	}
 
-	pid, err := findPIDByIP(uint16(srcPort), uint16(dstPort), srcIP, dstIP)
+	return FindConnection(uint16(srcPort), uint16(dstPort), srcIP, dstIP)
+}
+
+func FindConnection(srcPort, dstPort uint16, srcIP, dstIP net.IP) (Info, error) {
+	pid, err := findPIDByIP(srcPort, dstPort, srcIP, dstIP)
 	if err != nil {
 		return Info{}, fmt.Errorf("find pid by IP parameters: %w", err)
 	}

@@ -28,18 +28,17 @@ Bridge::Bridge(QString path, QString binary) : socketPath(std::move(path)), core
         retry.stop();
         launching = false;
         online = true;
-        emit connectionChanged();
         if (quitting) {
             quitting = false;
             quit();
             return;
         }
         call("GetConfig");
+        if (startPending)
+            start();
         call("Status");
         if (watching)
             call(historyMethod);
-        if (startPending)
-            start();
         flushRules();
     });
     connect(&socket, &QLocalSocket::readyRead, this, &Bridge::receive);
@@ -121,7 +120,7 @@ void Bridge::lostConnection() {
     if (saving)
         dirty = true;
     saving = 0;
-    online = false;
+    online = ready = false;
     emit connectionChanged();
     if (quitting) {
         if (core.state() == QProcess::NotRunning)
@@ -183,18 +182,26 @@ void Bridge::receive() {
                 saving = 0;
                 dirty = true;
             }
-            if (method != "GetConfig" && method != "Status")
+            if (method != "GetConfig" && method != "Status") {
+                // Restore optimistic controls even if the next GetConfig matches the last one.
+                emit configChanged();
                 call("GetConfig");
+            }
             continue;
         }
         const auto result = obj["result"].toVariant();
         if (method == "GetConfig")
             loadConfig(result.toMap());
         else if (method == "Status") {
-            if (state != result.toMap()) {
-                state = result.toMap();
-                emit statusChanged();
+            // A connected socket can still have no status, or one from the previous core.
+            const bool changed = state != result.toMap();
+            state = result.toMap();
+            if (!ready) {
+                ready = true;
+                emit connectionChanged();
             }
+            if (changed)
+                emit statusChanged();
         } else if (watching && method == historyMethod) {
             recent = result.toList();
             emit historyChanged();
@@ -203,8 +210,12 @@ void Bridge::receive() {
             emit message(text("exportDebugDataButton.success"), false);
         } else if (method == "SetRules" && id == saving) {
             saving = 0;
-            if (!dirty)
+            if (!dirty) {
+                if (!rulesManaged())
+                    settings["rules"] = draft.split('\n');
                 draft = QString();
+                emit configChanged();
+            }
         } else if (method == "ImportCustomFilterLists")
             emit message(text("importFilterList.successMessage"), false);
         else if (method == "ExportCustomFilterLists")
@@ -265,6 +276,16 @@ void Bridge::quit() {
     quitting = true;
 }
 
+bool Bridge::rulesManaged() const {
+    return settings.value("managed").toStringList().contains("rules");
+}
+
+QString Bridge::ruleText() const {
+    if (!draft.isNull() && !rulesManaged())
+        return draft;
+    return settings.value("rules").toStringList().join('\n');
+}
+
 void Bridge::editRules(const QString &rules) {
     draft = rules.isNull() ? QStringLiteral("") : rules;
     dirty = true;
@@ -272,7 +293,7 @@ void Bridge::editRules(const QString &rules) {
 }
 
 void Bridge::flushRules() {
-    if (!dirty || !online || quitting)
+    if (!dirty || !online || quitting || rulesManaged())
         return;
     dirty = false;
     saveTimer.stop();
@@ -290,14 +311,14 @@ QString Bridge::filePath(const QUrl &url) const {
     return url.toLocalFile();
 }
 
-void Bridge::loadConfig(const QVariantMap &data) {
-    auto next = data;
-    if (!draft.isNull())
-        next["rules"] = draft.split('\n');
+void Bridge::loadConfig(const QVariantMap &next) {
     if (settings == next)
         return;
     const auto oldTheme = settings.value("theme");
+    const bool previouslyManaged = rulesManaged();
     settings = next;
+    if (previouslyManaged && !rulesManaged() && dirty)
+        saveTimer.start(250);
     const auto theme = settings.value("theme");
     if (oldTheme != theme && qobject_cast<QApplication *>(QCoreApplication::instance())) {
         QGuiApplication::styleHints()->setColorScheme(theme == "dark"    ? Qt::ColorScheme::Dark
@@ -381,7 +402,7 @@ QString Bridge::drain() {
         return draft;
     socket.flush();
     QDeadlineTimer deadline(3000);
-    while (online && saving && !deadline.hasExpired())
+    while (online && !pending.isEmpty() && !deadline.hasExpired())
         if (!socket.waitForReadyRead(deadline.remainingTime()))
             break;
     return draft;

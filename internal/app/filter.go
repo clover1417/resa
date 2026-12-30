@@ -180,7 +180,7 @@ func (a *App) populateFilter(ctx context.Context, f *filter.Filter, mode filterl
 			continue
 		}
 		wg.Go(func() {
-			res := f.AddURL(ctx, filterList.URL, filterList.Name, filterList.Trusted, mode)
+			res := f.AddURL(ctx, filterList.URL, filterList.Name, filterList.Trusted && filterList.CanTrust(), mode)
 			if res.Err != nil {
 				// The flags matter: a truncated or partially failed list still
 				// contributed most of its rules, unlike one that failed outright.

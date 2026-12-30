@@ -1,0 +1,62 @@
+name: Draft release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/release.py "$GITHUB_REF_NAME"
+
+  tested:
+    needs: validate
+    uses: ./.github/workflows/checks.yml
+
+  prepare:
+    needs: tested
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: deliver-*
+          merge-multiple: true
+          path: downloads
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: python3 scripts/release.py "$GITHUB_REF_NAME" --assets downloads --notes-file notes.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-notes
+          path: notes.txt
+          if-no-files-found: error
+      - name: Collect the files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-assets
+          path: downloads/*
+          if-no-files-found: error
+
+  draft:
+    needs: prepare
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: clover1417/sweethome/.github/workflows/draft.yml@main
+    with:
+      title: Resa
+      material: release-notes
+      notes: notes.txt
