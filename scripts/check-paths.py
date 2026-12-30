@@ -39,5 +39,11 @@ def check(program):
 if __name__ == '__main__':
     if not sys.argv[1:]:
         sys.exit('Pass one or more finished programs')
+    failed = []
     for name in sys.argv[1:]:
-        check(Path(name))
+        try:
+            check(Path(name))
+        except ValueError as error:
+            failed.append(str(error))
+    if failed:
+        sys.exit('\n'.join(failed))

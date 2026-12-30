@@ -121,10 +121,11 @@ def macos():
     run("cmake", "-S", "ui", "-B", work, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release")
     run("cmake", "--build", work, "--target", "resa")
     build(folder)
-    stage(folder)
     (bundle / "Contents/Resources").mkdir(exist_ok=True)
     shutil.copy("assets/resa/app.icns", bundle / "Contents/Resources/Resa.icns")
+    # This also swaps the path to the Qt we built with for the copy inside the app.
     run("macdeployqt", bundle, "-qmldir=ui", "-always-overwrite", "-no-codesign")
+    stage(folder)
     run("codesign", "--force", "--deep", "--sign", "-", bundle)
     run("codesign", "--verify", "--strict", "--deep", bundle)
     with tarfile.open(OUT / f"resa-{VERSION}-macos-{ARCH}.tar.gz", "w:gz") as archive:
